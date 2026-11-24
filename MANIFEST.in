@@ -6,6 +6,7 @@ recursive-include tools *.py
 recursive-include tests *.py *.mjs
 recursive-include contracts *.json *.ts
 recursive-include web *.html *.js *.css
+recursive-include exporter *.mjs
 include plugin/plugin.json
 include plugin/.claude-plugin/plugin.json
 include plugin/.codex-plugin/plugin.json

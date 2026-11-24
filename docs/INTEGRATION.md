@@ -42,3 +42,9 @@ M00 approval for source versions, integration repository, budget and security bo
 - OTLP: https://opentelemetry.io/docs/specs/otlp/
 - JSON Schema: https://json-schema.org/draft/2020-12
 - OpenAPI: https://spec.openapis.org/oas/v3.1.0
+
+## ADR-S02 — bounded native evidence without ownership inference
+
+The local 0.4.1.dev3 candidate reuses the exact pinned upstream exporter in one process and its unchanged checkpoint transaction. Optional native metadata uses separate tables and an additive v2 read response; original v1 observation/configuration contracts remain intact. Immutable receipt anchors and persisted admission flags make replay stable under clock rollback and boot changes.
+
+OpenRig 0.7.21 exposes retained address-level outbox records and rig-filtered health episodes. These support receipt histograms and bounded health metadata, not seat graph edges, cross-pod traffic, a fleet health verdict, or acceptance. Global mission IDs do not prove project binding, so mission collection remains unsupported. See [native evidence](reference/native-evidence.md) for the reviewed source boundary, budget and migration plan. No replacement monitor, queue, orchestration or per-harness integration is introduced.

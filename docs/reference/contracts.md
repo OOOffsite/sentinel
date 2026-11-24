@@ -38,3 +38,7 @@ These are preserved legacy simulation specifications. The recording retains its 
 ## Compatibility
 
 Configuration 1.1.0 differs from the old Atlas 1.0 configuration. Preserve old journals and explicitly create or migrate configuration/history. The exporter pin and interoperability gates are in [ADR-S01](../INTEGRATION.md). Unsupported evidence stays unknown.
+
+## Additive native evidence candidate
+
+The optional dev3 projection defines `native-evidence.schema.json` and `native-evidence-config.schema.json` (1.0.0), `snapshot-v2.schema.json` (2.0.0), and `native-types.d.ts`. These do not replace observation or initialization schemas. See [source and replay boundaries](native-evidence.md).

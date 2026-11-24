@@ -31,14 +31,15 @@ function harness({cooperativeAbort=true}={}){
  });
  vm.runInContext(source,context,{filename:'live-adapter.js'});
  const emit=(type,data)=>listeners.get(type)({detail:data});
- const respond=(start,snapshot)=>{const values=[fixtureStatus,fixtureRoster,snapshot];calls.slice(start,start+3).forEach((call,i)=>call.resolve({ok:true,json:async()=>values[i]}));};
+ const reply=(index,value,status=200)=>calls[index].resolve({ok:status>=200&&status<300,status,json:async()=>value});
+ const respond=(start,snapshot,native={state:'waiting',sample_id:null,received_ns:null,payload:null})=>{const evidence=snapshot?.schema_version?snapshot:{schema_version:'2.0.0',observation:snapshot,native};[fixtureStatus,fixtureRoster,evidence].forEach((value,i)=>reply(start+i,value));};
  const timeoutIds=()=>[...timers].filter(([,t])=>t.delay===8000).map(([id])=>id);
- return {ui,calls,timers,detail,summary,pre,emit,respond,timeoutIds,
+ return {ui,calls,timers,detail,summary,pre,emit,respond,reply,timeoutIds,
   async fire(id){const timer=timers.get(id);assert.ok(timer,'timer must still be scheduled');if(!timer.repeat)timers.delete(id);timer.callback();await settle();},
   async poll(){const timer=[...timers.values()].find(t=>t.repeat);timer.callback();await settle();}
  };
 }
-const fixtureStatus={version:'0.4.1.dev2',title:'Adapter fixture',project_id:'fixture',namespace:'test-only',bindings:1,last_received_ns:'1000000000000'};
+const fixtureStatus={version:'0.4.1.dev3',title:'Adapter fixture',project_id:'fixture',namespace:'test-only',bindings:1,last_received_ns:'1000000000000'};
 const fixtureRoster=[{seat:'foundation.lead',team:'foundation',runtime:'codex'}];
 const log=seq=>({seq,kind:'log',name:'openrig.seat.state',observed_ns:'1000000000000',data:{node_id:'test-node',label:'Fixture #'+seq}});
 const snapshot=(cursor=100,recent=[log(cursor)])=>({
@@ -92,7 +93,7 @@ test('intentional pause cancels the prior request without marking unavailable',a
  assert.equal(h.ui.shell.data.source,'OBSERVED · REPLAY');
  assert.ok(h.calls.slice(3,6).every(call=>call.signal.aborted));
  assert.ok(h.timers.has(replayDeadline),'old finalizer must not clear replay deadline');
- assert.equal(h.calls[8].url,'/api/v1/snapshot?at=100');
+ assert.equal(h.calls[8].url,'/api/v2/snapshot?at=100');
  h.respond(6,snapshot());await settle();
  await h.poll();assert.equal(h.calls.length,9,'paused mode must not resume polling');
 });
@@ -117,7 +118,7 @@ test('replay hides and clears selected event details absent from the accepted sn
  h.emit('event-select',{id:'100'});assert.equal(h.detail.hidden,false);
  assert.match(h.pre.textContent,/"seq": 100/);
  h.emit('comparison-control',{action:'seek',value:50});
- assert.equal(h.calls[5].url,'/api/v1/snapshot?at=50');
+ assert.equal(h.calls[5].url,'/api/v2/snapshot?at=50');
  h.respond(3,snapshot(50));await settle();
  assert.equal(h.ui.timeline.data.value,50);
  assert.equal(h.ui.events.data.selected,undefined);
@@ -158,8 +159,10 @@ const elementSource=(await readFile(new URL('../web/assets/sentinel-elements.js'
 function componentHarness(){
  const registry=new Map(),containers=[],document={activeElement:null};
  class Node {
-  constructor(){this.textContent='';this.nodes=[];this.attributes={};containers.push(this);}
+  constructor(){this.textContent='';this.nodes=[];this.attributes={};this.style={};containers.push(this);}
+  get innerHTML(){return this.html||'';}
   set innerHTML(value){
+   this.html=value;
    if(this.nodes.includes(document.activeElement))document.activeElement=null;
    this.nodes=[...String(value).matchAll(/data-focus-key="([^"]+)"/g)].map(match=>({
     dataset:{focusKey:match[1]},focus(){document.activeElement=this;}
@@ -290,4 +293,226 @@ test('valid mock retry clears validation and exposes connecting, connected and f
  const failed=simulationHarness();failed.options.throwOnConnect=true;
  failed.emit({action:'ws-connect',value:'ws://127.0.0.1:8765'});
  assert.equal(failed.ui.shell.data.status,'Cannot connect: fixture constructor failure');
+});
+
+const ns=ms=>String(BigInt(ms)*1000000n);
+const sampleTime=7200000;
+const nativeProjection=(overrides={})=>({
+ state:'fresh',sample_id:7,admission:'current',received_ns:ns(sampleTime+100),
+ payload:{
+  schema_version:'1.0.0',config_digest:'a'.repeat(64),source_version:'0.7.21',source_boot:'test-boot',observed_ns:ns(sampleTime),
+  transport:{state:'partial',reason:'retained_outbox_window',truncated:false,rows:[
+   {id:'a'.repeat(32),from_address:'b'.repeat(32),to_address:'c'.repeat(32),recorded_ns:ns(sampleTime-3500000),delivery_ns:ns(sampleTime-3400000),state:'delivered'},
+   {id:'d'.repeat(32),from_address:'c'.repeat(32),to_address:'b'.repeat(32),recorded_ns:ns(sampleTime-1000),delivery_ns:null,state:'pending'},
+   {id:'e'.repeat(32),from_address:'b'.repeat(32),to_address:'c'.repeat(32),recorded_ns:ns(sampleTime-3600001),delivery_ns:ns(sampleTime-500),state:'retired'},
+   {id:'f'.repeat(32),from_address:'b'.repeat(32),to_address:'c'.repeat(32),recorded_ns:null,delivery_ns:null,state:'indeterminate'}
+  ]},
+  health:{state:'partial',reason:'native_health_coverage',scope:'rig',coverage_scope:'source_global',source_evaluated_ns:null,evaluated_ns:null,truncated:false,coverage:[{source:'ceremony',evaluated_ns:null,partial:true,unavailable:false}],rows:[]},
+  missions:{state:'partial',reason:'native_mission_index',declared_total:38,indexed_count:0,rows:[]}
+ },...overrides
+});
+async function nativeInitialized(projection=nativeProjection()){
+ const h=harness(),observation=snapshot();
+ observation.as_of_ns=ns(sampleTime+200);observation.seats[0].node_id='b'.repeat(32);
+ h.respond(0,observation,projection);await settle();
+ assert.equal(h.calls[2].url,'/api/v2/snapshot');
+ return h;
+}
+const kpi=(h,id)=>h.ui.kpis.data.find(card=>card.id===id);
+const healthRow=()=>({id:'9'.repeat(32),detector:'passive_ceremony',category:'governance',severity:'warning',status:'active',started_ns:ns(sampleTime-2000),last_ns:ns(sampleTime-1000),freshness:'stale'});
+
+test('v2 projects retained records into one-hour receipt bins without immutable seat joins',async()=>{
+ const h=await nativeInitialized();
+ assert.equal(kpi(h,'messages').label,'Retained records');assert.equal(kpi(h,'messages').value,4);
+ assert.match(kpi(h,'messages').note,/2 delivery receipts/);
+ assert.match(kpi(h,'messages').note,/PARTIAL/);
+ assert.equal(h.ui.traffic.data.bins.length,12);
+ assert.deepEqual(Array.from(h.ui.traffic.data.bins[0]),[1,1]);
+ assert.deepEqual(Array.from(h.ui.traffic.data.bins[11]),[1,1]);
+ assert.equal(h.ui.traffic.data.bins.flat().reduce((a,b)=>a+b,0),4,'old and undated records must not be inserted into this hour');
+ assert.deepEqual(Array.from(h.ui.traffic.data.seriesLabels),['Recorded','Delivered']);
+ assert.equal(h.ui.traffic.data.startLabel,'−1h');
+ assert.match(h.ui.traffic.data.note,/1h · 5m bins · lower bounds/);
+ assert.equal(h.ui.mesh.data.linksAvailable,false);
+ assert.equal(h.ui.mesh.data.links.length,0);
+ assert.equal(h.ui.mesh.data.messages.length,0);
+ assert.equal(h.ui.matrix.data.available,false);
+ assert.equal(h.ui.matrix.data.values.length,0);
+ assert.match(h.ui.matrix.data.note,/no seat joins/);
+ h.emit('event-filter',{value:'transport'});
+ assert.equal(h.ui.events.data.rows.length,4);
+ assert.match(h.ui.events.data.rows[1].type,/PENDING/);
+ h.emit('event-select',{id:h.ui.events.data.rows[0].id});
+ const detail=JSON.parse(h.pre.textContent);
+ assert.equal(detail.domain,'transport');assert.equal(detail.row.state,'delivered');
+ assert.equal(detail.row.from_address,'b'.repeat(32));
+ assert.equal(detail.provenance.sample_id,7);
+ assert.equal(detail.provenance.source_version,'0.7.21');
+});
+
+test('fresh polling with no assessed health episodes never displays a healthy zero',async()=>{
+ for(const evaluated of [null,ns(1),ns(sampleTime+86400000)]){
+  const projection=nativeProjection();projection.payload.health.evaluated_ns=evaluated;
+  const h=await nativeInitialized(projection);
+  assert.equal(kpi(h,'incidents').value,'—');
+  assert.equal(h.ui.incidents.data.rows.length,0);
+  assert.match(h.ui.incidents.data.emptyNote,/no fleet health verdict/);
+  if(evaluated===null)assert.equal(h.ui.incidents.data.emptyTitle,'No assessed episodes');
+  assert.equal(h.ui.mesh.data.incidents.size,0);
+ }
+});
+
+test('zero indexed missions retain declared coverage without acceptance or build inference',async()=>{
+ const h=await nativeInitialized();
+ assert.equal(kpi(h,'tasks').label,'Indexed missions');
+ assert.equal(kpi(h,'tasks').value,'0/38');
+ assert.match(kpi(h,'tasks').note,/acceptance unavailable/);
+ assert.equal(h.ui.missions.data.coverage.declared,38);
+ assert.equal(h.ui.missions.data.coverage.indexed,0);
+ assert.equal(h.ui.missions.data.available,false);
+ assert.equal(h.ui.missions.data.accepted,undefined);
+ assert.equal(kpi(h,'builds').value,'—');assert.match(kpi(h,'builds').note,/Unsupported/);
+ const projection=nativeProjection();
+ projection.payload.missions={state:'available',reason:'indexed',declared_total:38,indexed_count:1,rows:[{id:'M00',authored_status:'complete',readiness:'ready'}]};
+ await h.poll();h.respond(3,snapshot(110),projection);await settle();
+ assert.equal(kpi(h,'tasks').value,'1/38');
+ assert.equal(h.ui.missions.data.accepted,undefined);
+ h.emit('event-filter',{value:'missions'});
+ assert.match(h.ui.events.data.rows[0].description,/Authored: complete/);
+ assert.match(h.ui.events.data.rows[0].description,/acceptance unavailable/);
+});
+
+test('stale partial native health stays labeled and incident details resolve its native row',async()=>{
+ const projection=nativeProjection({state:'stale',admission:'clock_regression'});
+ projection.payload.health.rows=[healthRow()];
+ const h=await nativeInitialized(projection);
+ assert.match(h.ui.traffic.data.tag,/STALE · PARTIAL/);
+ assert.match(h.ui.incidents.data.tag,/STALE · PARTIAL/);
+ assert.equal(kpi(h,'incidents').value,1);
+ assert.match(h.ui.incidents.data.rows[0].description,/active · stale/);
+ const id=h.ui.incidents.data.rows[0].id;
+ assert.ok(id.startsWith('native:health:'));
+ h.emit('event-select',{id});
+ assert.equal(h.detail.hidden,false);
+ const record=JSON.parse(h.pre.textContent);
+ assert.equal(record.row.id,healthRow().id);
+ assert.equal(record.row.freshness,'stale');assert.equal(record.domain,'health');
+ assert.equal(record.provenance.state,'stale');
+ assert.equal(record.provenance.admission,'clock_regression');
+ assert.equal(record.evaluated_ns,null);assert.equal(record.coverage[0].partial,true);
+ h.emit('event-filter',{value:'provenance'});
+ assert.match(h.ui.events.data.rows[0].description,/clock_regression/);
+ assert.equal(h.ui.events.data.selected,id);
+});
+
+test('native selection is reconciled at the replay cursor and across source boots',async()=>{
+ const projection=nativeProjection();projection.payload.health.rows=[healthRow()];
+ const h=await nativeInitialized(projection),id=h.ui.incidents.data.rows[0].id;
+ h.emit('event-select',{id});h.detail.open=false;
+ const next=nativeProjection({sample_id:8});next.payload.health.rows=[{...healthRow(),status:'cleared'}];
+ await h.poll();h.respond(3,snapshot(110),next);await settle();
+ assert.equal(h.detail.hidden,false);assert.equal(h.detail.open,false);
+ assert.equal(JSON.parse(h.pre.textContent).row.status,'cleared');
+ assert.equal(JSON.parse(h.pre.textContent).provenance.sample_id,8);
+ h.emit('comparison-control',{action:'seek',value:0});
+ assert.equal(h.calls[8].url,'/api/v2/snapshot?at=0');
+ h.respond(6,snapshot(0));await settle();
+ assert.equal(h.detail.hidden,true);assert.equal(h.pre.textContent,'');
+ h.emit('sentinel-control',{action:'live'});
+ h.respond(9,snapshot(115),projection);await settle();h.emit('event-select',{id});
+ const differentBoot=nativeProjection({sample_id:9});differentBoot.payload.health.rows=[healthRow()];differentBoot.payload.source_boot='other-boot';
+ await h.poll();h.respond(12,snapshot(120),differentBoot);await settle();
+ assert.equal(h.detail.hidden,true);assert.equal(h.pre.textContent,'');
+});
+
+test('waiting and unavailable domains show explicit gaps without invented charts',async()=>{
+ const waiting=await nativeInitialized({state:'waiting',sample_id:null,received_ns:null,payload:null});
+ assert.equal(waiting.ui.traffic.data.available,false);
+ assert.equal(waiting.ui.traffic.data.tag,'WAITING');
+ assert.equal(kpi(waiting,'messages').value,'—');
+ const projection=nativeProjection();
+ for(const name of ['transport','health','missions'])projection.payload[name].state='unavailable';
+ const h=await nativeInitialized(projection);
+ assert.equal(h.ui.traffic.data.available,false);
+ assert.equal(h.ui.traffic.data.tag,'UNAVAILABLE');
+ assert.equal(h.ui.incidents.data.available,false);
+ assert.equal(h.ui.incidents.data.rows.length,0);
+ assert.equal(h.ui.missions.data.coverage,null);
+ assert.equal(kpi(h,'messages').value,'—');
+});
+
+test('native sample provenance exposes independent sample, source and receipt identity',async()=>{
+ const projection=nativeProjection(),h=await nativeInitialized(projection);
+ h.emit('event-filter',{value:'provenance'});
+ assert.equal(h.ui.events.data.rows.length,1);
+ h.emit('event-select',{id:'native:sample'});
+ const record=JSON.parse(h.pre.textContent);
+ assert.equal(record.provenance.sample_id,7);
+ assert.equal(record.provenance.admission,'current');
+ assert.equal(record.health_evaluated_ns,null);
+ assert.equal(record.provenance.observed_ns,projection.payload.observed_ns);
+ assert.equal(record.provenance.received_ns,projection.received_ns);
+ assert.equal(record.provenance.source_boot,'test-boot');
+ assert.equal(record.provenance.config_digest,projection.payload.config_digest);
+ assert.equal(record.health_coverage[0].evaluated_ns,null);
+});
+
+test('unsupported v2 route falls back to v1 with the identical replay cursor',async()=>{
+ const h=harness();
+ h.reply(0,fixtureStatus);h.reply(1,fixtureRoster);h.reply(2,null,404);await settle();
+ assert.equal(h.calls[3].url,'/api/v1/snapshot');
+ h.reply(3,snapshot());await settle();
+ assert.equal(h.ui.shell.data.source,'OBSERVED · FOLLOW');
+ assert.equal(h.ui.traffic.data.tag,'UNSUPPORTED');
+ assert.equal(kpi(h,'messages').value,'—');
+ h.emit('comparison-control',{action:'seek',value:50});
+ h.reply(4,fixtureStatus);h.reply(5,fixtureRoster);h.reply(6,null,404);await settle();
+ assert.equal(h.calls[6].url,'/api/v2/snapshot?at=50');
+ assert.equal(h.calls[7].url,'/api/v1/snapshot?at=50');
+ h.reply(7,snapshot(50));await settle();
+ assert.equal(h.ui.timeline.data.value,50);
+});
+
+test('v2 failures do not silently downgrade and retained native evidence is a last view',async()=>{
+ const h=await nativeInitialized();
+ await h.poll();h.reply(3,fixtureStatus);h.reply(4,fixtureRoster);h.reply(5,null,500);await settle();
+ assert.equal(h.calls.length,6,'non-404 errors must not invoke a v1 fallback');
+ assert.equal(h.ui.shell.data.available,false);
+ assert.equal(h.ui.shell.data.source,'UNAVAILABLE · LAST VIEW');
+ assert.match(h.ui.traffic.data.tag,/LAST VIEW/);
+ assert.equal(kpi(h,'messages').value,4,'retained count may remain only with the last-view label');
+});
+
+test('shared charts render native receipt and index coverage without changing simulation defaults',async()=>{
+ const live=await nativeInitialized(),h=componentHarness();
+ const traffic=h.make('sentinel-traffic-chart',['h2','.tag','.traffic-summary','.chartlegend','#trafficChart','.unavailable-note']);
+ traffic.instance.update(live.ui.traffic.data);
+ assert.match(traffic.nodes['#trafficChart'].innerHTML,/−1h/);
+ assert.doesNotMatch(traffic.nodes['#trafficChart'].innerHTML,/−60s/);
+ assert.match(traffic.nodes['.chartlegend'].innerHTML,/Recorded/);
+ traffic.instance.update({available:true,bins:Array.from({length:12},()=>[0,0])});
+ assert.equal(traffic.nodes['h2'].textContent,'05 / Traffic · trailing minute');
+ assert.match(traffic.nodes['#trafficChart'].innerHTML,/−60s/);
+ assert.match(traffic.nodes['.chartlegend'].innerHTML,/Sent/);
+ const mission=h.make('sentinel-mission-chart',['h2','.tag','#missionPlot','.unavailable-note']);
+ mission.instance.update(live.ui.missions.data);
+ assert.match(mission.nodes['#missionPlot'].innerHTML,/Declared/);
+ assert.match(mission.nodes['#missionPlot'].innerHTML,/Indexed/);
+ assert.match(mission.nodes['#missionPlot'].innerHTML,/Acceptance/);
+ assert.doesNotMatch(mission.nodes['#missionPlot'].innerHTML,/<svg/);
+ const health=h.make('sentinel-incident-radar',['h2','#incidentTag','#incidents']);
+ health.instance.update(live.ui.incidents.data);
+ assert.match(health.nodes['#incidents'].innerHTML,/No assessed episodes/);
+ assert.doesNotMatch(health.nodes['#incidents'].innerHTML,/No open incidents/);
+});
+
+test('global health evaluation never becomes project assessment and retains scope in all details',async()=>{
+ const projection=nativeProjection();Object.assign(projection.payload.health,{source_evaluated_ns:ns(sampleTime),evaluated_ns:null,coverage:[{source:'ceremony',evaluated_ns:ns(sampleTime),partial:false,unavailable:false}]});
+ const h=await nativeInitialized(projection);assert.equal(h.ui.incidents.data.emptyTitle,'No assessed episodes');assert.match(h.ui.incidents.data.emptyNote,/Source-global/);assert.equal(kpi(h,'incidents').value,'—');
+ h.emit('event-filter',{value:'provenance'});h.emit('event-select',{id:'native:sample'});let detail=JSON.parse(h.pre.textContent);assert.equal(detail.health_scope,'rig');assert.equal(detail.health_coverage_scope,'source_global');assert.equal(detail.health_source_evaluated_ns,ns(sampleTime));assert.equal(detail.health_evaluated_ns,null);
+ projection.payload.health.rows=[healthRow()];await h.poll();h.respond(3,snapshot(110),projection);await settle();h.emit('event-filter',{value:'health'});h.emit('event-select',{id:'native:health:'+healthRow().id});detail=JSON.parse(h.pre.textContent);assert.equal(detail.scope,'rig');assert.equal(detail.coverage_scope,'source_global');assert.equal(detail.source_evaluated_ns,ns(sampleTime));assert.equal(detail.evaluated_ns,null);
+});
+test('unbound global mission index never displays a zero project index count',async()=>{
+ const projection=nativeProjection();projection.payload.missions={state:'unsupported',reason:'mission_scope_unverified',declared_total:38,indexed_count:0,rows:[]};
+ const h=await nativeInitialized(projection);assert.equal(kpi(h,'tasks').value,'—');assert.match(kpi(h,'tasks').note,/Project binding unavailable/);assert.equal(h.ui.missions.data.coverage,null);assert.match(h.ui.missions.data.note,/38 declared/);assert.equal(h.ui.missions.data.accepted,undefined);
 });

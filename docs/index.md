@@ -23,6 +23,7 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 - [CLI reference](reference/cli.md)
 - [HTTP API](reference/api.md)
 - [Schema and type catalog](reference/contracts.md)
+- [Optional native evidence](reference/native-evidence.md)
 - [Integration decision: ADR-S01](INTEGRATION.md)
 
 ## Project information

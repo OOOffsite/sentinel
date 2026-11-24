@@ -2,6 +2,13 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
+## 0.4.1.dev3 — local candidate, 2026-11-24
+
+- Add opt-in, bounded native metadata collection in the existing pinned exporter process and an additive v2 snapshot API with replay-safe native storage.
+- Display retained recorded/delivered receipts and rig-scoped native health episodes with explicit source-global coverage and freshness. Preserve address-only limits: no seat graph or cross-pod joins.
+- Keep unbound mission indexing, accepted mission convergence and build verdict unavailable. Preserve all v1/config/checkpoint contracts and the compact viewport UI.
+- No publication or production readiness is implied. See the native evidence reference for activation, migration and rollback limits.
+
 ## 0.4.1.dev2 — local candidate, 2026-11-24
 
 - Fit the complete desktop dashboard into a bounded viewport grid, with the constellation using remaining space and all module panels retained.

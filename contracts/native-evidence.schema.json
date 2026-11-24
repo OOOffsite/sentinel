@@ -1,0 +1,417 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "config_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "source_boot": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observed_ns": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "available",
+            "partial",
+            "unavailable",
+            "unsupported"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "mission_scope_unverified",
+            "native_health_coverage",
+            "native_mission_index",
+            "response_too_large",
+            "retained_outbox_window",
+            "rig_scope_mismatch",
+            "source_boot_changed",
+            "source_invalid",
+            "source_unavailable",
+            "unsupported_source_version"
+          ]
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              "from_address": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              "to_address": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              "recorded_ns": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "delivery_ns": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "state": {
+                "enum": [
+                  "delivered",
+                  "failed",
+                  "indeterminate",
+                  "pending",
+                  "retained",
+                  "retired",
+                  "sending"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "from_address",
+              "to_address",
+              "recorded_ns",
+              "delivery_ns",
+              "state"
+            ]
+          }
+        }
+      },
+      "required": [
+        "state",
+        "reason",
+        "truncated",
+        "rows"
+      ]
+    },
+    "health": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "available",
+            "partial",
+            "unavailable",
+            "unsupported"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "mission_scope_unverified",
+            "native_health_coverage",
+            "native_mission_index",
+            "response_too_large",
+            "retained_outbox_window",
+            "rig_scope_mismatch",
+            "source_boot_changed",
+            "source_invalid",
+            "source_unavailable",
+            "unsupported_source_version"
+          ]
+        },
+        "scope": {
+          "const": "rig"
+        },
+        "coverage_scope": {
+          "const": "source_global"
+        },
+        "evaluated_ns": {
+          "type": "null"
+        },
+        "source_evaluated_ns": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,19})$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "coverage": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              "evaluated_ns": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "partial": {
+                "type": "boolean"
+              },
+              "unavailable": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "source",
+              "evaluated_ns",
+              "partial",
+              "unavailable"
+            ]
+          }
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              "detector": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              "category": {
+                "enum": [
+                  "behavioral",
+                  "context",
+                  "epistemic",
+                  "governance",
+                  "process"
+                ]
+              },
+              "severity": {
+                "enum": [
+                  "critical",
+                  "info",
+                  "warning"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "active",
+                  "cleared",
+                  "indeterminate"
+                ]
+              },
+              "started_ns": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "last_ns": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "freshness": {
+                "enum": [
+                  "fresh",
+                  "stale",
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "detector",
+              "category",
+              "severity",
+              "status",
+              "started_ns",
+              "last_ns",
+              "freshness"
+            ]
+          }
+        }
+      },
+      "required": [
+        "state",
+        "reason",
+        "scope",
+        "coverage_scope",
+        "evaluated_ns",
+        "source_evaluated_ns",
+        "truncated",
+        "coverage",
+        "rows"
+      ]
+    },
+    "missions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "available",
+            "partial",
+            "unavailable",
+            "unsupported"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "mission_scope_unverified",
+            "native_health_coverage",
+            "native_mission_index",
+            "response_too_large",
+            "retained_outbox_window",
+            "rig_scope_mismatch",
+            "source_boot_changed",
+            "source_invalid",
+            "source_unavailable",
+            "unsupported_source_version"
+          ]
+        },
+        "declared_total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 128
+        },
+        "indexed_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 128
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              "authored_status": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "active",
+                      "blocked",
+                      "complete",
+                      "planned",
+                      "unknown"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "readiness": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "indeterminate",
+                      "not-ready",
+                      "ready",
+                      "unknown"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "authored_status",
+              "readiness"
+            ]
+          }
+        }
+      },
+      "required": [
+        "state",
+        "reason",
+        "declared_total",
+        "indexed_count",
+        "rows"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "config_digest",
+    "source_version",
+    "source_boot",
+    "observed_ns",
+    "transport",
+    "health",
+    "missions"
+  ]
+}

@@ -3,12 +3,56 @@ import {components} from './sentinel-elements.js';
 const ui=components(),palette=['#47c5f4','#ab91ff','#49e7ad','#ff9b77','#ffc47b','#7f9fe8'],UNMAPPED='__unmapped__';
 const tones={working:1,idle:.48,'needs-input':.85,unknown:.32,unobserved:.1},glyphs={working:'▪',idle:'·','needs-input':'!',unknown:'?',unobserved:'○'};
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
-let status=null,roster=[],snapshot=null,available=true,follow=true,visibility='all',motion=!motionPreference.matches,items=[],teams=[],itemMap=new Map(),visible=new Set(),selected='',teamFilter='all',query='',activityFilter='all',runtimeFilter='all',eventFilter='all',selectedEvent=null,marks=[],comparison=[],generation=0,controller=null,loading=false,seekTimer=null;
+let status=null,roster=[],snapshot=null,native=null,nativeSupported=true,available=true,follow=true,visibility='all',motion=!motionPreference.matches,items=[],teams=[],itemMap=new Map(),visible=new Set(),selected='',teamFilter='all',query='',activityFilter='all',runtimeFilter='all',eventFilter='all',selectedEvent=null,marks=[],comparison=[],generation=0,controller=null,loading=false,seekTimer=null;
 const titleCase=value=>String(value).replace(/(^|[-_ ])([a-z])/g,(_,gap,ch)=>(gap?' ':'')+ch.toUpperCase());
 const timeMs=value=>{try{return value&&value!=='0'?Number(BigInt(value)/1000000n):null;}catch{return null;}};
 const timeLabel=value=>{const ms=timeMs(value);return ms===null?'—':new Date(ms).toISOString().slice(11,19);};
 const dateLabel=value=>{const ms=timeMs(value);return ms===null?'No timestamp':new Date(ms).toISOString().replace('T',' ').replace('Z',' UTC');};
 function ageLabel(value,asOf){const ms=timeMs(value),now=timeMs(asOf);if(ms===null||now===null)return 'Unavailable';const seconds=Math.floor((now-ms)/1000);return seconds<0?'Clock ahead':seconds<60?seconds+'s ago':seconds<3600?Math.floor(seconds/60)+'m ago':Math.floor(seconds/3600)+'h ago';}
+
+const usableDomain=domain=>domain&&['available','partial'].includes(domain.state);
+function domainView(name){
+ const domain=native?.payload?.[name]||null;
+ const usable=!!usableDomain(domain);
+ const state=!nativeSupported?'unsupported':!native?.payload?'waiting':domain?.state||'unavailable';
+ const freshness=!available?'last view':native?.state==='stale'?'stale':null;
+ const partial=domain?.truncated||state==='partial';
+ return {domain,usable,rows:usable?(domain.rows||[]):[],state,tag:[freshness,partial?'partial':state].filter(Boolean).join(' · ').toUpperCase()};
+}
+function nativeEntries(projection=native){
+ const result=new Map(),payload=projection?.payload;if(!payload)return result;
+ const provenance={sample_id:projection.sample_id,state:projection.state,admission:projection.admission??null,received_ns:projection.received_ns,observed_ns:payload.observed_ns,source_version:payload.source_version,source_boot:payload.source_boot,config_digest:payload.config_digest};
+ for(const kind of ['transport','health','missions']){
+  const domain=payload[kind];if(!usableDomain(domain))continue;
+  for(const row of domain.rows||[]){
+   const key='native:'+kind+':'+row.id;
+   result.set(key,{nativeKey:key,nativeKind:kind,label:'Native '+kind+' · '+row.id,record:{provenance,domain:kind,domain_state:domain.state,reason:domain.reason,...(kind==='health'?{scope:domain.scope,coverage_scope:domain.coverage_scope,source_evaluated_ns:domain.source_evaluated_ns,evaluated_ns:domain.evaluated_ns,coverage:domain.coverage,truncated:domain.truncated}:kind==='transport'?{truncated:domain.truncated}:{}),row}});
+  }
+ }
+ const domains=Object.fromEntries(['transport','health','missions'].map(kind=>[kind,{state:payload[kind]?.state,reason:payload[kind]?.reason}]));
+ result.set('native:sample',{nativeKey:'native:sample',nativeKind:'sample',label:'Native snapshot #'+projection.sample_id,record:{provenance,domains,health_scope:payload.health?.scope??null,health_coverage_scope:payload.health?.coverage_scope??null,health_source_evaluated_ns:payload.health?.source_evaluated_ns??null,health_evaluated_ns:payload.health?.evaluated_ns??null,health_coverage:payload.health?.coverage||[]}});
+ return result;
+}
+function transportProjection(view){
+ const rows=view.rows,anchor=timeMs(native?.payload?.observed_ns),bins=Array.from({length:12},()=>[0,0]);
+ let recorded=0,delivered=0;
+ for(const row of rows)for(const [column,key] of ['recorded_ns','delivery_ns'].entries()){
+  const timestamp=timeMs(row[key]);if(timestamp===null)continue;
+  if(column===0)recorded++;else delivered++;
+  if(anchor!==null&&timestamp>=anchor-3600000&&timestamp<=anchor)bins[Math.min(11,Math.floor((timestamp-anchor+3600000)/300000))][column]++;
+ }
+ return {bins,recorded,delivered,anchor,retained:rows.length};
+}
+function nativeFeedRows(filter,entries){
+ const kind={transport:'transport',health:'health',missions:'missions',provenance:'sample'}[filter];
+ return [...entries.values()].filter(entry=>entry.nativeKind===kind).map(entry=>{
+  const row=entry.record.row;
+  if(kind==='sample')return {id:entry.nativeKey,time:timeLabel(entry.record.provenance.observed_ns),type:'NATIVE SNAPSHOT #'+entry.record.provenance.sample_id,description:'Source '+entry.record.provenance.source_version+' · '+entry.record.provenance.state+(entry.record.provenance.admission&&entry.record.provenance.admission!=='current'?' · '+entry.record.provenance.admission:'')};
+  if(kind==='transport')return {id:entry.nativeKey,time:timeLabel(row.recorded_ns||row.delivery_ns),type:'TRANSPORT · '+row.state.toUpperCase(),description:'Retained native row · select for receipt metadata'};
+  if(kind==='health')return {id:entry.nativeKey,time:timeLabel(row.last_ns),type:'HEALTH · '+row.severity.toUpperCase(),description:row.detector+' · '+row.status+' · '+row.freshness};
+  return {id:entry.nativeKey,time:'snapshot',type:'MISSION INDEX · '+row.id,description:'Authored: '+(row.authored_status||'unknown')+' · readiness: '+(row.readiness||'unknown')+' · acceptance unavailable'};
+ });
+}
 function rebuildItems(){
  const observations=new Map((snapshot?.seats||[]).filter(s=>s.seat).map(s=>[s.seat,s]));
  teams=[...new Set(roster.map(r=>r.team))].map((id,index)=>({id,name:titleCase(id),color:palette[index%palette.length]}));
@@ -21,16 +65,19 @@ const state=item=>item.observation?.activity||'unobserved';
 function scoped(){return items.filter(i=>(teamFilter==='all'||i.team===teamFilter)&&(runtimeFilter==='all'||i.runtime===runtimeFilter)&&(activityFilter==='all'||state(i)===activityFilter)&&(visibility==='all'||i.observation)&&(!query||[i.name,i.team,i.runtime,i.observation?.node_id].join(' ').toLowerCase().includes(query)));}
 function counts(list){const observations=list.map(i=>i.observation).filter(Boolean),byState=Object.fromEntries(Object.keys(tones).map(st=>[st,list.filter(i=>state(i)===st).length]));return {observations,...byState};}
 function render(){
- rebuildItems();const scope=scoped(),c=counts(scope),all=snapshot?.seats||[],hasRecords=(snapshot?.high_watermark||0)>0;
+ rebuildItems();const scope=scoped(),c=counts(scope),all=snapshot?.seats||[],hasRecords=(snapshot?.high_watermark||0)>0,hasEvidence=hasRecords||!!native?.payload;
+ const transport=domainView('transport'),receipts=transportProjection(transport),health=domainView('health'),missions=domainView('missions'),details=nativeEntries();
+ const healthCoverage=health.domain?.coverage||[],assessed=!!health.domain?.evaluated_ns;
+ const healthNote=health.rows.length?healthCoverage.length+' source-global coverage entries':assessed?'No returned rig episodes':'No assessed episodes · coverage limited';
  visible=new Set(scope.map(i=>i.id));
  if(status)document.title='Sentinel / '+status.title;
- ui.shell.data={title:status?status.title+' / '+status.project_id.toUpperCase()+' OPERATIONS':'OPENRIG / OPERATIONS',clock:timeLabel(snapshot?.as_of_ns),clockLabel:follow?'Snapshot clock · UTC':'Replay as of receipt · UTC',source:!available?(snapshot?'UNAVAILABLE · LAST VIEW':'UNAVAILABLE'):!snapshot?'CONNECTING':!hasRecords?'WAITING · OBSERVED':follow?'OBSERVED · FOLLOW':'OBSERVED · REPLAY',version:status?'V'+status.version:'—',available,viewSummary:roster.length+' declared seats · '+all.length+' observed identities',status:!available?'Monitor unavailable. Retained view; current activity is unverified.':!snapshot?'Connecting to the local Sentinel observation API.':!hasRecords?'Declared topology ready. Waiting for real telemetry; no activity is inferred.':'Metadata observations only. Unknown is not idle; no task or build verdict is inferred.',namespace:status?.namespace||'SENTINEL / TELEMETRY',notice:!available?'The monitor could not be reached. This is the last received view, not a current activity claim.':snapshot&&!hasRecords?'Awaiting observations. Hollow nodes are declared seats, not running sessions.':'',controls:{live:{active:follow},pause:{active:!follow},motion:{label:'Motion: '+(motion?'on':'off'),active:motion},export:{disabled:!snapshot}}};
+ ui.shell.data={title:status?status.title+' / '+status.project_id.toUpperCase()+' OPERATIONS':'OPENRIG / OPERATIONS',clock:timeLabel(snapshot?.as_of_ns),clockLabel:follow?'Snapshot clock · UTC':'Replay as of receipt · UTC',source:!available?(snapshot?'UNAVAILABLE · LAST VIEW':'UNAVAILABLE'):!snapshot?'CONNECTING':!hasEvidence?'WAITING · OBSERVED':follow?'OBSERVED · FOLLOW':'OBSERVED · REPLAY',version:status?'V'+status.version:'—',available,viewSummary:roster.length+' declared seats · '+all.length+' observed identities',status:!available?'Monitor unavailable. Retained view; current activity is unverified.':!snapshot?'Connecting to the local Sentinel observation API.':!hasEvidence?'Declared topology ready. Waiting for real telemetry; no activity is inferred.':'Metadata observations only. Unknown is not idle; no task or build verdict is inferred.',namespace:status?.namespace||'SENTINEL / TELEMETRY',notice:!available?'The monitor could not be reached. This is the last received view, not a current activity claim.':snapshot&&!hasEvidence?'Awaiting observations. Hollow nodes are declared seats, not running sessions.':'',controls:{live:{active:follow},pause:{active:!follow},motion:{label:'Motion: '+(motion?'on':'off'),active:motion},export:{disabled:!snapshot}}};
  ui.kpis.data=[
  {id:'seats',label:'Visible fleet',value:snapshot?scope.length:'—',note:c.observations.length+' observed · '+c.unobserved+' unobserved'},
- {id:'messages',label:'Messages / 60s',value:'—',note:'Directed transport evidence unavailable'},
- {id:'tasks',label:'Accepted missions',value:'—',note:'Mission outcomes unavailable'},
- {id:'builds',label:'Build pass rate',value:'—',note:'Build outcomes unavailable'},
- {id:'incidents',label:'Open incidents',value:'—',note:'Incident evidence unavailable'},
+ {id:'messages',label:'Retained records',value:transport.usable?receipts.retained:'—',note:transport.usable?receipts.delivered+' delivery receipts · '+transport.tag:transport.tag+' · native transport'},
+ {id:'tasks',label:'Indexed missions',value:missions.usable?missions.domain.indexed_count+'/'+missions.domain.declared_total:'—',note:missions.domain?.reason==='mission_scope_unverified'?'Project binding unavailable':missions.tag+' · acceptance unavailable'},
+ {id:'builds',label:'Build verdict',value:'—',note:'Unsupported by native source'},
+ {id:'incidents',label:'Health episodes',value:health.rows.length||'—',note:health.rows.length?health.rows.filter(row=>row.status==='active').length+' active · '+health.tag:healthNote},
  {id:'cursor',label:'Journal cursor',value:snapshot?snapshot.cursor.toLocaleString():'—',note:snapshot?'Receipt order · history unknown':'No journal snapshot'}];
  ui.pods.data={selected:teamFilter,groups:teams.map(t=>{const group=items.filter(i=>i.team===t.id),seen=group.filter(i=>i.observation).length;return {...t,unmapped:t.id===UNMAPPED,count:seen+'/'+group.length,note:[...new Set(group.map(i=>i.runtime).filter(Boolean))].map(r=>r==='claude-code'?'Claude Code':r==='codex'?'Codex':r).join(' + ')+' · '+seen+' observed',seats:group.map(i=>({id:i.name,state:state(i),observed:!!i.observation,opacity:visible.has(i.id)?(i.observation?tones[state(i)]:.68):.08}))};})};
  ui.scope.data={states:[{label:'All activity',value:'all'},...Object.keys(tones).map(value=>({label:value,value}))],runtimes:[{label:'All harnesses',value:'all'},...[...new Set(items.map(i=>i.runtime).filter(Boolean))].map(value=>({label:value==='claude-code'?'Claude Code':titleCase(value),value}))],placeholder:'Seat / team / observed ID',note:scope.length+' matching identities · '+(items.length-scope.length)+' hidden'};
@@ -38,30 +85,37 @@ function render(){
  const item=itemMap.get(selected),o=item?.observation;
  ui.inspector.data={groups:teams.map(t=>({label:t.name,options:items.filter(i=>i.team===t.id).map(i=>({label:i.name+(i.observation?'':' · unobserved'),value:i.id}))})),selected,tag:item?state(item).toUpperCase():'NONE',title:item?.name,subtitle:item?(item.declared?item.team:'unmapped')+' / '+(item.runtime||'runtime unknown'):'',fields:item?[{label:'Identity',value:item.declared?'Declared roster seat':'Unmapped observation'},{label:'Activity',value:o?.activity||'Unobserved'},{label:'Presence',value:o?.presence||'Unknown'},{label:'Needs input',value:o?.needs_input||'Unknown'},{label:'Newest sample age',value:o?ageLabel(o.sample_ns,snapshot?.as_of_ns):'No sample',title:o?dateLabel(o.sample_ns):'No source sample'},{label:'Observed ID',value:o?.node_id||'—'}]:[],note:!o?'This seat is declared, but no received observation is mapped to it. It is not reported as idle or running.':!item.declared?'No operator-approved roster binding is available. The identity remains neutral.':'Sampled metadata only. Activity does not establish a coding, testing, review, or task outcome.'};
  const entries=(snapshot?.recent||[]).filter(row=>{if(eventFilter==='coverage'&&!/gap|coverage|failure/.test(row.name))return false;if(eventFilter==='queue'&&!/queue|qitem/.test(row.name))return false;if(eventFilter==='seat'&&!/seat/.test(row.name))return false;const i=items.find(i=>i.observation?.node_id===row.data?.node_id);return !i||visible.has(i.id);});
- ui.events.data={filters:[{label:'All observations',value:'all'},{label:'Coverage',value:'coverage'},{label:'Queue metadata',value:'queue'},{label:'Seat metadata',value:'seat'}],filter:eventFilter,rows:entries.map(row=>({id:row.seq,time:timeLabel(row.observed_ns)+' #'+row.seq,type:row.name.replace('openrig.','').toUpperCase(),description:[row.data?.label,row.data?.departure_state,row.data?.continuity].filter(Boolean).join(' · ')||'Recorded metadata'})),selected:selectedEvent?.seq,emptyTitle:snapshot?.recent?.length?'No logs match this filter.':'No retained log observations.',emptyNote:all.length?'Seat samples may be available without new log events.':'The declared roster remains visible while Sentinel waits for real telemetry.',note:entries.length+' retained logs in this view · receipt order'};
- ui.incidents.data={available:false,rows:[],note:'Incident lifecycle is not reported.'};
+ const nativeFilter=['transport','health','missions','provenance'].includes(eventFilter);
+ ui.events.data={filters:[{label:'Observed logs',value:'all'},{label:'Coverage logs',value:'coverage'},{label:'Queue metadata',value:'queue'},{label:'Seat metadata',value:'seat'},{label:'Native transport',value:'transport'},{label:'Native health',value:'health'},{label:'Mission index',value:'missions'},{label:'Native provenance',value:'provenance'}],filter:eventFilter,rows:nativeFilter?nativeFeedRows(eventFilter,details):entries.map(row=>({id:row.seq,time:timeLabel(row.observed_ns)+' #'+row.seq,type:row.name.replace('openrig.','').toUpperCase(),description:[row.data?.label,row.data?.departure_state,row.data?.continuity].filter(Boolean).join(' · ')||'Recorded metadata'})),selected:selectedEvent?.nativeKey||selectedEvent?.seq,emptyTitle:nativeFilter?'No native rows in this snapshot.':snapshot?.recent?.length?'No logs match this filter.':'No retained log observations.',emptyNote:nativeFilter?(!nativeSupported?'This server supports the v1 observation API only.':'Absent records do not establish health, delivery or acceptance.'):all.length?'Seat samples may be available without new log events.':'The declared roster remains visible while Sentinel waits for real telemetry.',note:nativeFilter?(native?.payload?'Native sample #'+native.sample_id+' · '+native.state+' · retained metadata':'Native evidence '+(!nativeSupported?'unsupported':'waiting')):entries.length+' retained logs in this view · receipt order'};
+ ui.incidents.data={title:'04 / Rig health',tag:health.tag,available:health.usable,rows:health.rows.map(row=>({id:'native:health:'+row.id,time:timeLabel(row.last_ns),title:row.category+' / '+row.severity,description:row.detector+' · '+row.status+' · '+row.freshness,tone:row.severity==='critical'?'alert':row.severity==='warning'?'amber':'muted'})),emptyTitle:assessed?'No returned episodes':'No assessed episodes',emptyNote:'Source-global coverage; no fleet health verdict.',note:health.usable?healthNote:health.tag+' · no health assessment evidence.'};
  ui.timeline.data={position:'#'+(snapshot?.cursor||0)+' / '+(snapshot?.high_watermark||0),max:snapshot?.high_watermark||0,step:1,value:snapshot?.cursor||0,disabled:!hasRecords,previousDisabled:!snapshot||snapshot.cursor<=0,nextDisabled:!snapshot||snapshot.cursor>=snapshot.high_watermark,markDisabled:!snapshot,label:'Journal receipt cursor',previousLabel:'−1 record',nextLabel:'+1 record',ticks:['#0','Receipt order','#'+(snapshot?.high_watermark||0)],eventNote:'History completeness: '+(snapshot?.history_completeness||'unknown'),seed:follow?'FOLLOWING LIVE':'PAUSED / REPLAY',note:'Replay uses the retained journal and the same freshness rules. Missing history stays unknown.'};
- ui.traffic.data={available:false,note:'No sender/recipient evidence; no inferred traffic.'};
+ ui.traffic.data={title:'05 / Retained transport',emptyTitle:'No retained transport evidence',emptyLabel:'Retained native transport evidence unavailable',tag:transport.tag,available:transport.usable&&receipts.anchor!==null,bins:receipts.bins,startLabel:'−1h',endLabel:'sample',seriesLabels:['Recorded','Delivered'],ariaLabel:'Retained recorded and delivered receipts over one hour in five-minute bins; lower bounds, not traffic rates',summary:transport.usable?receipts.retained+' retained rows · states in Native transport':'',note:transport.usable?'1h · 5m bins · lower bounds.':'Native transport '+transport.state+'.'};
  ui.activity.data={total:scope.length,rows:Object.keys(tones).map(st=>({label:st,value:c[st],color:st==='needs-input'?'#ffc47b':st==='unobserved'?'#51677b':'#64e9e0'})),note:'Unknown ≠ idle. Unobserved = no mapped sample.'};
  ui.comparison.data={marks:marks.map(m=>({label:'#'+m.cursor+' · '+timeLabel(m.asOf),value:m.cursor})),lines:comparison};
- ui.matrix.data={available:false,teams,values:[],note:'Directed traffic is unavailable.'};
- ui.missions.data={available:false,note:'No mission or build outcomes; OpenRig is authoritative.'};
+ ui.matrix.data={available:false,teams,values:[],tag:'UNSUPPORTED',note:'Address-only source; no seat joins.'};
+ ui.missions.data={title:'09 / Mission coverage',tag:missions.tag,available:false,coverage:missions.usable?{declared:missions.domain.declared_total,indexed:missions.domain.indexed_count}:null,note:missions.domain?.reason==='mission_scope_unverified'?'Project binding unavailable · '+missions.domain.declared_total+' declared.':missions.usable?'Authored status ≠ acceptance.':'Mission index '+missions.state+'; acceptance unavailable.'};
  const runningKnown=all.some(s=>s.presence!=='unknown'),inputKnown=all.some(s=>s.needs_input!=='unknown');
  ui.coverage.data={fields:[{label:'Observed IDs',value:snapshot?all.length:'—'},{label:'Running',value:runningKnown?all.filter(s=>s.presence==='running').length:'—'},{label:'Needs input',value:inputKnown?all.filter(s=>s.needs_input==='yes').length:'—'},{label:'Bindings',value:status?.bindings??'—'},{label:'Bound IDs',value:snapshot?all.filter(s=>s.seat).length:'—'},{label:'Receipt UTC',value:timeLabel(status?.last_received_ns)},{label:'TTL',value:snapshot?snapshot.ttl_seconds+'s':'—'}],note:'— = unknown, not zero.',unmapped:items.filter(i=>!i.declared).map(i=>({id:i.id,label:i.name}))};
 }
-async function getJSON(path,signal){const response=await fetch(path,{signal,cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);return response.json();}
+async function getJSON(path,signal){const response=await fetch(path,{signal,cache:'no-store'});if(!response.ok)throw Object.assign(Error('HTTP '+response.status),{status:response.status});return response.json();}
+async function getEvidenceSnapshot(at,signal){
+ const suffix=at===null?'':'?at='+encodeURIComponent(at);
+ try{const result=await getJSON('/api/v2/snapshot'+suffix,signal);if(result?.schema_version!=='2.0.0'||!result.observation||!result.native)throw Error('Invalid v2 snapshot');return {...result,nativeSupported:true};}
+ catch(error){if(error.status!==404)throw error;return {observation:await getJSON('/api/v1/snapshot'+suffix,signal),native:null,nativeSupported:false};}
+}
 function clearSelectedEvent(){
  selectedEvent=null;
  const detail=ui.events.querySelector('details');detail.hidden=true;detail.open=false;
  for(const selector of ['summary','pre'])detail.querySelector(selector).textContent='';
 }
-function reconcileSelectedEvent(nextSnapshot){
+function reconcileSelectedEvent(nextSnapshot,nextNative){
  if(!selectedEvent)return;
- const current=(nextSnapshot.recent||[]).find(row=>row.seq===selectedEvent.seq&&row.seq<=nextSnapshot.cursor);
+ const current=selectedEvent.nativeKey?nativeEntries(nextNative).get(selectedEvent.nativeKey):(nextSnapshot.recent||[]).find(row=>row.seq===selectedEvent.seq&&row.seq<=nextSnapshot.cursor);
+ if(current?.nativeKey&&(current.record.provenance.config_digest!==selectedEvent.record.provenance.config_digest||current.record.provenance.source_boot!==selectedEvent.record.provenance.source_boot)){clearSelectedEvent();return;}
  if(!current){clearSelectedEvent();return;}
  selectedEvent=current;
  const detail=ui.events.querySelector('details'),wasOpen=detail.open;
- ui.events.inspect(current,'Observation #'+current.seq);detail.open=wasOpen;
+ ui.events.inspect(current.nativeKey?current.record:current,current.nativeKey?current.label:'Observation #'+current.seq);detail.open=wasOpen;
 }
 async function pull(at=null){
  const mine=++generation;controller?.abort();
@@ -71,13 +125,14 @@ async function pull(at=null){
   timedOut=true;requestController.abort();reject(new Error('Observation request timed out'));
  },8000);});
  try{
-  const requests=Promise.all([getJSON('/api/v1/status',requestController.signal),getJSON('/api/v1/roster',requestController.signal),getJSON('/api/v1/snapshot'+(at===null?'':'?at='+encodeURIComponent(at)),requestController.signal)]);
+  const requests=Promise.all([getJSON('/api/v1/status',requestController.signal),getJSON('/api/v1/roster',requestController.signal),getEvidenceSnapshot(at,requestController.signal)]);
   // Race also bounds a stalled response body or fetch that does not settle on abort.
-  const [nextStatus,nextRoster,nextSnapshot]=await Promise.race([requests,deadline]);
+  const [nextStatus,nextRoster,evidence]=await Promise.race([requests,deadline]);
+  const nextSnapshot=evidence.observation;
   if(mine!==generation)return;
   if(status&&(status.namespace!==nextStatus.namespace||nextSnapshot.high_watermark<(snapshot?.high_watermark||0))){marks=[];comparison=[];clearSelectedEvent();}
-  reconcileSelectedEvent(nextSnapshot);
-  status=nextStatus;roster=nextRoster;snapshot=nextSnapshot;available=true;render();
+  reconcileSelectedEvent(nextSnapshot,evidence.native);
+  status=nextStatus;roster=nextRoster;snapshot=nextSnapshot;native=evidence.native;nativeSupported=evidence.nativeSupported;available=true;render();
  }catch(error){if(mine!==generation||error.name==='AbortError'&&!timedOut)return;available=false;render();}
  finally{
   // Each invocation owns its deadline; an older completion cannot clear a newer one.
@@ -86,14 +141,14 @@ async function pull(at=null){
 }
 function seek(cursor){follow=false;clearTimeout(seekTimer);pull(Math.max(0,Math.min(snapshot?.high_watermark||0,Number(cursor)||0)));}
 function compare(){if(marks.length<2)return;const [a,b]=marks.slice(-2);comparison=['#'+a.cursor+' → #'+b.cursor,'Observed: '+a.observed+' → '+b.observed,'Working: '+a.working+' → '+b.working,'Idle: '+a.idle+' → '+b.idle,'Unknown: '+a.unknown+' → '+b.unknown,'Entire observed fleet at each marked cursor.'];render();}
-function exportSnapshot(){if(!snapshot)return;const data={exported_at:new Date().toISOString(),provenance:'Sentinel observed metadata; no simulation data',status,roster,snapshot},url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='sentinel-'+(status?.project_id||'project')+'-'+snapshot.cursor+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function exportSnapshot(){if(!snapshot)return;const data={exported_at:new Date().toISOString(),provenance:'Sentinel observed metadata; no simulation data',status,roster,snapshot,native,native_supported:nativeSupported},url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='sentinel-'+(status?.project_id||'project')+'-'+snapshot.cursor+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 ui.legend.data={states:Object.keys(tones).map(id=>({id,glyph:glyphs[id]})),note:'Hollow = declared, unobserved. Hexagon = declared lead. Ring = observed needs-input. No communication links are inferred.'};
 ui.shell.addEventListener('sentinel-control',({detail:d})=>{if(d.action==='live'){clearTimeout(seekTimer);follow=true;pull();}if(d.action==='pause'){follow=false;generation++;controller?.abort();loading=false;if(snapshot)pull(snapshot.cursor);}if(d.action==='visibility')visibility=d.value;if(d.action==='motion')motion=!motion;if(d.action==='export')exportSnapshot();render();});
 ui.shell.addEventListener('scope-change',({detail:d})=>{if(d.field==='search')query=d.value.toLowerCase().trim();if(d.field==='state')activityFilter=d.value;if(d.field==='runtime')runtimeFilter=d.value;render();});
 ui.shell.addEventListener('team-select',({detail:d})=>{teamFilter=teamFilter===d.id?'all':d.id;render();});
 ui.shell.addEventListener('seat-select',({detail:d})=>{if(itemMap.has(d.id))selected=d.id;render();});
 ui.shell.addEventListener('event-filter',({detail:d})=>{eventFilter=d.value;render();});
-ui.shell.addEventListener('event-select',({detail:d})=>{selectedEvent=(snapshot?.recent||[]).find(row=>row.seq===Number(d.id)&&row.seq<=snapshot.cursor);if(selectedEvent)ui.events.inspect(selectedEvent,'Observation #'+selectedEvent.seq);else clearSelectedEvent();render();});
+ui.shell.addEventListener('event-select',({detail:d})=>{selectedEvent=nativeEntries().get(String(d.id))||(snapshot?.recent||[]).find(row=>row.seq===Number(d.id)&&row.seq<=snapshot.cursor);if(selectedEvent)ui.events.inspect(selectedEvent.nativeKey?selectedEvent.record:selectedEvent,selectedEvent.nativeKey?selectedEvent.label:'Observation #'+selectedEvent.seq);else clearSelectedEvent();render();});
 ui.shell.addEventListener('time-control',({detail:d})=>{if(d.action==='mark'){if(snapshot){const c=counts(items);marks.push({cursor:snapshot.cursor,asOf:snapshot.as_of_ns,observed:c.observations.length,working:c.working,idle:c.idle,unknown:c.unknown});marks=marks.slice(-12);render();}return;}follow=false;if(d.action==='seek'){clearTimeout(seekTimer);seekTimer=setTimeout(()=>seek(d.value),100);}else seek((snapshot?.cursor||0)+(d.action==='previous'?-1:1));});
 ui.shell.addEventListener('comparison-control',({detail:d})=>{if(d.action==='compare')compare();else seek(d.value);});
 motionPreference.addEventListener('change',event=>{motion=!event.matches;render();});

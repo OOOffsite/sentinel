@@ -38,3 +38,7 @@ No route launches agents or writes OpenRig queues. Public documentation contains
 ## Consumer rules
 
 Preserve string IDs and decimal timestamp/count strings. Follow continuation fields rather than assuming dense cursors. Do not derive source event totals from normalized journal counts. See [observation semantics](../wiki/observation-model.md) for replay caveats and unknown values.
+
+## Optional native snapshot
+
+The unpublished 0.4.1.dev3 candidate adds `GET /api/v2/snapshot?at=<legacy cursor>`. It wraps the unchanged v1 observation with independently identified native metadata. See [native evidence](native-evidence.md) for availability, scope, replay and enabling rules. Existing v1 shapes remain unchanged.

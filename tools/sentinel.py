@@ -5,6 +5,10 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs
 from contextlib import contextmanager
+try:
+    from . import native_evidence
+except ImportError:
+    import native_evidence
 ROOT=Path(__file__).resolve().parents[1]
 TOKEN=re.compile(r'^[A-Za-z0-9._:-]{1,256}$')
 DEC=re.compile(r'^(0|[1-9][0-9]{0,19})$')
@@ -65,6 +69,11 @@ def norm(signal, payload, namespace):
     for resource in payload[key]:
         instance=res_identity(resource,namespace)
         for scope in resource.get('scopeMetrics' if signal=='metrics' else 'scopeLogs',[]):
+            if signal=='logs' and scope.get('scope')=={'name':native_evidence.SCOPE,'version':'1'}:
+                logs=scope.get('logRecords',[])
+                if len(logs)!=1 or any(r['kind']=='native' for r in rows):raise ValueError('one native snapshot per batch required')
+                rows.append(native_evidence.normalize_log(logs[0],instance,namespace))
+                continue
             expected='openrig.telemetry.metrics' if signal=='metrics' else 'openrig.telemetry.queue_transitions'
             if scope.get('scope',{}).get('name')!=expected or scope.get('scope',{}).get('version')!='1': raise ValueError('unsupported scope/version')
             if signal=='metrics':
@@ -149,6 +158,7 @@ class Store:
         self.path=path; self.config=validate_config(config); self.seats=roster_index(config['roster'])
         with self.db() as c:
             c.execute('PRAGMA journal_mode=WAL'); c.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)'); c.execute('CREATE TABLE IF NOT EXISTS records (seq INTEGER PRIMARY KEY AUTOINCREMENT, identity TEXT UNIQUE NOT NULL,received_ns TEXT NOT NULL, record TEXT NOT NULL, kind TEXT NOT NULL, node TEXT, name TEXT NOT NULL,label TEXT NOT NULL, observed_ns TEXT NOT NULL)'); c.execute('CREATE INDEX IF NOT EXISTS record_series ON records(kind,node,name,label,seq)')
+            native_evidence.initialize(c)
             v=digest(config); old=c.execute("SELECT value FROM meta WHERE key='config'").fetchone()
             if old and old[0]!=v: raise ValueError('journal configuration changed; use a new journal or original config')
             c.execute("INSERT OR IGNORE INTO meta VALUES('config',?)",(v,))
@@ -161,28 +171,36 @@ class Store:
     def ingest(self,rows):
         received=str(time.time_ns())
         with self.db() as c:
+            c.execute('BEGIN IMMEDIATE')
             for row in rows:
                 prior=c.execute("SELECT value FROM meta WHERE key='instance'").fetchone()
                 if prior and prior[0]!=row['instance']: raise ValueError('exporter instance changed; use new journal')
                 c.execute("INSERT OR IGNORE INTO meta VALUES('instance',?)",(row['instance'],))
+                if row['kind']=='native':
+                    native_evidence.ingest(c,row,received,digest,canon)
+                    continue
                 d=row['data']; c.execute('INSERT OR IGNORE INTO records(identity,received_ns,record,kind,node,name,label,observed_ns) VALUES(?,?,?,?,?,?,?,?)',(digest(row),received,canon(row),row['kind'],d.get('node_id'),row['name'],d.get('label',''),row['observed_ns']))
     def status(self):
         with self.db() as c:
             n,high,latest=c.execute('SELECT COUNT(*),COALESCE(MAX(seq),0),MAX(received_ns) FROM records').fetchone()
-        return {'module':'sentinel-openrig','version':'0.4.1.dev2','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
+        return {'module':'sentinel-openrig','version':'0.4.1.dev3','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
     def history(self,after,limit):
         with self.db() as c: records=c.execute('SELECT seq,received_ns,record FROM records WHERE seq>? ORDER BY seq LIMIT ?',(after,limit+1)).fetchall()
         rows=[{'seq':s,'received_ns':ts,**json.loads(rec)} for s,ts,rec in records[:limit]]
         return {'rows':rows,'next_cursor':rows[-1]['seq'] if rows else after,'has_more':len(records)>limit}
-    def snapshot(self,at=None):
-        with self.db() as c:
-            high=c.execute('SELECT COALESCE(MAX(seq),0) FROM records').fetchone()[0]
-            if at is not None and at>high: raise ValueError('cursor beyond journal')
-            cursor=high if at is None else at
-            when=str(time.time_ns()) if at is None else (c.execute('SELECT MAX(received_ns) FROM records WHERE seq<=?',(cursor,)).fetchone()[0] or '0')
-            # Group by series, use source observation time first, then journal order. Later arrival of older sample cannot resurrect it.
-            rs=c.execute('''SELECT seq,record FROM (SELECT seq,record,ROW_NUMBER() OVER (PARTITION BY node,name,label ORDER BY LENGTH(observed_ns) DESC,observed_ns DESC,seq DESC) AS rn FROM records WHERE seq<=? AND kind='metric' AND node IS NOT NULL) WHERE rn=1''',(cursor,)).fetchall()
-            logs=c.execute("SELECT seq,record FROM records WHERE seq<=? AND kind='log' ORDER BY seq DESC LIMIT 40",(cursor,)).fetchall()
+    def snapshot(self,at=None,_connection=None):
+        if _connection is None:
+            with self.db() as c:
+                c.execute('BEGIN')
+                return self.snapshot(at,c)
+        c=_connection
+        high=c.execute('SELECT COALESCE(MAX(seq),0) FROM records').fetchone()[0]
+        if at is not None and at>high: raise ValueError('cursor beyond journal')
+        cursor=high if at is None else at
+        when=str(time.time_ns()) if at is None else (c.execute('SELECT MAX(received_ns) FROM records WHERE seq<=?',(cursor,)).fetchone()[0] or '0')
+        # Group by series, use source observation time first, then journal order. Later arrival of older sample cannot resurrect it.
+        rs=c.execute('''SELECT seq,record FROM (SELECT seq,record,ROW_NUMBER() OVER (PARTITION BY node,name,label ORDER BY LENGTH(observed_ns) DESC,observed_ns DESC,seq DESC) AS rn FROM records WHERE seq<=? AND kind='metric' AND node IS NOT NULL) WHERE rn=1''',(cursor,)).fetchall()
+        logs=c.execute("SELECT seq,record FROM records WHERE seq<=? AND kind='log' ORDER BY seq DESC LIMIT 40",(cursor,)).fetchall()
         nodes={}; ttl=self.config['ttl_seconds']*10**9
         for seq,raw in rs:
             r=json.loads(raw); node=r['data']['node_id']; nodes.setdefault(node,[]).append(r)
@@ -204,6 +222,13 @@ class Store:
             seats.append({'node_id':node,'seat':label,'team':self.seats[label]['team'] if label else 'unmapped','runtime':newest['data'].get('runtime'),'presence':presence,'activity':activity,'needs_input':pick('openrig.seat.needs_input'),'sample_ns':newest['observed_ns']})
         return {'cursor':cursor,'high_watermark':high,'as_of_ns':when,'mode':'observed' if at is None else 'replay','history_completeness':'unknown','ttl_seconds':self.config['ttl_seconds'],'seats':seats,'recent':[{'seq':s,**json.loads(r)} for s,r in logs],'communication_available':False}
 
+    def snapshot_v2(self,at=None):
+        with self.db() as c:
+            c.execute('BEGIN')
+            observation=self.snapshot(at,c)
+            native=native_evidence.snapshot(c,observation,at is None)
+        return {'schema_version':'2.0.0','observation':observation,'native':native}
+
 def server(store,port):
     class Handler(BaseHTTPRequestHandler):
         def setup(self): super().setup(); self.connection.settimeout(10)
@@ -224,10 +249,10 @@ def server(store,port):
                     return self.send(200,body,ctype,mock_connections=p.path=='/simulation.html')
                 if p.path=='/api/v1/status': return self.send(200,store.status())
                 if p.path=='/api/v1/roster': return self.send(200,store.config['roster'])
-                if p.path=='/api/v1/snapshot':
+                if p.path in {'/api/v1/snapshot','/api/v2/snapshot'}:
                     at=int(q['at'][0]) if 'at' in q else None
                     if at is not None and at<0: raise ValueError()
-                    return self.send(200,store.snapshot(at))
+                    return self.send(200,store.snapshot_v2(at) if p.path=='/api/v2/snapshot' else store.snapshot(at))
                 if p.path=='/api/v1/history':
                     after=int(q.get('after',['0'])[0]); limit=int(q.get('limit',['100'])[0]);
                     if after<0 or not 1<=limit<=500: raise ValueError()

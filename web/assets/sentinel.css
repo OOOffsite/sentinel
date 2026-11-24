@@ -164,3 +164,13 @@ sentinel-shell .footer-controls .icon-link:focus-visible{outline:2px solid var(-
 @media(min-width:1200px) and (min-height:760px){
  sentinel-shell[mode="observed"] .analytics-grid sentinel-traffic-chart .chart-empty{height:48px}
 }
+
+.traffic-summary:empty{display:none}
+.traffic-summary{margin-top:5px;line-height:1.4}
+.mission-coverage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin:0;font:11px/1.4 var(--mono)}
+.mission-coverage dt{color:var(--muted)}.mission-coverage dd{margin:0;text-align:right}
+@media(min-width:1200px) and (min-height:760px){
+ sentinel-shell[mode="observed"] .analytics-grid sentinel-traffic-chart .chart{height:48px}
+ sentinel-shell[mode="observed"] .analytics-grid .traffic-summary{font-size:10px;line-height:1.3;margin-top:4px}
+ sentinel-shell[mode="observed"] .analytics-grid .mission-coverage{font-size:11px;line-height:1.3;gap:5px}
+}

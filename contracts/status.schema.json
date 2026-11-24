@@ -7,7 +7,7 @@
       "const": "sentinel-openrig"
     },
     "version": {
-      "const": "0.4.1.dev2"
+      "const": "0.4.1.dev3"
     },
     "project_id": {
       "type": "string",
