@@ -25,7 +25,7 @@ OpenRig remains the agent and queue authority. Sentinel does not launch agents o
 
 Use a project-local environment for the release:
 
-This source tree builds the unpublished **0.4.1.dev1** candidate. The commands below install the existing public **0.4.0** release; use a reviewed local candidate wheel to test the UI enhancements.
+This source tree builds the unpublished **0.4.1.dev2** candidate. The commands below install the existing public **0.4.0** release; use a reviewed local candidate wheel to test the UI enhancements.
 
 ```bash
 python3 -m venv .venv
@@ -52,7 +52,7 @@ Source, issues, release assets, and documentation are maintained in [OOOffsite/s
 
 ## Compatibility and boundaries
 
-Package **0.4.1.dev1** is an **unpublished development candidate of a local prototype**, following the public 0.4.0 alpha. Observation contract **1.1.0** and simulation contract **1.0.0** remain separate. OpenRig documentation was reviewed at **0.7.21**; verify the actual installed CLI and exact exporter commit `1beecce96befec880a93f60b11d83b44d7347620` before production use.
+Package **0.4.1.dev2** is an **unpublished development candidate of a local prototype**, following the public 0.4.0 alpha. Observation contract **1.1.0** and simulation contract **1.0.0** remain separate. OpenRig documentation was reviewed at **0.7.21**; verify the actual installed CLI and exact exporter commit `1beecce96befec880a93f60b11d83b44d7347620` before production use.
 
 The receiver binds to loopback and trusts the local OS account. It is not an authenticated remote gateway. A received observation is not proof of source reachability or complete history. The 128-seat implementation ceiling is not a validated capacity claim. Retention, remote security, and sustained throughput remain future work.
 

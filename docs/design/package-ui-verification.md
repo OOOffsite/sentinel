@@ -1,6 +1,6 @@
 # Shared UI package candidate verification
 
-Candidate: **0.4.1.dev1**, 2026-11-24. Integration base: `d27cc87`. The candidate is prepared locally; no PyPI upload, GitHub release or website publication is part of this change. The published 0.4.0 artifacts remain intact.
+Initial shared-component candidate: **0.4.1.dev1**, 2026-11-24. The subsequent local layout candidate is **0.4.1.dev2**. Integration base: `d27cc87`. The candidate is prepared locally; no PyPI upload, GitHub release or website publication is part of this change. The published 0.4.0 artifacts remain intact.
 
 ## Ownership and scope
 
@@ -25,6 +25,14 @@ The Atlas lead inspected the first modular source build in the in-app browser: 1
 
 That review found overlapping mesh captions and a team heading. The layout now reserves top and bottom caption zones, with a regression check. Browser automation also intermittently timed out; final installed-runtime fidelity and the corrected layout require the Atlas adoption check. No claim of comprehensive accessibility, screen-reader compatibility, contrast compliance, sustained performance or 128-seat capacity follows from these checks. Synthetic test data and static previews do not establish live fleet activity.
 
+## Viewport layout follow-up: 0.4.1.dev2
+
+The layout follow-up keeps the shared components, adapters and API contracts. At desktop sizes it reserves an in-flow 36px footer for observed controls and status, compacts header and analytics spacing, and lets the constellation use the remaining height. All 13 observed modules remain present. Below the desktop breakpoint the document scrolls normally. No body clipping, dependency or data projection is introduced. Layout rules are scoped to the application shell, leaving the website's embedded constellation sizing independent.
+
+The Atlas lead measured the source preview at an actual CSS viewport of 1250 × 900: document dimensions matched the viewport, all 13 modules were inside its bounds and above the footer at y=864, height 36. The visible composition was assessed as coherent and snug. Two small primary-content overflows were found (traffic 145px content in 132px; matrix 129px in 125px). The final patch removes 16px of observed empty-chart whitespace and reduces matrix cell vertical padding without shrinking its text. Final package/adoption measurements, artifact hashes and exact source commit are recorded in the separate Atlas initialization evidence; this source measurement does not establish those later results.
+
+Independent source review covers icon accessible names, active state, modal focus behavior, visible essential status and shell-scoped CSS. Fifteen Node regressions pass for the follow-up, including three new tests of visible simulation connection feedback and in-dialog endpoint validation; full simulation status remains visible and invalid local endpoints are reported inside the active dialog. Source regression and isolated installed-package checks must accompany this candidate. These checks are not a comprehensive screen-reader, contrast, touch or dense-data usability audit. The intended desktop checks include 1250 × 900, 1440 × 900 and 1595 × 1122; unmeasured viewports must not be reported as passed.
+
 ## Reproduce
 
 ```bash
@@ -32,9 +40,9 @@ python tests/test_module.py
 node --test tests/test_live_adapter.mjs
 python tools/build_product_preview.py
 python tools/build_site.py --check
-python -m build --no-isolation --outdir release-dist
-python -m twine check --strict release-dist/*
-python tools/check_release.py release-dist
+python -m build --no-isolation --outdir release-dist/dev2
+python -m twine check --strict release-dist/dev2/*
+python tools/check_release.py release-dist/dev2
 ```
 
 Use the documented development and release dependencies in an isolated environment. Rendering remains a separate manual gate. No command above publishes a package or starts model sessions.

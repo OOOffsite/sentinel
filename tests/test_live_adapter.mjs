@@ -38,7 +38,7 @@ function harness({cooperativeAbort=true}={}){
   async poll(){const timer=[...timers.values()].find(t=>t.repeat);timer.callback();await settle();}
  };
 }
-const fixtureStatus={version:'0.4.1.dev1',title:'Adapter fixture',project_id:'fixture',namespace:'test-only',bindings:1,last_received_ns:'1000000000000'};
+const fixtureStatus={version:'0.4.1.dev2',title:'Adapter fixture',project_id:'fixture',namespace:'test-only',bindings:1,last_received_ns:'1000000000000'};
 const fixtureRoster=[{seat:'foundation.lead',team:'foundation',runtime:'codex'}];
 const log=seq=>({seq,kind:'log',name:'openrig.seat.state',observed_ns:'1000000000000',data:{node_id:'test-node',label:'Fixture #'+seq}});
 const snapshot=(cursor=100,recent=[log(cursor)])=>({
@@ -213,4 +213,81 @@ test('orbital and grid team headings reserve the top caption zone',()=>{
    }
   }
  }
+});
+
+test('simulation footer preserves validation, connection and failure feedback visibly',()=>{
+ const h=componentHarness(),{instance,nodes}=h.make('sentinel-shell',['#source','#status','#connectionNote','#namespace']);
+ nodes['#source'].classList={toggle(){}};instance.simulated=true;
+ for(const status of [
+  'Only local loopback mock endpoints are permitted.',
+  'Connecting to mock WebSocket…',
+  'Cannot connect: fixture failure',
+  'Local simulated WebSocket connected • recorded synthetic events only',
+  'Stream stopped: Invalid event or journal gap',
+  'Mock connection unavailable; a compatible external local mock server is required.'
+ ]){
+  instance.update({status,source:'SIMULATED · LIVE'});
+  assert.equal(nodes['#status'].textContent,status);
+  assert.equal(nodes['#status'].hidden,false);
+ }
+ instance.simulated=false;instance.update({available:false,status:'Detailed unavailable metadata.',source:'UNAVAILABLE'});
+ assert.equal(nodes['#status'].textContent,'Monitor unavailable · last view unverified.');
+});
+
+const simulationSource=(await readFile(new URL('../web/assets/simulation-adapter.js',import.meta.url),'utf8')).replace(/^import .*;\s*$/gm,'');
+const {createModel,advanceModel,eventKind}=await import('../web/assets/simulation-model.js');
+function simulationHarness(){
+ const listeners=new Map(),inputListeners=new Map(),sockets=[],options={throwOnConnect:false};
+ const recording={id:'test',label:'Fixture recording',duration_ms:60000,seed:1,events:[]};
+ const nodes={
+  'atlas-data':{textContent:JSON.stringify({roster:['foundation','intelligence','markets','assurance'].map(team=>({team,seat:'lead',runtime:'codex',role:'fixture',cell:'test',scope:'test'})),backlog:[],scenarios:[recording]})},
+  wsUrl:{attributes:{},value:'ws://127.0.0.1:8765',setAttribute(k,v){this.attributes[k]=v;},addEventListener:(type,fn)=>inputListeners.set(type,fn),focus(){this.focused=true;}},
+  wsError:{textContent:'',hidden:true},
+  wsDialog:{open:true,close(){this.open=false;},showModal(){this.open=true;}},
+  scenario:{value:'test'}
+ };
+ const ui=Object.fromEntries(['shell','kpis','pods','scope','mesh','inspector','events','incidents','timeline','traffic','activity','comparison','matrix','missions','coverage','legend'].map(name=>[name,{}]));
+ ui.shell.addEventListener=(type,fn)=>listeners.set(type,fn);ui.shell.setScenarios=()=>{};ui.mesh.draw=()=>{};
+ class WebSocket {
+  constructor(url){if(options.throwOnConnect)throw new Error('fixture constructor failure');this.url=url;sockets.push(this);}
+  close(){} send(){}
+ }
+ vm.runInNewContext(simulationSource,{components:()=>ui,byId:id=>nodes[id],createModel,advanceModel,kind:eventKind,matchMedia:()=>({matches:true}),performance:{now:()=>0},requestAnimationFrame(){},WebSocket},{filename:'simulation-adapter.js'});
+ return {ui,nodes,sockets,options,emit:data=>listeners.get('sentinel-control')({detail:data}),edit:()=>inputListeners.get('input')(),recording};
+}
+
+test('invalid mock URL stays inside the open dialog with linked inline validation',()=>{
+ const h=simulationHarness();
+ assert.match(elementSource,/id="wsUrl"[^>]*aria-describedby="wsHelp wsError"/);
+ assert.match(elementSource,/id="wsError"[^>]*role="alert"/);
+ for(const value of ['wss://example.com:8765','ws://example.com:8765','ws://127.0.0.1:8765/private']){
+  h.emit({action:'ws-connect',value});
+  assert.equal(h.nodes.wsDialog.open,true);
+  assert.equal(h.nodes.wsError.hidden,false);
+  assert.equal(h.nodes.wsUrl.attributes['aria-invalid'],'true');
+  assert.equal(h.nodes.wsUrl.focused,true);
+  assert.match(h.nodes.wsError.textContent,/Only local loopback/);
+  assert.equal(h.sockets.length,0);
+ }
+ h.edit();
+ assert.equal(h.nodes.wsError.hidden,true);
+ assert.equal(h.nodes.wsError.textContent,'');
+ assert.equal(h.nodes.wsUrl.attributes['aria-invalid'],'false');
+});
+
+test('valid mock retry clears validation and exposes connecting, connected and failed state',()=>{
+ const h=simulationHarness();
+ h.emit({action:'ws-connect',value:'ws://example.com:8765'});
+ h.emit({action:'ws-connect',value:'ws://localhost:8765'});
+ assert.equal(h.nodes.wsError.hidden,true);
+ assert.equal(h.nodes.wsUrl.attributes['aria-invalid'],'false');
+ assert.equal(h.nodes.wsDialog.open,false);
+ assert.equal(h.sockets.length,1);
+ assert.equal(h.ui.shell.data.status,'Connecting to mock WebSocket…');
+ h.sockets[0].onmessage({data:JSON.stringify({type:'manifest',version:'1.0.0',...h.recording})});
+ assert.match(h.ui.shell.data.status,/WebSocket connected/);
+ h.sockets[0].onerror();assert.match(h.ui.shell.data.status,/Mock connection unavailable/);
+ const failed=simulationHarness();failed.options.throwOnConnect=true;
+ failed.emit({action:'ws-connect',value:'ws://127.0.0.1:8765'});
+ assert.equal(failed.ui.shell.data.status,'Cannot connect: fixture constructor failure');
 });

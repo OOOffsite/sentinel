@@ -2,6 +2,12 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
+## 0.4.1.dev2 — local candidate, 2026-11-24
+
+- Fit the complete desktop dashboard into a bounded viewport grid, with the constellation using remaining space and all module panels retained.
+- Move observed-view controls and status into a compact full-width footer with accessible icon controls. Keep narrow layouts readable with normal document flow.
+- Preserve telemetry semantics, native interactions, observation contract 1.1.0, simulation contract 1.0.0, the 128-seat roster and 38-mission backlog. No public release is implied.
+
 ## 0.4.1.dev1 — local candidate, 2026-11-24
 
 - Bring the live observation viewer into the simulation's visual system: compact fleet summary, pod rail, interactive constellation, identity inspector, retained log feed, cursor replay and comparisons.

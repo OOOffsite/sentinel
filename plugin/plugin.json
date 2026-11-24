@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "sentinel-openrig",
-  "version": "0.4.1.dev1",
+  "version": "0.4.1.dev2",
   "description": "Read-only guidance for the shared OpenRig Sentinel observation module."
 }
