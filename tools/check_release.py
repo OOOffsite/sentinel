@@ -74,6 +74,16 @@ def check(directory: Path, require_publishable: bool) -> dict:
     manifest = json.loads((ROOT / "module.json").read_text())
     require(project["version"] == manifest["version"], "Source package/module versions differ")
     require(manifest["contract_version"] == "1.1.0", "Observation contract unexpectedly changed")
+    for relative in ("plugin/plugin.json", "plugin/.claude-plugin/plugin.json", "plugin/.codex-plugin/plugin.json"):
+        require(json.loads((ROOT / relative).read_text())["version"] == project["version"],
+                f"Plugin version differs: {relative}")
+    for relative in ("contracts/status.schema.json", "contracts/module-manifest.schema.json"):
+        require(json.loads((ROOT / relative).read_text())["properties"]["version"]["const"] == project["version"],
+                f"Release schema version differs: {relative}")
+    require(json.loads((ROOT / "contracts/openapi.json").read_text())["info"]["version"] == project["version"],
+            "OpenAPI release version differs")
+    version_match = re.search(r'^__version__\s*=\s*[\"\']([^\"\']+)[\"\']', (ROOT / "__init__.py").read_text(), re.M)
+    require(version_match is not None and version_match.group(1) == project["version"], "Package import version differs")
     wheels = sorted(directory.glob("*.whl"))
     sources = sorted(directory.glob("*.tar.gz"))
     require(len(wheels) == len(sources) == 1, "Use a clean artifact directory with exactly one wheel and one sdist")
@@ -115,7 +125,9 @@ def check(directory: Path, require_publishable: bool) -> dict:
     require(dict(entrypoints["console_scripts"]) == COMMANDS, "Console entry points differ")
     must_ship = ["__init__.py", "module.json", "README.pypi.md", "CHANGELOG.md",
                  "web/live.html", "web/simulation.html", "tools/sentinel.py", "tools/bootstrap.py",
-                 "tools/project_skill.py", "plugin/skills/sentinel-monitor/SKILL.md"]
+                 "tools/project_skill.py", "plugin/skills/sentinel-monitor/SKILL.md", "plugin/plugin.json",
+                 "plugin/.claude-plugin/plugin.json", "plugin/.codex-plugin/plugin.json"]
+    must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "web" / "assets").rglob("*") if path.is_file()]
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "contracts").iterdir() if path.is_file()]
     for relative in must_ship:
         package_path = f"{PACKAGE}/{relative}"

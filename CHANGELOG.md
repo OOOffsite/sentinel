@@ -2,6 +2,14 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
+## 0.4.1.dev1 — local candidate, 2026-11-24
+
+- Bring the live observation viewer into the simulation's visual system: compact fleet summary, pod rail, interactive constellation, identity inspector, retained log feed, cursor replay and comparisons.
+- Package shared native UI elements, styles and separate live/simulation adapters in both the wheel and source distribution. Serve only explicit asset routes through the existing loopback request guards.
+- Keep declared seats, explicit bindings, received observations and unavailable evidence distinct. No synthetic activity, message traffic, build or mission outcomes enter the live view.
+- Preserve observation contract 1.1.0, simulation contract 1.0.0, and existing record/config formats. Package/API release markers identify this candidate; the published 0.4.0 artifacts remain unchanged.
+- This development candidate is for local Atlas verification. No release publication is implied.
+
 ## 0.4.0 — 2026-11-24
 
 Initial public alpha release of the local observability companion.

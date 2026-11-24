@@ -18,6 +18,16 @@ COUNTERS={'openrig.queue.transition.observed','openrig.telemetry.coverage.gap','
 HIST='openrig.queue.state.duration'
 LOG_KINDS={'queue_transition','seat_tenure_change','gap','failure'}
 MAX_BODY=2*1024*1024; MAX_POINTS=5376; MAX_LOGS=448
+# Exact packaged routes only: never translate an arbitrary request path to a file.
+WEB_ROUTES={
+    '/':('live.html','text/html; charset=utf-8'),
+    '/simulation.html':('simulation.html','text/html; charset=utf-8'),
+    '/assets/sentinel-elements.js':('assets/sentinel-elements.js','text/javascript; charset=utf-8'),
+    '/assets/live-adapter.js':('assets/live-adapter.js','text/javascript; charset=utf-8'),
+    '/assets/simulation-adapter.js':('assets/simulation-adapter.js','text/javascript; charset=utf-8'),
+    '/assets/simulation-model.js':('assets/simulation-model.js','text/javascript; charset=utf-8'),
+    '/assets/sentinel.css':('assets/sentinel.css','text/css; charset=utf-8'),
+}
 
 def canon(o): return json.dumps(o,sort_keys=True,separators=(',',':'),allow_nan=False)
 def digest(o): return hashlib.sha256(canon(o).encode()).hexdigest()
@@ -159,7 +169,7 @@ class Store:
     def status(self):
         with self.db() as c:
             n,high,latest=c.execute('SELECT COUNT(*),COALESCE(MAX(seq),0),MAX(received_ns) FROM records').fetchone()
-        return {'module':'sentinel-openrig','version':'0.4.0','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
+        return {'module':'sentinel-openrig','version':'0.4.1.dev1','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
     def history(self,after,limit):
         with self.db() as c: records=c.execute('SELECT seq,received_ns,record FROM records WHERE seq>? ORDER BY seq LIMIT ?',(after,limit+1)).fetchall()
         rows=[{'seq':s,'received_ns':ts,**json.loads(rec)} for s,ts,rec in records[:limit]]
@@ -198,15 +208,20 @@ def server(store,port):
     class Handler(BaseHTTPRequestHandler):
         def setup(self): super().setup(); self.connection.settimeout(10)
         def log_message(self,*a): pass
-        def send(self,status,obj,ctype='application/json'):
+        def send(self,status,obj,ctype='application/json',mock_connections=False):
             body=canon(obj).encode() if ctype=='application/json' else obj
-            self.send_response(status); self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(len(body))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'"); self.end_headers(); self.wfile.write(body)
+            connect_src="'self' ws://127.0.0.1:* ws://localhost:*" if mock_connections else "'self'"
+            self.send_response(status); self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(len(body))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('Content-Security-Policy',f"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src {connect_src}; img-src 'self' data:; frame-ancestors 'none'"); self.end_headers(); self.wfile.write(body)
         def allowed(self): return self.headers.get('Host') in {f'127.0.0.1:{port}',f'localhost:{port}'} and self.headers.get('Origin') in {None,f'http://127.0.0.1:{port}',f'http://localhost:{port}'} and self.headers.get('Sec-Fetch-Site') not in {'cross-site','same-site'}
         def do_GET(self):
             if not self.allowed(): return self.send(403,{'error':'local requests only'})
             p=urlsplit(self.path); q=parse_qs(p.query)
             try:
-                if p.path in {'/','/simulation.html'}: return self.send(200,(ROOT/'web'/('live.html' if p.path=='/' else 'simulation.html')).read_bytes(),'text/html; charset=utf-8')
+                if p.path in WEB_ROUTES:
+                    relative,ctype=WEB_ROUTES[p.path]
+                    try: body=(ROOT/'web'/relative).read_bytes()
+                    except OSError: return self.send(503,{'error':'packaged UI unavailable'})
+                    return self.send(200,body,ctype,mock_connections=p.path=='/simulation.html')
                 if p.path=='/api/v1/status': return self.send(200,store.status())
                 if p.path=='/api/v1/roster': return self.send(200,store.config['roster'])
                 if p.path=='/api/v1/snapshot':

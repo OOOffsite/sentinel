@@ -1,53 +1,55 @@
 # Product preview provenance
 
-The public site preview reuses Sentinel's actual application renderers. It is a static demonstration, not a connection to an agent fleet. The source application files remain unchanged.
+The website uses the same native `sentinel-constellation` element as the observed and simulation applications. Its static fixture adapter supplies data; it contains no independent canvas renderer and never loads either runtime adapter.
 
-## Included simulation
+## Shared implementation
 
-Source: `web/simulation.html`, its embedded `atlas-data` JSON, and application JavaScript.
+`web/assets/sentinel-elements.js` is mirrored byte-for-byte to `site/assets/product-preview-elements.js`. It registers the shared custom elements and exposes the mesh through its `.data` property, `.draw()` method, and bubbling `seat-select` event. The preview imports that module directly. Canvas layout, drawing, hit testing, pan/zoom, keyboard controls and trace selection remain owned by the shared component.
 
-- Uses the first included scenario, `steady` / “Steady-state delivery”, seed 19, duration 240 seconds.
-- Frozen moments are 45, 90, and 150 seconds. All 128 declared seats and four original teams are retained.
-- Regeneration executes the original `blank`, `apply`, `advance`, and `at` reducer functions in Node with the included JSON as standard input. It does not execute the application startup code.
-- An independent Python projection must agree with the original reducer for every exported agent state, last event, counter, mission, incident, recent event, and summary at each moment. Regeneration fails on disagreement.
-- The generated adapter retains the original `posLayout`, `resize`, `col`, `draw`, and `desc` functions. Only textual canvas labels increase from 9–10 to 12 pixels; node glyph sizes remain the original sizes.
-- Original supervisory topology, team colors, orbital arrangement, agent glyphs, sampled messages, and selected-agent rings come from the application implementation.
-- Message highlights derive only from the included scenario's simulated `message.sent` events within the original 2.2-second display window. With motion disabled they remain frozen; they are never generated from unrelated UI interactions.
-- Team strips, inspector fields, event feed, and timeline follow the application panel structure and reuse its visual palette. The compact public wrapper deliberately omits runtime, stream, export, launch, and agent-control actions.
+The mesh sits inside a shadow root so the application stylesheet cannot change the marketing page. `web/assets/sentinel.css` is mirrored to `product-preview-elements.css`, with its single `:root` selector changed to `:host` to scope the same tokens. Small wrapper rules size the embedded panel and hide the application timeline and expand control; the website's labeled frozen-moment control stays outside the shadow root. The module itself is never rewritten.
 
-## Observed mesh
+No inline JavaScript function extraction remains. The generator reads only the named `atlas-data` JSON block from `web/simulation.html`, independently of executable script order. The shared module and stylesheet are expected to remain self-contained; new imports or asset references require corresponding explicit static-source handling.
 
-Source: `web/live.html`, original SVG `draw(seats)` function. The original function is included unchanged in an isolated adapter, along with equivalent SVG creation/text helpers. Its HTTP polling and startup functions are excluded.
+## Recorded simulation
 
-The two tiny datasets are explicitly synthetic rendering fixtures. Sixteen fictional fixture nodes map to the first four declared seats in each included team; all 128 planned seats are drawn. Fresh fixtures have sample ages of 5 seconds and supported working/idle activity. Stale fixtures have ages of 120 seconds against a 90-second TTL and unknown activity/presence. These objects contain renderer inputs, not a claim to be complete API responses or records from an actual deployment. The public preview does not assert real identity bindings.
+The preview uses the first included scenario, `steady` / “Steady-state delivery”, seed 19, and frozen moments at 45, 90 and 150 seconds. All 128 declared seats and four teams remain present.
 
-Directed messages are unavailable in both observed fixtures. The observed renderer draws no message edges. The simulation-only agent phases and message counters are removed from the observed inspector.
+Regeneration imports the pure `web/assets/simulation-model.js` module and calls `createModel`, `advanceModel`, and `eventKind`. It compares every exported agent state, event, incident, counter, mission summary and cursor with the generator's independent deterministic projection. A mismatch fails generation. This does not import the simulation runtime adapter or execute application startup.
 
-## Generator and verification
+The fixture adapter maps these recorded states into the shared mesh model. Simulation-only structural links follow the declared roster's lead relationships; message highlights come only from recorded simulated `message.sent` events within the existing 2.2-second display window. Motion is disabled, so highlights stay frozen. Simulation labels remain visible.
+
+## Synthetic observed examples
+
+The two observation fixtures are authored examples, not exported runtime data or complete API responses. Sixteen fictional fixture nodes map to four declared seats per team; the other 112 seats remain unobserved. The preview asserts no real identity bindings.
+
+Fresh fixtures show five-second-old working/idle observations. Stale fixtures show 120-second-old unknown activity and presence against a 90-second TTL. When every presence value is unknown, the running KPI shows an em dash. The inspector omits simulation-only missions and message counters.
+
+The observed mesh model supplies empty link and message arrays, no incidents, `linksAvailable:false`, and `motion:false`. It cannot acquire simulated transport effects by falling back to the simulation model. Native selection events map back to fixture identities, and a native dropdown provides equivalent keyboard access. No website fixture is a production data source.
+
+## Build and consistency checks
 
 ```bash
-python3 tools/build_product_preview.py          # Python + existing Node; regenerate
-python3 tools/build_product_preview.py --check  # Python standard library only; verify
-node --check site/assets/product-preview-data.js
+python3 tools/build_product_preview.py          # Regenerate; Node checks reducer equality and JS syntax
+python3 tools/build_product_preview.py --check  # Python-only data and source consistency check
 node --check site/assets/product-preview.js
+node --input-type=module --check < site/assets/product-preview-elements.js
+python3 tools/build_site.py --check
 ```
 
-`--check` derives the expected output from current application source files and the independent deterministic Python projection, then compares the complete generated file byte-for-byte. It validates source hashes, renderer content, snapshot consistency, and synthetic fixture definitions without a Node dependency for routine documentation builds. Regeneration is the additional check that executes the original JavaScript reducer.
+The builder produces three artifacts: frozen data, the unchanged shared module, and the scoped shared stylesheet. `--check` compares all three byte-for-byte against the current sources and projection. Provenance records hashes of both application HTML files, the canonical recording, shared component, stylesheet and pure reducer. No runtime timestamps, workstation paths or credentials enter the generated data.
 
-The generator and Python-only check both passed on 2026-11-24, as did JavaScript syntax checks for the generated adapter and controller. A Node canvas/SVG stub smoke check rendered all 15 combinations of the three simulation moments and all/team filters with finite coordinates. Both observed fixtures produced 128 planned SVG nodes, 16 selectable synthetic nodes, and no path/line message edges. Fragment IDs were checked for uniqueness and the `product-` prefix, all controller ID references resolved, and no network, polling, or animation-loop calls were found in the controller. These are source and renderer execution checks, separate from actual browser QA.
+The normal site build copies these JavaScript and CSS files through its existing asset rules. No backend route, package version or production installation is changed by this website integration. After any shared UI, reducer, stylesheet or application HTML change, regenerate and check before committing or packaging.
 
-SHA-256 hashes of both source HTML files, the extracted reducer, the original simulation draw function, and original observed draw function are stored in `SentinelProductPreviewData.provenance` at the start of the generated `site/assets/product-preview-data.js` file. No timestamp or local host path enters the generated asset, so unchanged inputs reproduce identical output.
+## Verification on 2026-11-24
 
-## Integration
+- Pure shared reducer output matched all three frozen snapshots.
+- Mirrored JavaScript matched the shared component source exactly; the stylesheet matched the single declared selector adaptation.
+- JavaScript syntax and the Python-only generated-source check passed.
+- A Node harness instantiated the actual registered mesh class and ran 42 renders at 760 × 460 and 360 × 350: simulated snapshots/team filters plus observed fresh, stale and empty fixtures in orbital and grid layouts. Coordinates were finite, all 128 planned positions remained present, stale glyphs were unknown, empty fixtures had no observed glyphs, hit testing resolved the selected seat, and observed link status remained unavailable. Network/timer/animation sentinels recorded zero calls.
+- Integrated documentation build/link checks passed. Module tests are a separate package-integration check.
 
-`site/assets/product-preview.html` is a fragment with one root section. Embed it in the page and include these assets, in order:
-
-1. `assets/product-preview.css`
-2. `assets/product-preview-data.js` (deferred script)
-3. `assets/product-preview.js` (deferred script)
-
-All element IDs start with `product-`. Scripts use the DOM and bundled data only: no fetch, WebSocket, storage, interval, animation loop, daemon access, or original application startup. A `ResizeObserver` redraws the static selected state when layout changes. Native team/agent selectors and the labeled range input provide keyboard alternatives to the canvas. Provenance labels are visible in both modes. Mobile layout puts the mesh before the inspector and team strips.
+The earlier extracted-renderer adapter received desktop/mobile browser inspection. That evidence does not verify this subsequent custom-element integration. The in-app browser timed out during navigation before the new preview scripts were requested; modular-preview browser review remains outstanding. Source checks and mocked canvas execution do not establish visual or accessibility conformance.
 
 ## Limits
 
-The preview is not a screenshot of a verified live runtime, an exporter interoperability check, a workload benchmark, or evidence that a 128-seat deployment has been validated. The original simulation is fictional, and the observed fixtures are authored examples. Browser verification must exercise the integrated static page; source parsing and hashes do not establish visual usability or accessibility conformance.
+This static preview is not a screenshot of a verified fleet, an exporter interoperability check, a workload benchmark, or evidence of sustained 128-seat operation. Full runtime controls and unsupported analytics states are verified by the application/package integration task. The public wrapper intentionally presents a smaller, frozen demonstration.

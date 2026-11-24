@@ -1,6 +1,6 @@
 # Status and readiness
 
-Last reviewed: **2026-11-24**. Package **0.4.0** is an alpha package. This page describes implementation readiness; GitHub release and PyPI records are the authority for publication status.
+Last reviewed: **2026-11-24**. This source tree prepares **0.4.1.dev1**, an unpublished development candidate following the **0.4.0** alpha. This page describes implementation readiness; GitHub release and PyPI records are the authority for publication status.
 
 ## Publication
 
@@ -10,7 +10,7 @@ Last reviewed: **2026-11-24**. Package **0.4.0** is an alpha package. This page 
 
 | Surface | Version / status |
 | --- | --- |
-| Python package | 0.4.0, Python 3.11+, zero third-party Python runtime dependencies |
+| Python package | 0.4.1.dev1 candidate; published 0.4.0, Python 3.11+, zero third-party Python runtime dependencies |
 | Observation contract | 1.1.0 |
 | Preserved simulation | 1.0.0, unchanged |
 | Project initialization | 1.0.0 |
@@ -23,12 +23,13 @@ Last reviewed: **2026-11-24**. Package **0.4.0** is an alpha package. This page 
 - Six existing module fixture tests pass: schemas, HTTP receiver guards, ingestion, replay, freshness, namespace/instance/configuration behavior, and skill projection.
 - Release preparation checks are described in the [release guide](guides/releasing.md).
 - Documentation/site validation is recorded in [site verification](design/verification.md).
+- The 0.4.1.dev1 candidate adds twelve Node adapter/component regressions and extends the HTTP fixtures to cover packaged assets, traversal rejection and content policies. Candidate package and UI evidence is recorded in [package UI verification](design/package-ui-verification.md).
 
 Fixture results establish local behavior, not real upstream integration, provider capacity, or production readiness.
 
 ## Release validation and production gates
 
-Release preparation passed strict wheel/source metadata checks, archive validation, and clean isolated installation on Python 3.11, 3.12, 3.13, and 3.14. The six fixtures also passed against each installed wheel. See the [release guide](guides/releasing.md) for the exact scope and publishing procedure.
+The published 0.4.0 release preparation passed strict wheel/source metadata checks, archive validation, and clean isolated installation on Python 3.11, 3.12, 3.13, and 3.14. The six fixtures also passed against each installed wheel. See the [release guide](guides/releasing.md) for the exact scope and publishing procedure. These historical checks are not evidence for the development candidate.
 
 Before production use:
 
@@ -48,4 +49,4 @@ Public documentation and package preparation do not establish Unified Live Harne
 
 ## Documentation change record
 
-This release preparation adds the public README, consistent branding, marketing site, wiki, guides, reference catalog, static-site checks, and release packaging controls. It preserves package 0.4.0, observation contract 1.1.0, and simulation 1.0.0; no implicit schema migration is introduced.
+The 0.4.0 release added the public README, consistent branding, marketing site, wiki, guides, reference catalog, static-site checks, and release packaging controls. The 0.4.1.dev1 candidate reuses shared native UI components across live observation, simulation, and the static preview, and includes their assets in the installable package. Observation contract 1.1.0 and simulation 1.0.0 remain unchanged; no implicit schema migration is introduced. See the [presentation parity record](design/live-observed-parity.md) for verification boundaries.

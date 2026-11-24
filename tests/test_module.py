@@ -1,4 +1,5 @@
-import json, pathlib, sys, tempfile, time, unittest, subprocess, socket, urllib.request, urllib.error
+import json, pathlib, sys, tempfile, time, unittest, subprocess, socket, urllib.request, urllib.error, urllib.parse
+from html.parser import HTMLParser
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/'tools'));import sentinel as s
 from jsonschema import Draft202012Validator
 ROOT=s.ROOT
@@ -48,7 +49,48 @@ class Tests(unittest.TestCase):
             self.assertEqual(cm.exception.code,403)
             with self.assertRaises(urllib.error.HTTPError) as cm:post({'invalid':[]})
             self.assertEqual(cm.exception.code,400)
-            with urllib.request.urlopen(base+'/') as r:self.assertIn(b'OBSERVED MESH',r.read())
+            class Assets(HTMLParser):
+                def __init__(self):super().__init__();self.urls=[]
+                def handle_starttag(self,tag,attrs):
+                    a=dict(attrs)
+                    if tag=='script' and a.get('src'):self.urls.append(a['src'])
+                    if tag=='link' and a.get('rel')=='stylesheet':self.urls.append(a['href'])
+            requested=set()
+            for page in ['/', '/simulation.html']:
+                with urllib.request.urlopen(base+page) as r:
+                    self.assertEqual(r.headers.get_content_type(),'text/html')
+                    self.assertIn("script-src 'self';",r.headers['Content-Security-Policy'])
+                    self.assertEqual('ws://127.0.0.1:*' in r.headers['Content-Security-Policy'],page=='/simulation.html')
+                    parser=Assets();parser.feed(r.read().decode())
+                self.assertTrue(parser.urls,'Page must load its packaged component assets')
+                for relative in parser.urls:
+                    url=urllib.parse.urljoin(base+page,relative)
+                    self.assertTrue(url.startswith(base+'/assets/'))
+                    with urllib.request.urlopen(url) as r:
+                        expected='text/css' if url.endswith('.css') else 'text/javascript'
+                        self.assertEqual(r.headers.get_content_type(),expected)
+                        self.assertEqual(r.headers['X-Content-Type-Options'],'nosniff')
+                        self.assertGreater(len(r.read()),0)
+                    requested.add(urllib.parse.urlsplit(url).path)
+            self.assertIn('/assets/sentinel.css',requested)
+            # ESM imports are not HTML tags; verify the shared renderer directly.
+            with urllib.request.urlopen(base+'/assets/sentinel-elements.js') as r:
+                self.assertEqual(r.headers.get_content_type(),'text/javascript')
+                self.assertGreater(len(r.read()),0)
+            with urllib.request.urlopen(base+'/assets/simulation-model.js') as r:
+                self.assertEqual(r.headers.get_content_type(),'text/javascript')
+                self.assertGreater(len(r.read()),0)
+            # No directory browsing, generic source serving, or decoded traversal.
+            for path in ['/assets/', '/assets/missing.js', '/tools/sentinel.py', '/module.json',
+                         '/assets/../tools/sentinel.py', '/assets/%2e%2e/tools/sentinel.py',
+                         '/assets%2fsentinel-elements.js', '/assets/sentinel-elements.js/extra']:
+                with self.subTest(path=path),self.assertRaises(urllib.error.HTTPError) as cm:
+                    urllib.request.urlopen(base+path)
+                self.assertEqual(cm.exception.code,404)
+            for headers in [{'Origin':'https://other.example'}, {'Host':'other.example'}, {'Sec-Fetch-Site':'cross-site'}]:
+                with self.subTest(headers=headers),self.assertRaises(urllib.error.HTTPError) as cm:
+                    urllib.request.urlopen(urllib.request.Request(base+'/assets/sentinel-elements.js',headers=headers))
+                self.assertEqual(cm.exception.code,403)
         finally:proc.terminate();proc.communicate(timeout=5)
     def test_projection(self):
         for name in ['claude','codex']:
