@@ -2,13 +2,47 @@
 
 This guide covers releases from **OOOffsite/sentinel** to GitHub and the **sentinel-openrig** Python distribution on PyPI. A successful local build does not by itself publish an artifact or establish registry name ownership.
 
-## 0.7.0a0 prerelease preparation
+## 0.7.0a0 publication record
 
-The current source target is **0.7.0a0**. Build and installed-artifact checks must
-pass before creating its tag. Publish it as a GitHub **prerelease**, keep 0.6.0 as
-the latest release without a prerelease suffix, and upload the identical checked
-wheel and sdist to PyPI. See the [prerelease guide](release-0.7.0a0.md). No
-0.7.0a0 publication or consumer activation is claimed by this preparation entry.
+Published on **2026-11-30** as an alpha prerelease. Tag `v0.7.0a0` points to
+`ea62f1e2e51403549050890115fd6adb4debde98`. GitHub's latest non-prerelease route
+still resolves to **v0.6.0**.
+
+| Receipt | UTC timestamp |
+| --- | --- |
+| GitHub prerelease published | 10:34:09 |
+| PyPI wheel uploaded | 10:34:17.477565 |
+| PyPI sdist uploaded | 10:34:18.454001 |
+
+- [GitHub prerelease and ten verified assets](https://github.com/OOOffsite/sentinel/releases/tag/v0.7.0a0)
+- [PyPI 0.7.0a0](https://pypi.org/project/sentinel-openrig/0.7.0a0/)
+- [Source CI](https://github.com/OOOffsite/sentinel/actions/runs/46400210717): passed.
+- [Release build and installed-wheel matrix](https://github.com/OOOffsite/sentinel/actions/runs/46400216388): build and all four Linux Python 3.11–3.14 wheel jobs passed.
+- Published [acceptance](https://github.com/OOOffsite/sentinel/releases/download/v0.7.0a0/ACCEPTANCE.md), [provenance](https://github.com/OOOffsite/sentinel/releases/download/v0.7.0a0/PROVENANCE.json) and [checksums](https://github.com/OOOffsite/sentinel/releases/download/v0.7.0a0/SHA256SUMS).
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `sentinel_openrig-0.7.0a0-py3-none-any.whl` | `c92e2df3931a188e600afb1adfe96c1952a42ee8fdbb3b3589a824fe3e442ced` |
+| `sentinel_openrig-0.7.0a0.tar.gz` | `440fec0fc9698d52064a590d4c0a467893d386122b14675550ab74029fa32bac` |
+
+All ten GitHub asset digests and both PyPI hashes match the checked artifacts.
+The final installed local package passed **153 Python and 117 Node tests**, zero
+skips; all **61 runtime files** match the CI wheel byte-for-byte. A fresh isolated PyPI index installation passed `pip check` and both CLI help commands; all 115 packaged source/resource files match the published wheel byte-for-byte.
+
+The final executable headless Chrome run passed **18/18 checks** against that
+installed fixture, including source-only updates, Pause/Follow, naturally aged
+staleness, clock regression/quarantine, invalid evidence and browser-local
+failed-read recovery. Actual 1440-pixel desktop and 390-pixel mobile renders had
+no timestamp/title overlap or horizontal overflow. Earlier hook-affected native
+browser calls remain unverified; they are not the evidence for this acceptance.
+The [prerelease guide](release-0.7.0a0.md) distinguishes real historical public
+GitHub metadata from synthetic desktop reports and records the remaining limits.
+
+The separate OpenRig 0.7.21 companion patch passed 104 tests, builds, typecheck
+and wide/narrow fixture renders. No live Sentinel/OpenRig pair, real desktop
+publisher, real tab hiding, Safari/Firefox, or sustained load is qualified.
+Publication does not activate a source or upgrade a consumer. This follow-up
+records receipts without replacing the immutable tag or artifacts.
 
 ## 0.6.0 publication record
 
@@ -39,9 +73,9 @@ Independent review passed the tested core scope. The actual PyPI-installed 0.5.0
 package verified no-future snapshot/raw-row parity, reopening a migrated journal,
 appending rows, and reopening with the new projection. An installed local 0.6.0
 candidate on an isolated real OpenRig source verified exporter outage and durable
-pending recovery, duplicate retries, checkpoint identity/history preservation,
-browser replay and automatic Follow updates. Browser console checks returned no
-warnings or errors. All 47 runtime files in the final CI wheel were byte-identical
+pending recovery, duplicate retries and checkpoint identity/history preservation.
+Browser replay, automatic Follow updates and console results from the subsequently
+identified hook-affected session remain unverified. All 47 runtime files in the final CI wheel were byte-identical
 to that live-tested candidate; the final wheel also passed the Linux matrix.
 
 The [performance report](../PERFORMANCE.md#060-clock-recovery-measurement) records
@@ -98,7 +132,7 @@ For the current minor release, see [0.6.0 upgrade and acceptance](release-0.6.0.
 | --- | --- |
 | Package | `sentinel-openrig` |
 | Import package | `atlas_sentinel` (preserved for compatibility) |
-| Version | `0.7.0a0` (prerelease target) |
+| Version | `0.7.0a0` (published alpha prerelease) |
 | License | Apache-2.0, selected by the maintainer |
 | GitHub repository | `https://github.com/OOOffsite/sentinel` |
 | GitHub Pages | [Published site](https://oooffsite.github.io/sentinel/) |
@@ -166,7 +200,7 @@ Production publication is a separate explicit selection after review. Tags and v
 
 Record the reviewed Git commit, matching version tag, artifact hashes, fixture results, TestPyPI installation result, and workflow run URL. Update [the changelog](../../CHANGELOG.md) and [status](../STATUS.md) with what actually happened. Add registry/build/deployment badges only when their targets exist and their meaning is accurate.
 
-The 0.6.0 core passed the isolated real OpenRig 0.7.21 source-to-browser acceptance
+The 0.6.0 core passed the isolated real OpenRig 0.7.21 exporter/backend checks
 described above with exporter commit `1beecce96befec880a93f60b11d83b44d7347620`.
 That scope does not qualify every installed OpenRig version or deployment.
 Consumer-specific materialization and adoption, remote security, retention and

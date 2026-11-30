@@ -2,9 +2,9 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
-## 0.7.0a0 — prerelease preparation
+## 0.7.0a0 — 2026-11-30 (alpha prerelease)
 
-An implemented alpha candidate for default-off evidence sources and OpenRig coverage integration. Final artifacts and publication remain pending. The [prerelease guide](docs/guides/release-0.7.0a0.md) records bounded acceptance separately from live consumer adoption.
+Published on GitHub, then PyPI, for default-off evidence sources and OpenRig coverage integration. Both registries match the checked artifact hashes; 0.6.0 remains GitHub's latest non-prerelease. See the [publication record](docs/guides/releasing.md#070a0-publication-record) and [bounded acceptance guide](docs/guides/release-0.7.0a0.md).
 
 - Add opt-in GitHub Actions metadata for one exact repository, commit, workflow, run and selected job set. Bound requests and attempt-specific enumeration; reject changed bindings and ambiguous or incomplete evidence. Selected-job success is distinct from workflow, release and mission success.
 - Add an explicit local desktop metadata source with host, thread, epoch and policy bindings. Read bounded files through verified directory descriptors, retain allowlisted turn metadata, and keep capture time separate from receipt time. Reported turns do not establish process liveness, task acceptance or OpenRig seat identity.
@@ -13,7 +13,7 @@ An implemented alpha candidate for default-off evidence sources and OpenRig cove
 - Reuse the build card and event feed for selected GitHub jobs and reported desktop turns. Validate closed contracts, qualify stale or inconsistent evidence, and label current sources separately during legacy observation replay. Fleet topology and node ownership remain unchanged.
 - Add a separate patch against OpenRig 0.7.21 for an explicitly configured, host/rig-scoped coverage card. Its isolated validation passed 104 tests, production builds, typecheck and wide/narrow fixture renders. It does not install or modify OpenRig as a Python package side effect; a live Sentinel/OpenRig pair remains unqualified.
 
-Source validation passes 153 Python and 117 Node tests with no skips. Independent runtime and direct headless QA cover HTTP/SSE, restart, source clocks, selections, replay and default-off behavior. Installed-wheel screenshots support appearance only: hook-affected native browser calls do not qualify dynamic behavior. Final artifact and installed checks are still pending.
+Source and final installed-package validation pass 153 Python and 117 Node tests with no skips; the release build and Python 3.11–3.14 wheel matrix passed. Independent runtime checks cover HTTP/SSE, restart, source clocks, selections, replay and default-off behavior. A separate executable headless browser run passed 18/18 checks for source updates, Pause/Follow, age/clock/error states and failed-read recovery, with nonoverlapping 1440/390-pixel layouts. Earlier hook-affected native browser calls remain unverified; real publishers, live consumer pairs, cross-browser behavior and load are outside this acceptance.
 
 Observation/configuration **1.1.0**, native evidence **1.0.0**, snapshot v2 **2.0.0**, simulation **1.0.0**, exporter pin and checkpoint identity remain preserved. See the [performance comparison](docs/reference/async-performance.md) for measured startup and ingest costs.
 

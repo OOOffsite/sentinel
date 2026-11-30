@@ -1,10 +1,12 @@
 # Sentinel 0.7.0a0 prerelease acceptance
 
-**Status: implemented candidate with bounded acceptance; publication pending.**
+**Status: published alpha prerelease on GitHub and PyPI, 2026-11-30.**
 This follow-on adds explicitly selected GitHub Actions and desktop evidence as
 independent sources. Receiver persistence, source adapters, browser views and
-coverage integration have passed the checks below. Final artifacts and their
-checks remain pending; no live consumer adoption is claimed.
+coverage integration have passed the checks below. Tag `v0.7.0a0` identifies
+`ea62f1e2e51403549050890115fd6adb4debde98`; registry hashes match the checked
+artifacts. See the [publication record](releasing.md#070a0-publication-record)
+for receipts and checksums. No live consumer adoption is claimed.
 
 The [v3 source contract](../design/evidence-sources-v3.md) governs the new domain.
 The existing OpenRig exporter, checkpoint transaction, observation/configuration
@@ -13,7 +15,7 @@ Missing evidence never falls back to simulation.
 
 ## Explicit activation; off by default
 
-The candidate's `serve --evidence-config FILE` selects a separate version-1.0.0
+`serve --evidence-config FILE` selects a separate version-1.0.0
 configuration bound to the exact existing receiver `project_id`. Without that
 option, no source coordinator starts, no GitHub request or desktop-source read
 occurs, and the guarded v3 evidence/event routes return 404. Compact
@@ -30,7 +32,7 @@ delays. Browser refresh does not set the provider polling cadence.
 
 Use the [source configuration schema](../../contracts/evidence-sources-config.schema.json)
 and [executable synthetic validation example](../reference/cli.md#synthetic-configuration-validation-without-activation)
-when preparing a candidate
+when preparing a source
 configuration. No token field, implicit credential lookup, arbitrary provider URL,
 workflow trigger or desktop-control command is added. The standalone GitHub
 collector accepts an independently supplied read credential in memory; this does
@@ -133,12 +135,12 @@ v2 notices retain their original strict schema.
 | Boundary | Measured scope and remaining limits |
 | --- | --- |
 | Source tests | 153 Python and 117 Node tests pass with no skips, including eight independent runtime tests covering actual HTTP/SSE, restart, clock quarantine, selection changes, replay and default-off behavior. |
-| Installed candidate and CI | The installed candidate passed the complete 145-Python/116-Node suites before the final QA additions and UI fixes. The [source CI matrix](https://github.com/OOOffsite/sentinel/actions/runs/46397186285) passed Python 3.11–3.14. Final rebuilt artifacts, installed checks and release CI are pending. |
+| Installed package and CI | The final installed local package passed 153 Python and 117 Node tests, zero skips. All 61 runtime files match the final CI wheel byte-for-byte. [Source CI](https://github.com/OOOffsite/sentinel/actions/runs/46400210717) and the [release build plus Linux Python 3.11–3.14 wheel matrix](https://github.com/OOOffsite/sentinel/actions/runs/46400216388) passed. |
 | GitHub and desktop inputs | A bounded collection from an actual historical public GitHub run was used in the installed fixture. Desktop reports were explicitly synthetic. Neither qualifies private GitHub credentials, a real desktop publisher or live consumers. |
 | Independent browser QA | Direct headless Chrome checks passed source-only refresh, current-source labeling during legacy replay, simulated visibility recovery, default-off v2 fallback and collector failure. Adapter checks accepted real-store waiting/current/stale/error/future/regressing responses and kept only current success green. This is fixture acceptance, not real tab hiding or cross-browser qualification. |
-| Installed-wheel appearance | Saved screenshots show the selected GitHub build card and qualified reported desktop turns. Native Playwright calls had hook JSON validation errors; their dynamic transition, Pause/Follow, console and visibility results are unverified. Screenshot review establishes bounded appearance only and predates the final UI corrections. |
+| Final installed-wheel browser run | 18/18 executable headless Chrome checks passed independently of the hook-affected native tools. Source revision advanced from 278 to 279 while the legacy cursor stayed 0 and the native sample remained null. Pause/Follow, naturally aged stale evidence, regression/future/invalid cases, browser-local failed-read labeling and recovery passed. Actual 1440-pixel desktop and 390-pixel mobile captures showed no timestamp/title overlap or horizontal overflow. |
 | Isolated OpenRig UI patch | 104 tests, production builds, typecheck and actual 1440/500-pixel fixture renders passed with no horizontal overflow. This qualifies the isolated patch against the exact upstream base, not an installed Sentinel/OpenRig pair. |
-| Publication | Final artifact hashes, GitHub/PyPI publication and registry verification are pending. |
+| Publication | GitHub prerelease published first, then the identical wheel and sdist on PyPI. All ten GitHub asset digests and both PyPI package hashes match. Public [acceptance](https://github.com/OOOffsite/sentinel/releases/download/v0.7.0a0/ACCEPTANCE.md), [provenance](https://github.com/OOOffsite/sentinel/releases/download/v0.7.0a0/PROVENANCE.json) and [checksums](https://github.com/OOOffsite/sentinel/releases/download/v0.7.0a0/SHA256SUMS) record the scope. |
 
 The [OpenRig companion guide](openrig-companion.md) describes the separately
 reviewable patch against OpenRig 0.7.21 commit
@@ -149,7 +151,10 @@ Installing Sentinel does not install or activate that patch.
 Real tab hiding, Safari, Firefox, the optional overlay, load, live source
 publishers and consumer adoption remain unqualified. Earlier native browser
 sessions affected by the same hook errors do not establish dynamic acceptance;
-the independent Python, Node and direct headless QA checks are separate evidence.
+the independent Python, Node and executable headless checks are separate
+evidence. The failed-read browser case used a local request block, not an actual
+provider outage. The GitHub fixture shows a historical 0.6.0 run, not evidence of
+the 0.7.0a0 publication itself.
 
 Keep the prior receiver environment, configuration and a consistent journal
 backup for the eventual owner-coordinated switch. Disabling optional source

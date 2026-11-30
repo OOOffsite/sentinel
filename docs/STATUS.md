@@ -1,13 +1,16 @@
 # Status and readiness
 
-Last reviewed: **2026-11-30 (America/New_York)**. **0.6.0 alpha is published on GitHub and PyPI.** Tag `v0.6.0` identifies `601b22950117c41890aca06059fb9b664a04ca89`; both registries match the checked artifact hashes in the [publication record](guides/releasing.md#060-publication-record).
+Last reviewed: **2026-11-30 (America/New_York)**. **0.7.0a0 is published as an alpha prerelease on GitHub and PyPI.** Tag `v0.7.0a0` identifies `ea62f1e2e51403549050890115fd6adb4debde98`; all ten GitHub asset digests and both PyPI package hashes match the [publication record](guides/releasing.md#070a0-publication-record). GitHub's latest non-prerelease route remains **v0.6.0**.
 
-Current source candidate: **0.7.0a0**, an explicit prerelease for default-off GitHub and desktop sources, independent evidence revisions, and a coverage API. Final source checks pass 153 Python and 117 Node tests with no skips. The installed candidate passed 145 Python and 116 Node tests before the last additions. The [source CI matrix](https://github.com/OOOffsite/sentinel/actions/runs/46397186285) passed Python 3.11–3.14. Final artifacts, installed checks, release CI and publication remain pending; see the [qualified acceptance record](guides/release-0.7.0a0.md#acceptance-record-and-remaining-checks).
+The prerelease adds default-off GitHub and desktop sources, independent evidence revisions, and a coverage API. Final source and installed local checks pass 153 Python and 117 Node tests with no skips; all 61 runtime files match the final CI wheel. [Source CI](https://github.com/OOOffsite/sentinel/actions/runs/46400210717) and the [release build and Linux Python 3.11–3.14 wheel matrix](https://github.com/OOOffsite/sentinel/actions/runs/46400216388) passed. See the [qualified acceptance record](guides/release-0.7.0a0.md#acceptance-record-and-remaining-checks).
 
-Independent direct headless QA verified source-only updates, replay labeling, default-off behavior and failure handling with fixtures. Installed-wheel screenshots establish bounded appearance using actual historical public GitHub metadata and synthetic desktop reports. Native Playwright calls had hook JSON errors, so their dynamic browser results remain unverified. The separate [OpenRig companion patch](guides/openrig-companion.md) passed 104 tests, builds, typecheck and wide/narrow fixture rendering; no live Sentinel/OpenRig pair is qualified. Package installation does not modify OpenRig.
+The final installed-wheel executable headless Chrome run passed 18/18 checks: source-only updates, Pause/Follow, actual aged staleness, regressing/future/invalid evidence and browser-local failed-read recovery. Actual 1440-pixel desktop and 390-pixel mobile renders had no timestamp/title overlap or horizontal overflow. Inputs were actual historical public GitHub metadata and synthetic desktop reports. These checks are independent of the earlier hook-affected native Playwright calls, whose results remain unverified. The separate [OpenRig companion patch](guides/openrig-companion.md) passed 104 tests, builds, typecheck and wide/narrow fixture rendering; no live Sentinel/OpenRig pair is qualified. Package installation does not modify OpenRig.
 
 ## Distribution and provenance
 
+- [GitHub 0.7.0a0 prerelease](https://github.com/OOOffsite/sentinel/releases/tag/v0.7.0a0)
+- [PyPI 0.7.0a0 distribution](https://pypi.org/project/sentinel-openrig/0.7.0a0/)
+- [0.7.0a0 publication record](guides/releasing.md#070a0-publication-record)
 - [GitHub 0.6.0 release](https://github.com/OOOffsite/sentinel/releases/tag/v0.6.0)
 - [PyPI 0.6.0 distribution](https://pypi.org/project/sentinel-openrig/0.6.0/)
 - [Documentation site](https://oooffsite.github.io/sentinel/)
@@ -40,7 +43,7 @@ First-open backfill needs a consistent backup, storage headroom and a controlled
 
 ## Supported evidence and limits
 
-Shared native UI components power observation, simulation and the static product preview. Observed mode never fills missing activity from simulation. Native evidence is opt-in and limited to retained transport receipts and bounded rig health. Immutable communication edges, accepted tasks and project-bound mission outcomes remain unavailable where authoritative evidence is absent. The 0.7.0a0 candidate adds selected GitHub job outcomes and reported desktop turns as separately bound domains; neither establishes mission acceptance or fleet node ownership.
+Shared native UI components power observation, simulation and the static product preview. Observed mode never fills missing activity from simulation. Native evidence is opt-in and limited to retained transport receipts and bounded rig health. Immutable communication edges, accepted tasks and project-bound mission outcomes remain unavailable where authoritative evidence is absent. The 0.7.0a0 prerelease adds selected GitHub job outcomes and reported desktop turns as separately bound domains; neither establishes mission acceptance or fleet node ownership. Real desktop publishers, a live Sentinel/OpenRig pair, real tab hiding, Safari/Firefox and source-coordinator load remain unqualified.
 
 UNH overlay and project-owned entry selection are explicit. Source inspection, successful file creation, a listening port and a passing build are distinct from runtime adoption. Global harness configuration and live sessions are outside package publication. See the [overlay guide](guides/unh-overlay.md) and [entry guide](guides/project-web-entry.md).
 
