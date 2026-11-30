@@ -85,4 +85,15 @@ Snapshots, live or replayed, differ from 0.5.0 only where a journal holds a row 
 6. Old receiver opens a migrated journal, inserts, new receiver reopens.
 7. Journal without future rows: v1 and v2 bytes unchanged.
 8. Interrupted migration leaves no partial objects.
-9. `tests/test_store_performance.py` budget holds with the extra trigger.
+9. `tests/test_store_performance.py`: compare ingest before and after the extra trigger, not only against the budget.
+10. Backfill on a large journal: measure startup time, and the exporter's timeouts or 503s while it runs.
+11. After an interrupted backfill, the previous behaviour still works (ingest and snapshot), not only that no partial objects remain.
+
+## Backend review (2026-11-30, `dev-backend`)
+
+No objection to the additive tables, keeping `sentinel_state.version`, listing nodes from the old heads, or 5 s (main still to confirm). Open concerns, none measured:
+
+- The backfill runs a window query inside the startup `BEGIN IMMEDIATE`. One consumer journal holds about 1.29 million records, so startup time and writer blocking must be measured before adoption.
+- The second trigger is expected to roughly double metric projection writes.
+
+Sequencing agreed with backend: a separate slice after the event-stream work.
