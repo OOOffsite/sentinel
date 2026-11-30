@@ -1,16 +1,17 @@
 # Status and readiness
 
-Last reviewed: **2026-11-30 (America/New_York)**. Current source candidate: **0.6.0 alpha**. Public release remains 0.5.0 until the [publication record](guides/releasing.md) records the new tag, checked artifacts and registry verification.
+Last reviewed: **2026-11-30 (America/New_York)**. **0.6.0 alpha is published on GitHub and PyPI.** Tag `v0.6.0` identifies `601b22950117c41890aca06059fb9b664a04ca89`; both registries match the checked artifact hashes in the [publication record](guides/releasing.md#060-publication-record).
 
 ## Distribution and provenance
 
-- [Latest GitHub release](https://github.com/OOOffsite/sentinel/releases/latest)
-- [PyPI distribution](https://pypi.org/project/sentinel-openrig/)
+- [GitHub 0.6.0 release](https://github.com/OOOffsite/sentinel/releases/tag/v0.6.0)
+- [PyPI 0.6.0 distribution](https://pypi.org/project/sentinel-openrig/0.6.0/)
 - [Documentation site](https://oooffsite.github.io/sentinel/)
 - [0.6.0 upgrade and acceptance](guides/release-0.6.0.md)
+- [0.6.0 publication record](guides/releasing.md#060-publication-record)
 - [0.5.0 publication record](guides/releasing.md#050-publication-record)
 
-The candidate adds bounded notifications, request diagnostics, browser recovery and additive future-clock recovery. Development commits remain in the release ancestry; no intermediate registry releases are reconstructed.
+The release adds bounded notifications, request diagnostics, browser recovery and additive future-clock recovery. Development commits remain in the release ancestry; no intermediate registry releases are reconstructed.
 
 ## Compatibility
 
@@ -27,11 +28,11 @@ The candidate adds bounded notifications, request diagnostics, browser recovery 
 
 ## Verification
 
-The combined candidate passes 97 Python tests and 85 Node tests with zero skips, including 16 future-clock regression cases and 23 independent wire tests, with the exact pinned upstream exporter. Browser fixtures cover notification coalescing, fallback, replay, error visibility and strict intake diagnostics. Independent real-browser checks cover seven tabs sharing four streams, native-only updates, receiver outage/restart and narrow HTML navigation. The installed local wheel passes the same complete suites. Final Linux wheel-matrix and registry evidence are recorded separately after they complete.
+The release passes 97 Python tests and 85 Node tests with zero skips, including 16 future-clock regression cases and 23 independent wire tests, with the exact pinned upstream exporter. Browser fixtures cover notification coalescing, fallback, replay, error visibility and strict intake diagnostics. Independent real-browser checks cover seven tabs sharing four streams, native-only updates, receiver outage/restart and narrow HTML navigation. The installed local wheel passed the same complete suites; the final [release build and all four Linux Python 3.11–3.14 wheel jobs](https://github.com/OOOffsite/sentinel/actions/runs/46392238372) also passed. Both registry artifact hashes were verified; a fresh index installation is a separate check.
 
-A bounded compatibility check using the actual 0.5.0 PyPI-installed module verified unchanged no-future snapshots and raw rows, reopening the migrated journal with the old package, appending observations, and reading those observations with the new projection. The installed candidate on an isolated real OpenRig repair rig also verified exporter outage, durable pending replay, duplicate retry, unchanged checkpoint identity/history, and automatic browser updates after Follow. This is not adoption by unrelated consumers.
+A bounded compatibility check using the actual 0.5.0 PyPI-installed module verified unchanged no-future snapshots and raw rows, reopening the migrated journal with the old package, appending observations, and reading those observations with the new projection. The installed candidate on an isolated real OpenRig repair rig also verified exporter outage, durable pending replay, duplicate retry, unchanged checkpoint identity/history, and automatic browser updates after Follow, with no console warnings or errors. All 47 final-wheel runtime files match that candidate byte-for-byte. This is completed acceptance for the tested core scope, not adoption by unrelated consumers. Real hidden-tab behavior, Safari/Firefox and the optional overlay under COOP remain unqualified.
 
-First-open backfill needs a consistent backup, storage headroom and a controlled service-owner rollout. The [clock design](design/future-clock-recovery.md) explains the intentional behavior change for any source timestamp ahead of its receipt. The [performance report](PERFORMANCE.md) keeps the original 0.5.0 benchmark attributed to its source commit; new synthetic measurements do not establish sustained production throughput.
+First-open backfill needs a consistent backup, storage headroom and a controlled service-owner rollout. The [clock design](design/future-clock-recovery.md) explains the intentional behavior change for any source timestamp ahead of its receipt. The completed [0.6.0 scale comparison](PERFORMANCE.md#060-clock-recovery-measurement) used 1,291,336 metric rows across 128 nodes: first open took 31.818 seconds and the reported database grew by 124,760,064 bytes. Ingest cost increased; the maximum measured 1,271-row ingest was 4,654.69 ms, close to the exporter's five-second request timeout on the loaded shared host. Peak WAL, concurrent exporter timeouts and sustained throughput were not measured. These results do not certify capacity.
 
 ## Supported evidence and limits
 

@@ -1,6 +1,6 @@
 # Future-clock recovery for the legacy projection
 
-Date: 2026-11-30. Author: `research.sources`. Status: **implemented on the unreleased integration branch in `83f8d4b` (backend `ef4c375`); independent acceptance and large-journal performance remain pending.** Zero allowance and the per-field blocked-state rule are adopted. Sixteen independent regression fixtures were integrated in `8427495` and `64a9bba`; the presence of those tests is not a recorded passing run or consumer acceptance. Defect baseline: `eb74d06` (0.5.0).
+Date: 2026-11-30. Author: `research.sources`. Status: **published in 0.6.0; independent acceptance passed for the tested core scope and the bounded scale measurement is complete.** Implementation `83f8d4b` (backend `ef4c375`) follows zero allowance and the per-field blocked-state rule. The 16 independent regressions from `8427495` and `64a9bba` are included in the passing release suites. Tag `v0.6.0` identifies `601b22950117c41890aca06059fb9b664a04ca89`; see the [publication evidence](../guides/releasing.md#060-publication-record). Defect baseline: `eb74d06` (0.5.0). Deployment-specific capacity remains unqualified.
 
 ## Defect
 
@@ -57,15 +57,15 @@ OR (LENGTH(observed_ns) = LENGTH(received_ns) AND observed_ns <= received_ns)
 
 The adopted `record_node_field` index replaces the earlier flip-only `clock_changes` design, which could not give a witness for consecutive rejected rows. Admission is computed from the found row, so no admission column or table is needed. Only the three seat gauges carry a node ID, so the blocking check costs at most three index seeks per listed node rather than scanning the journal.
 
-The implementation review's small comparison used 128 nodes and 25,600 rows: the new-index path measured about 2.6 ms versus 9.3 ms for reusing the existing index. This supports retaining the adopted index for further testing; it is not a sustained-capacity or large-journal result. Startup/backfill cost, added storage, ingest cost and performance at the larger consumer journal sizes remain unmeasured here.
+The implementation review's small comparison used 128 nodes and 25,600 rows: the new-index path measured about 2.6 ms versus 9.3 ms for reusing the existing index. The adopted index was retained. The later completed 1,291,336-row, 128-node run verified the latest-field index seek, a 31.818-second first open, a 0.002-second subsequent open and reported database growth of 124,760,064 bytes. Ingest and snapshot costs increased; the [full performance record](../PERFORMANCE.md#060-clock-recovery-measurement) keeps those results and their limits together. Neither run certifies sustained capacity.
 
 `sentinel_state.version` remains 1: older receivers reject other values, which would break rollback.
 
 **Marker:** validate its value. Absent means build; 1 means skip; any other value is refused with a clear error, without changing the journal.
 
-**Migration:** in one `BEGIN IMMEDIATE` (the existing `Store.__init__` transaction), create the index and tables, derive admitted winners in `seq` order, install the trigger, then write the marker. The transaction is intended to roll back all new objects on interruption or full disk; the independent interrupted-migration fixture checks the on-disk contract. Disk-full and large-journal acceptance remain separate checks.
+**Migration:** in one `BEGIN IMMEDIATE` (the existing `Store.__init__` transaction), create the index and tables, derive admitted winners in `seq` order, install the trigger, then write the marker. The passing interrupted-migration fixture verifies rollback of the new on-disk objects and successful retry. The bounded large-journal migration completed; disk-full behavior, peak WAL/temporary space and concurrent exporter timeout rates were not separately measured.
 
-**Rollback:** an older receiver ignores the new objects and behaves as 0.5.0, including the wedge. The trigger and index live in the database, so rows an older receiver inserts are covered when a newer one reopens.
+**Rollback:** the actual PyPI-installed 0.5.0 package opened the migrated journal, appended observations, and the new projection read them after reopening. The older receiver ignores the new objects and keeps its 0.5.0 clock behavior, including the wedge. The database trigger maintains the new projection during older-writer inserts; configuration, source identity and raw history remain preserved.
 
 ## Read path
 
@@ -81,7 +81,7 @@ All of it runs in the existing snapshot read transaction, with the native projec
 
 ## Behaviour change
 
-Snapshots, live or replayed, change where a journal holds a metric row whose source time is after its receipt. For journals without those rows, byte-identical v1/v2 output remains an acceptance requirement. Intake status, raw retained history and response schemas are unchanged.
+Snapshots, live or replayed, change where a journal holds a metric row whose source time is after its receipt. Bounded comparison against the actual 0.5.0 package passed no-future snapshot and raw-row parity; the scale fixture also found no seat differences at three replay cutoffs. Intake status, raw retained history and response schemas are unchanged. These comparisons do not imply that future-at-receipt journals retain their old derived values.
 
 ## Limits
 
@@ -119,29 +119,40 @@ Limits:
 
 The earlier `async-reporting/clock-zero-fixture.py` checked the rules against a synthetic temporary journal before production code existed. Its passing result was limited to that query prototype.
 
-The integrated receiver now implements the admitted heads/winners, marker, trigger, index and snapshot selection described above. `tests/test_clock_recovery.py` supplies 16 independent regressions covering equal receipt, permanent future exclusion, recovery, duplicates, per-field blocking, sequence order, witness selection, native replay cutoffs, restart stability, migration parity, interruption and unknown-marker refusal. Test results, independent QA, exact older-artifact rollback and large-journal measurements must be recorded separately before acceptance. No consumer switch or production qualification is established by this code integration.
+The released receiver implements the admitted heads/winners, marker, trigger,
+index and snapshot selection described above. Its
+[16 clock regressions](https://github.com/OOOffsite/sentinel/blob/v0.6.0/tests/test_clock_recovery.py)
+cover equal receipt, permanent future exclusion, recovery, duplicates, per-field
+blocking, sequence order, witness selection, native replay cutoffs, restart
+stability, migration parity, interruption and unknown-marker refusal.
 
-## Acceptance checklist
+The complete release suites passed **97 Python and 85 Node tests with zero skips**,
+including all four Linux Python 3.11–3.14 installed-wheel jobs in the
+[release workflow](https://github.com/OOOffsite/sentinel/actions/runs/46392238372).
+Independent core review, actual older-package compatibility and the bounded scale
+comparison completed. Installed-candidate acceptance on an isolated real OpenRig
+source verified outage/pending recovery, duplicates, checkpoint/history
+preservation, replay and automatic browser Follow updates. All 47 final CI-wheel
+runtime files match that tested candidate byte-for-byte. These results qualify the
+tested core scope, not unrelated consumer adoption or sustained capacity.
 
-Large fixtures and temporary databases go on the external volume.
+## Acceptance coverage and limits
 
-1. Future then correct new sample: `unknown`, then recovery.
-2. `observed == received` admitted; `received + 1` excluded; uint64 maximum and 19/20-digit boundaries.
-3. Good then future sample: `unknown`, not the older value.
-4. Exact duplicate batch after a block: still `unknown`.
-5. Insert order differing from receipt order: `seq` decides.
-6. One field blocked while another receives newer healthy rows: witness and values follow the read path.
-7. Only-future node stays listed, including with a mocked clock past the bad time; no node appears before its `first_seq`.
-8. Replay at every cursor, including native projection, is stable across restart.
-9. Query plan: index seeks per node and field, no journal scan.
-10. Unknown marker version is refused without modifying the journal.
-11. Migrated journal equals a fresh journal fed the same rows.
-12. Old receiver opens a migrated journal, inserts, new receiver reopens.
-13. Journal without ahead-of-receipt rows: v1 and v2 bytes unchanged.
-14. Interrupted or disk-full backfill leaves no partial objects, and ingest and snapshot work as before.
-15. Measure startup write-lock duration (index plus backfill), exporter timeouts or 503s during it, added database size, writes, and ingest cost before and after.
-16. Existing fixtures that stamp samples ahead of receipt are found and reviewed.
+| Area | Recorded result |
+| --- | --- |
+| Admission, blocking, recovery, witness and replay semantics | 16 independent clock regressions pass within the complete release suites. |
+| Migration and marker | Fresh/migrated parity, interrupted rollback/retry and unknown-marker refusal pass. |
+| Actual older artifact | PyPI-installed 0.5.0 snapshot/raw-row comparison and upgrade/old-writer/reopen cycle pass. |
+| Large synthetic journal | 1,291,336 metrics, 128 nodes; migration, subsequent open, ingest, live reads and three replay cutoffs measured. |
+| Runtime source-to-browser | Installed candidate on isolated real OpenRig source passes outage/replay/duplicate/checkpoint/browser acceptance; final runtime resources match. |
+| Unmeasured operational limits | Peak WAL and temporary-file needs, concurrent exporter timeout behavior, sustained contention/capacity and disk-full injection. |
+
+The measured maximum 1,271-row ingest was **4,654.69 ms**, close to the pinned
+exporter's five-second request timeout on the loaded shared host. This is a
+measured cost, not proof that a concurrent exporter timed out. Keep consumer
+rollout, clock alignment and resource headroom checks separate from release
+acceptance. See the [performance details](../PERFORMANCE.md#060-clock-recovery-measurement).
 
 ## Historical backend review (earlier 5 s draft)
 
-The early review had no objection to additive tables, keeping `sentinel_state.version`, or listing nodes from the old heads. It raised startup write-lock duration on a roughly 1.29-million-record consumer journal and added projection writes as unmeasured concerns. The implemented slice now follows the adopted zero-allowance and blocked-field rules; the earlier five-second draft is superseded. Large-journal migration and ingest overhead remain open acceptance work rather than established performance claims.
+The early review had no objection to additive tables, keeping `sentinel_state.version`, or listing nodes from the old heads. It raised startup write-lock duration on a roughly 1.29-million-record consumer journal and added projection writes as unmeasured concerns. The released slice follows the adopted zero-allowance and blocked-field rules; the earlier five-second draft is superseded. The completed synthetic measurement now quantifies migration and increased ingest cost. Deployment-specific contention and sustained capacity remain outside that bounded acceptance.

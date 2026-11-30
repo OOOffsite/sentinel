@@ -2,7 +2,7 @@
 
 Large journals previously made status and snapshot requests scan accumulated history. Status combined `COUNT`, maximum sequence and maximum receipt time in one full scan; snapshots ranked every metric record and could sort every log. The receiver now maintains additive SQLite projections and reads the selected records by index.
 
-This optimization was developed in commit `ae6840295d3d6b3c5b168e0343a700dfc0690234` and ships with **0.5.0**. The measurements below describe that original performance change, not a new benchmark of the combined release. The observation/configuration contract remains **1.1.0**. Internal projection version **1** is separate. This change does not add an API, change source or seat identities, generate observations, implement retention, or authorize deployment.
+The original optimization was developed in commit `ae6840295d3d6b3c5b168e0343a700dfc0690234` and shipped with **0.5.0**. Its measurements and semantics are preserved below as that release's baseline. The separate [0.6.0 clock-recovery measurement](#060-clock-recovery-measurement) records the cost of the new admitted projection; it does not replace or reuse the older benchmark results. Observation/configuration remains **1.1.0** and the original internal projection version remains **1**. Neither change implements retention or authorizes deployment.
 
 ## Stored projections
 
@@ -19,7 +19,7 @@ The first `Store` opening of a compatible journal creates these objects:
 
 Status reads one summary row. Live snapshots read series heads; replay seeks the latest eligible historical winner for each known series. Recent logs explicitly use the partial log index, avoiding a planner choice that otherwise scans and sorts all logs. Snapshot queries use one explicit read transaction so concurrent ingestion cannot leak data beyond the captured high watermark.
 
-The original `records` rows are neither rewritten nor deleted. Source timestamps remain decimal uint64 strings ordered by length, then text, then sequence; there is no signed-integer or floating-point conversion. Equal source timestamps prefer the later sequence. Receipt timestamps deliberately retain the original **TEXT** maximum semantics, including clock regressions. Duplicate suppression, sequence holes, partial one-hot observations, null values, TTL, future timestamps, runtime tie ordering, unmapped nodes and unknown states retain their existing behavior. The cursor is the maximum **stored** sequence, not `sqlite_sequence`.
+The original `records` rows are neither rewritten nor deleted. Source timestamps remain decimal uint64 strings ordered by length, then text, then sequence; there is no signed-integer or floating-point conversion. Equal source timestamps prefer the later sequence. Receipt timestamps deliberately retain the original **TEXT** maximum semantics, including clock regressions. In the 0.5.0 optimization, duplicate suppression, sequence holes, partial one-hot observations, null values, TTL, future timestamps, runtime tie ordering, unmapped nodes and unknown states retained their existing behavior. Version 0.6.0 intentionally changes future-at-receipt metric selection as described in the [clock design](design/future-clock-recovery.md). The cursor remains the maximum **stored** sequence, not `sqlite_sequence`.
 
 ## Controlled rollout
 
@@ -58,7 +58,47 @@ The maximum candidate HTTP timings in this run were **5.34 ms** for status and *
 
 These are warm, sequential measurements, with the baseline measured first. They do not prove cold-cache performance, sustained ingestion, production contention, unbounded distinct-node/series capacity, or retention readiness. Snapshot cost scales with known series; the append-only journal and historical winner references continue to grow. Deployment-specific migration time, temporary space, freshness and runtime compatibility require their own evidence. Historical completeness and directed communication availability remain unknown/unavailable under the existing contract.
 
-## Reproduce without touching a live journal
+## 0.6.0 clock-recovery measurement
+
+The completed synthetic comparison used **1,291,336 metric rows across 128 nodes**,
+Python **3.12.11**, baseline `eb74d06` and clock implementation `ef4c375` (integrated
+as `83f8d4b`). This measured the additional admitted heads/winners, insert trigger
+and `record_node_field` index. Full numeric evidence is included in the
+[0.6.0 release provenance](https://github.com/OOOffsite/sentinel/releases/download/v0.6.0/PROVENANCE.json).
+
+| Operation | 0.5.0 baseline median / maximum | Clock-recovery median / maximum |
+| --- | ---: | ---: |
+| Ingest 1,271 rows | 1,196.17 / 2,193.73 ms | 2,865.41 / 4,654.69 ms |
+| Live snapshot | 4.75 / 15.19 ms | 45.59 / 283.23 ms |
+
+| Migration measure | Result |
+| --- | ---: |
+| First open with admission backfill | 31.818 s |
+| Subsequent open | 0.002 s |
+| Reported database size before | 734,380,032 bytes |
+| Reported database size after | 859,140,096 bytes |
+| Reported file growth | 124,760,064 bytes |
+
+The latest-field query used the adopted index seek, and three replay cutoffs
+showed no seat differences for the comparison fixture. An independent bounded
+check with the actual PyPI-installed 0.5.0 package also passed no-future snapshot
+and raw-row parity, opening the migrated journal, appending records, and reopening
+with the new projection. The older package retains its older future-clock behavior.
+
+The new projection increased both ingest and snapshot cost. The largest measured
+ingest, **4.655 seconds**, approached the pinned exporter's **five-second request
+timeout**. This was one sequential synthetic run on a loaded shared host, not a
+concurrent exporter timeout test. Do not infer timeout frequency, sustained
+throughput or 128-seat capacity from it.
+
+Peak WAL and temporary-file space, concurrent writer/exporter timeouts and
+sustained contention were not measured. The initial fixture construction timed
+out; the successful run bulk-loaded the fixture before building baseline
+projections. These limits belong with the result, rather than treating the final
+run as a deployment sizing guarantee. Keep a consistent backup, reserve storage
+headroom, and measure first-open and steady-state costs for each consumer.
+
+## Reproduce the 0.5.0 fixture without touching a live journal
 
 Use a development Python environment that already supplies the `jsonschema` test dependency. Run the maintained suite with temporary files on the chosen volume:
 
