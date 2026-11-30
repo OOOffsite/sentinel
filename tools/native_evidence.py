@@ -16,6 +16,11 @@ STATES={'available','partial','unavailable','unsupported'}
 REASONS={'retained_outbox_window','native_health_coverage','native_mission_index','source_unavailable','source_invalid','response_too_large','unsupported_source_version','rig_scope_mismatch','source_boot_changed','mission_scope_unverified'}
 DELIVERY={'pending','sending','delivered','failed','indeterminate','retained','retired'}
 
+class Reject(ValueError):
+    """A fixed, safe intake rejection reason. Never carries submitted values."""
+    def __init__(self,code,stage='validate'):
+        super().__init__(code);self.code=code;self.stage=stage
+
 def obj(value,keys):
     if not isinstance(value,dict) or set(value)!=set(keys.split()): raise ValueError('invalid native object fields')
     return value
@@ -110,7 +115,7 @@ def ingest(c,row,received,digest,canon):
     p=validate_payload(row['data']);identity=digest(row)
     if c.execute('SELECT 1 FROM native_samples WHERE identity=?',(identity,)).fetchone():return
     prior=c.execute("SELECT value FROM meta WHERE key='native_config'").fetchone()
-    if prior and prior[0]!=p['config_digest']:raise ValueError('native evidence configuration changed; preserve its original scope')
+    if prior and prior[0]!=p['config_digest']:raise Reject('native_config_changed','commit')
     c.execute("INSERT OR IGNORE INTO meta VALUES('native_config',?)",(p['config_digest'],))
     anchor=c.execute('SELECT COALESCE(MAX(seq),0) FROM records').fetchone()[0]
     active=c.execute("SELECT value FROM meta WHERE key='native_boot'").fetchone()

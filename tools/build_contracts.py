@@ -43,3 +43,8 @@ schema('snapshot-v2.schema.json',obj({'schema_version':{'const':'2.0.0'},'observ
 api['paths']['/api/v2/snapshot']={'get':{'operationId':'snapshotV2','description':'Additive native snapshots. Legacy observation cursor replay requires a prior native sequence anchor and receipt-time cutoff; live native sample has its own ID. No immutable communication or mission acceptance is inferred.','parameters':[{'name':'at','in':'query','schema':integer}],'responses':{'200':{'description':'Observation plus native metadata','content':{'application/json':{'schema':ref('snapshot-v2.schema.json')}}},'400':{'description':'Invalid cursor'},'403':{'description':'Non-local request'},'503':{'description':'Journal unavailable'}}}}
 api['paths']['/v1/logs']['post']['description']+=' Optional sentinel.openrig.native scope/version1 carries one strict metadata snapshot; source bodies and ownership joins are excluded.'
 dump('openapi.json',api)
+# Additive intake diagnostics: fixed fields only, status codes and success bodies unchanged.
+schema('intake-error.schema.json',obj({'error':string,'code':en(s.INTAKE_CODES),'stage':en(s.INTAKE_STAGES),'status':en({400,403,404,413,415,503}),'retryable':bool_schema}))
+for sig in ('logs','metrics'):
+ for status_code in ('400','403','413','415','503'): api['paths']['/v1/'+sig]['post']['responses'][status_code]['content']={'application/json':{'schema':ref('intake-error.schema.json')}}
+dump('openapi.json',api)

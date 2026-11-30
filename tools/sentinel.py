@@ -24,6 +24,10 @@ COUNTERS={'openrig.queue.transition.observed','openrig.telemetry.coverage.gap','
 HIST='openrig.queue.state.duration'
 LOG_KINDS={'queue_transition','seat_tenure_change','gap','failure'}
 MAX_BODY=2*1024*1024; MAX_POINTS=5376; MAX_LOGS=448
+# Fixed intake diagnostics. retryable mirrors the statuses the pinned exporter retries.
+RETRYABLE={429,502,503,504}
+INTAKE_CODES={'request_forbidden','unsupported_signal','unsupported_media','invalid_length','malformed_json','invalid_envelope','unsupported_scope','unsupported_record','source_mismatch','batch_limit','native_payload_invalid','invalid_batch','instance_changed','native_config_changed','journal_unavailable'}
+INTAKE_STAGES={'guard','route','headers','parse','validate','commit'}
 # Exact packaged routes only: never translate an arbitrary request path to a file.
 WEB_ROUTES={
     '/':('live.html','text/html; charset=utf-8'),
@@ -62,27 +66,28 @@ def attrs(items):
 
 def res_identity(r, namespace):
     a=attrs(r.get('resource',{}).get('attributes',[]))
-    if a.get('service.name')!='openrig-telemetry-exporter' or a.get('openrig.source.namespace')!=namespace: raise ValueError('source mismatch')
+    if a.get('service.name')!='openrig-telemetry-exporter' or a.get('openrig.source.namespace')!=namespace: raise native_evidence.Reject('source_mismatch')
     return token(a['service.instance.id'])
 
 def norm(signal, payload, namespace):
-    if not isinstance(payload,dict): raise ValueError('expected object')
+    if not isinstance(payload,dict): raise native_evidence.Reject('invalid_envelope')
     rows=[]; key='resourceMetrics' if signal=='metrics' else 'resourceLogs'
-    if key not in payload or not isinstance(payload[key],list): raise ValueError('invalid OTLP envelope')
+    if key not in payload or not isinstance(payload[key],list): raise native_evidence.Reject('invalid_envelope')
     for resource in payload[key]:
         instance=res_identity(resource,namespace)
         for scope in resource.get('scopeMetrics' if signal=='metrics' else 'scopeLogs',[]):
             if signal=='logs' and scope.get('scope')=={'name':native_evidence.SCOPE,'version':'1'}:
                 logs=scope.get('logRecords',[])
-                if len(logs)!=1 or any(r['kind']=='native' for r in rows):raise ValueError('one native snapshot per batch required')
-                rows.append(native_evidence.normalize_log(logs[0],instance,namespace))
+                if len(logs)!=1 or any(r['kind']=='native' for r in rows):raise native_evidence.Reject('batch_limit')
+                try: rows.append(native_evidence.normalize_log(logs[0],instance,namespace))
+                except (ValueError,KeyError,TypeError,AttributeError,OverflowError,RecursionError): raise native_evidence.Reject('native_payload_invalid') from None
                 continue
             expected='openrig.telemetry.metrics' if signal=='metrics' else 'openrig.telemetry.queue_transitions'
-            if scope.get('scope',{}).get('name')!=expected or scope.get('scope',{}).get('version')!='1': raise ValueError('unsupported scope/version')
+            if scope.get('scope',{}).get('name')!=expected or scope.get('scope',{}).get('version')!='1': raise native_evidence.Reject('unsupported_scope')
             if signal=='metrics':
                 for metric in scope.get('metrics',[]):
                     name=metric['name']; typ='gauge' if name in GAUGES else 'sum' if name in COUNTERS else 'histogram' if name==HIST else None
-                    if typ is None: raise ValueError('unsupported metric')
+                    if typ is None: raise native_evidence.Reject('unsupported_record')
                     for pt in metric[typ]['dataPoints']:
                         a=attrs(pt.get('attributes',[])); ts=decimal(pt['timeUnixNano']); flags=pt.get('flags',0)
                         if type(flags) is not int or flags not in (0,1): raise ValueError('invalid flags')
@@ -106,12 +111,12 @@ def norm(signal, payload, namespace):
                             # Exporter categories can evolve. Do not persist arbitrary strings.
                         if typ!='gauge': data['start_ns']=decimal(pt['startTimeUnixNano'])
                         rows.append(dict(kind='metric',namespace=namespace,instance=instance,observed_ns=ts,name=name,value=value,data=data))
-                        if len(rows)>MAX_POINTS: raise ValueError('too many metrics')
+                        if len(rows)>MAX_POINTS: raise native_evidence.Reject('batch_limit')
             else:
                 for log in scope.get('logRecords',[]):
                     a=attrs(log.get('attributes',[])); name=log.get('body',{}).get('stringValue')
                     allowed={'openrig.queue.transition','openrig.seat.tenure_change.observed','openrig.telemetry.gap','openrig.telemetry.failure'}
-                    if name not in allowed: raise ValueError('unsupported log')
+                    if name not in allowed: raise native_evidence.Reject('unsupported_record')
                     ts=decimal(log['observedTimeUnixNano']); data={}
                     if a.get('openrig.source.boot_epoch') is not None: data['boot_epoch']=token(a['openrig.source.boot_epoch'])
                     if name=='openrig.queue.transition':
@@ -128,7 +133,7 @@ def norm(signal, payload, namespace):
                     else: data['label']=enum(a['openrig.failure.stage'],{'source','export','ledger'})
                     if log.get('timeUnixNano') is not None: data['occurred_ns']=decimal(log['timeUnixNano'])
                     rows.append(dict(kind='log',namespace=namespace,instance=instance,observed_ns=ts,name=name,value=None,data=data))
-                    if len(rows)>MAX_LOGS: raise ValueError('too many logs')
+                    if len(rows)>MAX_LOGS: raise native_evidence.Reject('batch_limit')
     return rows
 
 SLUG=re.compile(r'^[a-z][a-z0-9-]{0,62}$')
@@ -259,7 +264,7 @@ class Store:
             c.execute('BEGIN IMMEDIATE')
             for row in rows:
                 prior=c.execute("SELECT value FROM meta WHERE key='instance'").fetchone()
-                if prior and prior[0]!=row['instance']: raise ValueError('exporter instance changed; use new journal')
+                if prior and prior[0]!=row['instance']: raise native_evidence.Reject('instance_changed','commit')
                 c.execute("INSERT OR IGNORE INTO meta VALUES('instance',?)",(row['instance'],))
                 if row['kind']=='native':
                     native_evidence.ingest(c,row,received,digest,canon)
@@ -384,17 +389,24 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
                 return self.send(404,{'error':'not found'})
             except (ValueError,OverflowError): return self.send(400,{'error':'invalid query'})
             except sqlite3.Error: return self.send(503,{'error':'journal unavailable'})
+        def refuse(self,status,error,code,stage):
+            return self.send(status,{'error':error,'code':code,'stage':stage,'status':status,'retryable':status in RETRYABLE})
         def do_POST(self):
-            if not self.allowed() or self.headers.get('Origin') is not None or self.headers.get('Sec-Fetch-Site') is not None: return self.send(403,{'error':'local exporter only'})
-            if self.path not in {'/v1/logs','/v1/metrics'}: return self.send(404,{'error':'unsupported OTLP signal'})
-            if self.headers.get_content_type()!='application/json' or self.headers.get('Content-Encoding','identity')!='identity' or self.headers.get('Transfer-Encoding'): return self.send(415,{'error':'OTLP JSON only'})
+            if not self.allowed() or self.headers.get('Origin') is not None or self.headers.get('Sec-Fetch-Site') is not None: return self.refuse(403,'local exporter only','request_forbidden','guard')
+            if self.path not in {'/v1/logs','/v1/metrics'}: return self.refuse(404,'unsupported OTLP signal','unsupported_signal','route')
+            if self.headers.get_content_type()!='application/json' or self.headers.get('Content-Encoding','identity')!='identity' or self.headers.get('Transfer-Encoding'): return self.refuse(415,'OTLP JSON only','unsupported_media','headers')
+            invalid='unsupported or malformed telemetry batch'
             try:
                 size=int(self.headers.get('Content-Length','0'))
-                if not 0<size<=MAX_BODY: return self.send(413,{'error':'invalid batch length'})
-                raw=self.rfile.read(size); rows=norm(self.path.split('/')[-1],json.loads(raw),store.config['namespace']); store.ingest(rows)
+                if not 0<size<=MAX_BODY: return self.refuse(413,'invalid batch length','invalid_length','headers')
+                raw=self.rfile.read(size)
+                try: payload=json.loads(raw)
+                except (ValueError,RecursionError): raise native_evidence.Reject('malformed_json','parse') from None
+                store.ingest(norm(self.path.split('/')[-1],payload,store.config['namespace']))
                 return self.send(200,{})
-            except (ValueError,KeyError,TypeError,AttributeError,OverflowError,RecursionError): return self.send(400,{'error':'unsupported or malformed telemetry batch'})
-            except sqlite3.Error: return self.send(503,{'error':'journal unavailable'})
+            except native_evidence.Reject as reason: return self.refuse(400,invalid,reason.code,reason.stage)
+            except (ValueError,KeyError,TypeError,AttributeError,OverflowError,RecursionError): return self.refuse(400,invalid,'invalid_batch','validate')
+            except sqlite3.Error: return self.refuse(503,'journal unavailable','journal_unavailable','commit')
     httpd=ThreadingHTTPServer(('127.0.0.1',port),Handler); print(f'Sentinel http://127.0.0.1:{port}/',flush=True)
     print('Sentinel entry '+canon({'source':live_entry.source,'path':str(live_entry.path),'sha256':live_entry.sha256}),flush=True)
     httpd.serve_forever()

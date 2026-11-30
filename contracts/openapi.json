@@ -176,19 +176,54 @@
             "description": "Accepted or exact normalized duplicates"
           },
           "400": {
-            "description": "Invalid or unsupported batch"
+            "description": "Invalid or unsupported batch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "intake-error.schema.json"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Local exporter only"
+            "description": "Local exporter only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "intake-error.schema.json"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Too large"
+            "description": "Too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "intake-error.schema.json"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported encoding"
+            "description": "Unsupported encoding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "intake-error.schema.json"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Journal unavailable"
+            "description": "Journal unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "intake-error.schema.json"
+                }
+              }
+            }
           }
         }
       }
@@ -223,19 +258,54 @@
             "description": "Accepted or exact normalized duplicates"
           },
           "400": {
-            "description": "Invalid or unsupported batch"
+            "description": "Invalid or unsupported batch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "intake-error.schema.json"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Local exporter only"
+            "description": "Local exporter only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "intake-error.schema.json"
+                }
+              }
+            }
           },
           "413": {
-            "description": "Too large"
+            "description": "Too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "intake-error.schema.json"
+                }
+              }
+            }
           },
           "415": {
-            "description": "Unsupported encoding"
+            "description": "Unsupported encoding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "intake-error.schema.json"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Journal unavailable"
+            "description": "Journal unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "intake-error.schema.json"
+                }
+              }
+            }
           }
         }
       }
