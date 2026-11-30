@@ -1,0 +1,152 @@
+# Async reporting capability matrix (source to UI)
+
+Audited 2026-11-30 (America/New_York) by `research.sources`. Baseline Sentinel 0.5.0 at `eb74d06`; installed OpenRig 0.7.21 (`255fa708`); pinned exporter SHA256 `c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7`.
+
+These are source findings plus isolated fixtures. Nothing here is a claim about a running consumer or a rendered browser view. The companion decision record is [DRTW: asynchronous reporting](../research/DRTW-async-reporting.md).
+
+Abbreviations: `LA` = `web/assets/live-adapter.js`, `EL` = `web/assets/sentinel-elements.js`, `S` = `tools/sentinel.py`, `NE` = `tools/native_evidence.py`, `NX` = `exporter/native-evidence.mjs`.
+
+## Classes
+
+| Class | Meaning |
+| --- | --- |
+| wired | A producer, journal, read API and renderer exist. Consumer behaviour still needs its own evidence |
+| partial | Wired, with a stated limit in coverage or meaning |
+| local | Computed in the browser; needs no producer |
+| not wired | An upstream source exists; Sentinel does not read it |
+| not exposed | Upstream stores related data, but no read API yields the fact the panel needs |
+| no producer | Nothing inspected produces the fact |
+
+## Shared pipeline
+
+| Stage | Source |
+| --- | --- |
+| Producer, original | Pinned exporter: `openrig.telemetry.queue_transitions` logs and `openrig.telemetry.metrics` |
+| Producer, native (opt-in) | `NX:71-99`, one `sentinel.openrig.native` snapshot per seat cadence |
+| Transport | `POST /v1/logs`, `/v1/metrics`, `S:381-391` |
+| Validation | `S:68-132`; `NE:57-112` |
+| Journal | `records` (`S:256-267`); `native_samples` (`NE:114-141`) |
+| Read API | `/api/v1/status`, `/api/v1/roster`, `/api/v2/snapshot` (`S:357-380`); snapshot `S:276-326`, `NE:143-148` |
+| UI update | `LA:119-123` fetch, `LA:138-159` pull, `LA:173` 2 s poll while following |
+
+`GET /api/v1/history` (`S:272-275`) is served but the live UI does not call it.
+
+## Custom elements
+
+`EL:222` registers 17 tags. `components()` (`EL:223-226`) exposes 16; `sentinel-analytics` (`EL:218-221`) is a layout container for the analytics panels, rig health and observation coverage.
+
+| # | Element (definition) | Adapter mapping | Data source | Class and limit |
+| --- | --- | --- | --- | --- |
+| 1 | `sentinel-shell` `EL:23-53` | `LA:91` | status, snapshot clock, local controls | wired. `EL:47-49` replaces any adapter notice with fixed text, so a failure reason cannot be shown without editing the element |
+| 2 | `sentinel-kpi-strip` `EL:54-61` | `LA:92-98` | see KPI table | mixed |
+| 3 | `sentinel-pod-rail` `EL:62-69` | `LA:99` | roster, `snapshot.seats` | wired; unmapped identities form their own group |
+| 4 | `sentinel-legend` `EL:70-73` | `LA:163` | constants | local |
+| 5 | `sentinel-scope-filter` `EL:74-80` | `LA:100`, filtering `LA:82`, events `LA:165` | roster, seats | local. Search covers name, team, runtime, node ID; the element's "mission" placeholder is overridden |
+| 6 | `sentinel-constellation` `EL:112-182` | `LA:101` | roster, activity | partial. Nodes wired. `linksAvailable:false`, empty `links`/`messages`; Trace is disabled (`EL:134`). Directed edges: not exposed |
+| 7 | `sentinel-inspector` `EL:81-88` | `LA:102-103` | one seat observation | wired |
+| 8 | `sentinel-event-stream` `EL:89-97` | `LA:104-107` | last 40 logs; native rows | partial; see filters |
+| 9 | `sentinel-incident-radar` `EL:98-107` | `LA:108` | native `health` | partial: rig-scoped episodes, source-global coverage (`NX:49-54`). Needs the native exporter |
+| 10 | `sentinel-time-machine` `EL:108-111` | `LA:109`, `LA:160`, `LA:170` | `?at=<cursor>`, `S:289-298` | partial. History completeness unknown. Disabled when only native samples exist, because `hasRecords` reads the observation watermark (`LA:87`) |
+| 11 | `sentinel-traffic-chart` `EL:183-192` | `LA:53-62`, `LA:110` | native `transport` outbox rows | partial: at most 100 retained rows, 1 h of 5 min bins, lower bounds |
+| 12 | `sentinel-activity-mix` `EL:193-196` | `LA:111` | scoped seats | wired |
+| 13 | `sentinel-comparison` `EL:197-200` | `LA:112`, `LA:161` | in-memory marks | local; lost on reload |
+| 14 | `sentinel-traffic-matrix` `EL:201-204` | `LA:113` | none (`available:false`) | not exposed |
+| 15 | `sentinel-mission-chart` `EL:205-213` | `LA:114` | declared mission count only | not wired (acceptance); see below |
+| 16 | `sentinel-coverage` `EL:214-217` | `LA:115-116` | status, seats | wired. "Receipt UTC" reads `last_received_ns`, which native-only commits do not move |
+
+## KPI cards
+
+| Card (`id`) | Line | Value path | Class |
+| --- | --- | --- | --- |
+| Visible fleet (`seats`) | `LA:93` | scoped roster and observed items | wired |
+| Retained records (`messages`) | `LA:94` | `native.payload.transport.rows` | partial (retained receipts, not traffic) |
+| Indexed missions (`tasks`) | `LA:95` | `missions.indexed_count/declared_total` | not wired: `NX:84` hard-codes `mission_scope_unverified`, so no index is ever shown |
+| Build verdict (`builds`) | `LA:96` | literal `—` | no producer |
+| Health episodes (`incidents`) | `LA:97` | `health.rows.length` | partial. Zero rows renders `—`, never a healthy verdict |
+| Journal cursor (`cursor`) | `LA:98` | `snapshot.cursor` | wired. Does not move on native-only commits |
+
+## Event feed filters
+
+Defined at `LA:107`; applied at `LA:104-106`.
+
+| Filter | Source | Class and limit |
+| --- | --- | --- |
+| Observed logs (`all`) | `snapshot.recent` | partial: newest 40 log rows (`S:299`). Metric samples never appear |
+| Coverage logs (`coverage`) | name matches `gap\|coverage\|failure` | partial: filtered after the 40-row limit |
+| Queue metadata (`queue`) | name matches `queue\|qitem` | partial: same |
+| Seat metadata (`seat`) | name matches `seat` | partial: same; in practice tenure changes |
+| Native transport (`transport`) | `LA:63-72` | partial, native sample only |
+| Native health (`health`) | `LA:63-72` | partial, native sample only |
+| Mission index (`missions`) | `LA:63-72` | not wired: rows are always empty (`NX:84`) |
+| Native provenance (`provenance`) | `LA:49` | wired |
+
+An empty "queue" view can mean "none among the newest 40", not "none retained".
+
+## Native upstream producers for the four unavailable areas
+
+OpenRig paths are relative to `@openrig/cli/daemon/dist/`.
+
+### Mission and outcome acceptance: producer exists, not wired
+
+0.5.0 documents acceptance as unavailable. The installed daemon has an attributed, project-scoped judgment ledger.
+
+| Fact | Evidence |
+| --- | --- |
+| Verdicts `accept`, `reject`, `withdraw`, by an actor listed in `proofPolicy.judges`; `accept` requires readable evidence | `domain/proof/judgments.js:290-345` (SHA256 `fac2ede3…`) |
+| Receipts are hash-identified, sequenced, chained (`previous`) and published without replacement | same |
+| Slice readiness `ready` / `not-ready` / `unknown` / `legacy` | `judgments.js:187-269` |
+| Mission and project readiness derived from slices | `judgments.js:385-501` |
+| Read API `GET /api/proof?project=<catalog id>[&scope=…]`; CLI `rig proof show --project <id> --json` | `routes/proof.js:179-202` (SHA256 `cfbd527a…`) |
+
+Limits that must be carried into any projection:
+
+- The binding is `project` (workspace catalog ID). It is not the same field as Sentinel `project_id`; an operator must declare the mapping in the native evidence config. Never match by name.
+- This is outcome judgment. It is not a build or CI verdict. `queue done` is explicitly not acceptance.
+- `legacy` and `unknown` must stay distinct from `not-ready`.
+- `GET /api/proof` also issues an in-memory preparation receipt (`routes/proof.js:181`) and reads the project tree on each call. Measure cost before polling it at seat cadence, and drop actor, reason, evidence and path fields.
+- No call was made against a live project. The response shape is from source only.
+
+`GET /api/missions/:missionId` also returns readiness, but `POST /:missionId/complete` writes an authored status directly. Authored status is not acceptance.
+
+### Directed communication and cross-pod matrix: data stored, edge not exposed
+
+| Candidate | What it gives | Why it is not a verified edge |
+| --- | --- | --- |
+| `GET /api/queue/outbox/list` (`routes/queue.js:1812-1825`) | sender and destination session addresses, state | Addresses, not immutable identities. `guardBinding` is optional |
+| Queue rows | `source_session`, `destination_session`; DB columns `minting_generation_uuid`, `claimed_by_generation_uuid` (`domain/queue-repository.js:2692`, `:5306`) | The API row mapper returns neither generation column. They are null when unresolved or older |
+| `GET /api/telemetry/v1/queue-transitions` | `qitemId`, `actorSession`, `identityProvenance` | One actor per transition, as an address |
+| `GET /api/telemetry/v1/nodes/:nodeId/tenures` | immutable `nodeId` to `generationUuid` | No session address, so it cannot be joined to the two above |
+| `network_receipts` (cross-host) | binding and hub item IDs | Only covers network-connector traffic |
+
+Smallest upstream change that would make an edge verifiable: return the two generation UUIDs on queue reads. A consumer could then map each to a node through tenures, with no join by name or current owner. This needs maintainer agreement; Sentinel must not read the daemon database. Until then the mesh links and matrix stay unavailable. A queue edge would also describe routed work, not all communication.
+
+### Build verdict: no producer found
+
+A pattern search of daemon `routes`, `domain` and migrations for build, CI, check-run and test-result identifiers returned no build producer. This is a scoped absence, not proof that none exists anywhere. A real source would be a CI system's own check API with an explicit project and commit binding, adopted as a separate versioned adapter. Proof judgments must not be relabelled as builds.
+
+## Gaps in the delivery path
+
+| ID | Gap | Evidence | Stage |
+| --- | --- | --- | --- |
+| M1 | Four unrelated faults return one 400 body | reproduced; `S:390` | validation |
+| M2 | A 400 blocks the original exporter batch; with default `--on-permanent-error stop` it is not resubmitted and the process exits 1 | send outcome reproduced; block handling and exit from exporter source (`:179`, `:2005-2049`, `:2326-2344`, `runQueueTransitionsExporter`) | transport |
+| M3 | Receiver outage exhausts retries and the exporter loop exits; the pending batch is preserved but needs a restart | exhaustion reproduced; exit from source (no catch in the loop) | transport |
+| M4 | `{"resourceLogs":[]}` returns 200 with nothing stored | reproduced | validation |
+| M5 | The receiver neither logs nor exposes rejections (`S:344`); the exporter does not read a 4xx body | source | observability |
+| M6 | Native delivery has no retry; a failed sample is lost | `NX:97-99`, documented | transport |
+
+Related findings owned by other seats (future-stamped sample wedging a seat, asset skew, fetch scheduling) are in their reports and are not repeated here.
+
+## Reproduction
+
+Synthetic fixture namespace `fixture-research-async`, temporary journal, ephemeral loopback port. One valid record committed.
+
+| Request | Result |
+| --- | --- |
+| valid | 200 `{}` |
+| malformed JSON, namespace mismatch, changed instance, unsupported log | 400 `{"error":"unsupported or malformed telemetry batch"}` |
+| empty resource list | 200 `{}` |
+| `Sec-Fetch-Site: same-site` | 403 |
+| pinned `sendOtlpSignalBatch`, valid | `exported` 200 |
+| pinned `sendOtlpSignalBatch`, namespace mismatch | `otlp_permanent_rejection`, `nonRetryableBlock` set |
+| pinned `sendOtlpSignalBatch`, receiver down | `otlp_retry_exhausted`, no block |
