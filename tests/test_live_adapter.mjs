@@ -907,3 +907,11 @@ test('epoch tokens and uint64 timestamps follow the receiver schema bounds',asyn
  const h=await initialized();await h.intake(intakeBody(row(max),{since_ns:max,epoch:'A.b_c:-'+'9'.repeat(200)}));
  assert.equal(field(h,'Empty'),'1');assert.match(field(h,'Intake now'),/^Current/);
 });
+
+test('a zero-count outcome row is invalid; an empty outcome list is not',async()=>{
+ for(const row of [outcome('source_mismatch','validate',400,0),outcome('records_received','commit',200,0)]){
+  const h=await initialized();await h.intake(intakeBody([row]));
+  assert.equal(field(h,'Rejected'),'—',JSON.stringify(row));assert.match(field(h,'Intake now'),/invalid response/);
+ }
+ const h=await initialized();await h.intake(intakeBody([]));assert.equal(field(h,'Rejected'),'0');
+});

@@ -131,7 +131,7 @@ const INTAKE_OUTCOMES=new Map([
  ...['invalid_envelope','unsupported_scope','unsupported_record','source_mismatch','batch_limit','native_payload_invalid','invalid_batch'].map(code=>[code,'validate 400'])]);
 const hasOnly=(value,keys)=>isObject(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
 const isStamp=value=>typeof value==='string'&&/^(0|[1-9][0-9]{0,19})$/.test(value)&&BigInt(value)<=18446744073709551615n;
-const validOutcome=row=>hasOnly(row,['code','stage','status','retryable','count','last_ns'])&&INTAKE_OUTCOMES.get(row.code)===row.stage+' '+row.status&&typeof row.status==='number'&&row.retryable===(row.status===503)&&Number.isSafeInteger(row.count)&&row.count>=0&&isStamp(row.last_ns);
+const validOutcome=row=>hasOnly(row,['code','stage','status','retryable','count','last_ns'])&&INTAKE_OUTCOMES.get(row.code)===row.stage+' '+row.status&&typeof row.status==='number'&&row.retryable===(row.status===503)&&Number.isSafeInteger(row.count)&&row.count>=1&&isStamp(row.last_ns);
 // One code has exactly one tuple, so a repeated code would double count.
 const validIntake=value=>hasOnly(value,['schema_version','epoch','since_ns','outcomes'])&&value.schema_version==='1.0.0'&&typeof value.epoch==='string'&&/^[A-Za-z0-9._:-]{1,256}$/.test(value.epoch)&&isStamp(value.since_ns)&&Array.isArray(value.outcomes)&&value.outcomes.length<=INTAKE_OUTCOMES.size&&value.outcomes.every(validOutcome)&&new Set(value.outcomes.map(row=>row.code)).size===value.outcomes.length;
 function intakeTotal(rows){
@@ -146,7 +146,7 @@ function intakeSummary(){
 function intakeFields(){
  const rows=intake?.outcomes,rejected=rows?.filter(row=>row.status!==200);
  // Receiver clocks may regress, so rejections are listed by type and none is called latest.
- const types=rejected?.filter(row=>row.count).map(row=>({label:row.code,value:row.stage+' · '+row.status+' · ×'+intakeTotal([row])}));
+ const types=rejected?.map(row=>({label:row.code,value:row.stage+' · '+row.status+' · ×'+intakeTotal([row])}));
  const state=intakeState==='current'?(follow?'Current · since '+timeLabel(intake.since_ns):'Current, not replay'):intakeState==='absent'?'Not offered by this receiver':intakeState==='loading'?'Loading':(intake?'Stale · ':'Unavailable · ')+intakeReason;
  return [{label:'Intake now',value:state},{label:'Requests',value:rows?intakeTotal(rows):'—'},{label:'Rejected',value:rows?intakeTotal(rejected):'—'},{label:'Empty',value:rows?intakeTotal(rows.filter(row=>row.code==='no_record')):'—'},...(types?.length?types:[{label:'Rejection types',value:rows?'None counted':'—'}])];
 }
