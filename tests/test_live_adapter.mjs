@@ -15,7 +15,7 @@ function harness({cooperativeAbort=true,stream=false}={}){
   addEventListener(type,fn){this.handlers[type]=fn;}
   close(){this.closed=true;}
  }
- const listeners=new Map(),calls=[],intakeCalls=[],timers=new Map();let nextTimer=1;
+ const listeners=new Map(),calls=[],intakeCalls=[],evidenceCalls=[],timers=new Map();let nextTimer=1;
  const summary={textContent:''},pre={textContent:''};
  const detail={hidden:true,open:false,querySelector:s=>s==='summary'?summary:pre};
  const ui=Object.fromEntries(['shell','kpis','pods','scope','mesh','inspector','events','incidents','timeline','traffic','activity','comparison','matrix','missions','coverage','legend'].map(name=>[name,{}]));
@@ -34,7 +34,7 @@ function harness({cooperativeAbort=true,stream=false}={}){
   clearTimeout:id=>timers.delete(id),
   setInterval:(fn,delay)=>setTimer(fn,delay,true),
   fetch:(url,{signal})=>new Promise((resolve,reject)=>{
-   (url==='/api/v2/intake'?intakeCalls:calls).push({url,signal,resolve,reject});
+   (url==='/api/v2/intake'?intakeCalls:url==='/api/v3/evidence'?evidenceCalls:calls).push({url,signal,resolve,reject});
    if(cooperativeAbort)signal.addEventListener('abort',()=>reject(Object.assign(new Error('Cancelled'),{name:'AbortError'})),{once:true});
   })
  });
@@ -43,7 +43,9 @@ function harness({cooperativeAbort=true,stream=false}={}){
  const reply=(index,value,status=200)=>calls[index].resolve({ok:status>=200&&status<300,status,json:async()=>value});
  const respond=(start,snapshot,native={state:'waiting',sample_id:null,received_ns:null,payload:null})=>{const evidence=snapshot?.schema_version?snapshot:{schema_version:'2.0.0',observation:snapshot,native};[fixtureStatus,fixtureRoster,evidence].forEach((value,i)=>reply(start+i,value));};
  const timeoutIds=()=>[...timers].filter(([,t])=>t.delay===8000).map(([id])=>id);
- return {ui,calls,timers,detail,summary,pre,emit,respond,reply,timeoutIds,sources,intakeCalls,
+ return {ui,calls,timers,detail,summary,pre,emit,respond,reply,timeoutIds,sources,intakeCalls,evidenceCalls,
+  async evidence(value,status=200){evidenceCalls.at(-1).resolve({ok:status>=200&&status<300,status,json:async()=>value});await settle();},
+  async evidenceTick(){[...timers.values()].filter(t=>t.repeat&&t.delay===10000)[1].callback();await settle();},
   async intake(value,status=200){intakeCalls.at(-1).resolve({ok:status>=200&&status<300,status,json:async()=>value});await settle();},
   async intakeTick(){[...timers.values()].find(t=>t.repeat&&t.delay===10000).callback();await settle();},
   advance:ms=>{clock+=ms;},
@@ -914,4 +916,127 @@ test('a zero-count outcome row is invalid; an empty outcome list is not',async()
   assert.equal(field(h,'Rejected'),'—',JSON.stringify(row));assert.match(field(h,'Intake now'),/invalid response/);
  }
  const h=await initialized();await h.intake(intakeBody([]));assert.equal(field(h,'Rejected'),'0');
+});
+
+// Optional v3 source evidence: current, independent of observations and never joined to seats.
+const SHA='f2174d45144b8754e01a9d433e953c4049f86d86';
+const job=(id,name,conclusion='success',status='completed')=>({id:String(id),name,status,conclusion,started_at:'2026-11-30T09:00:00Z',completed_at:'2026-11-30T09:01:00Z'});
+const github=(extra={},jobs=[job(1,'build'),job(2,'test')])=>({schema_version:'1.0.0',provider:'github-actions',config_digest:'a'.repeat(64),state:'available',reason:'complete',outcome:'success',collection_start_ns:'1000000000000',collection_end_ns:'1000000000000',
+ binding:{project_id:'fixture',repository_id:'1',owner:'owner',repository:'repo',commit_sha:SHA,workflow_id:'2',workflow_path:'.github/workflows/release.yml',event:'push',run_id:'463',required_jobs:['build','test']},
+ run:{id:'463',attempt:1,status:'completed',conclusion:'success',created_at:'2026-11-30T09:00:00Z',updated_at:'2026-11-30T09:02:00Z'},jobs,coverage:{complete:true,truncated:false,jobs_seen:jobs.length,pages:1,missing:[],ambiguous:[]},retry_after_seconds:null,...extra});
+const THREAD='01a22b6a-5253-7c73-8497-c70b488b8453';
+const desktop=(extra={})=>({schema:'sentinel.desktop-evidence/1',project_id:'fixture',host_id:'host',epoch_id:'e1',policy_sha256:'b'.repeat(64),adapter_read_ns:'1000000000000',state:'observed',reason:null,source_sha256:'c'.repeat(64),source:'codex.wait_threads',ttl_seconds:90,
+ coverage:{basis:'explicit_parent_successor_binding',configured:2,observed:1,history_completeness:'unknown'},
+ threads:[{thread_id:THREAD,turn_id:THREAD,reported_turn_status:'completed',turn_started_at:null,turn_completed_at:null,collector_observed_ns:'1000000000000',timestamp_precision:'nanosecond',collector_age_ns:'5',freshness:'fresh'}],
+ claims:{task_execution:'unverified',worker_process_liveness:'unknown',automatic_wake:'unverified',independent_task_acceptance:'unverified'},...extra});
+const sample=(payload,extra={})=>({binding_epoch:'b1',config_digest:'d'.repeat(64),selection_revision:1,revision:2,received_ns:'1000000000000',observed_ns:'1000000000000',ttl_seconds:900,state:'current',admission:'current',error:null,payload,...extra});
+const waiting={binding_epoch:'b1',config_digest:'d'.repeat(64),selection_revision:1,revision:null,received_ns:null,observed_ns:null,ttl_seconds:900,state:'waiting',admission:null,error:null,payload:null};
+const envelope=(githubSource=null,desktopSource=null,extra={})=>({schema_version:'3.0.0',project_id:'fixture',cursor:2,high_watermark:2,as_of_ns:'1000000000000',mode:'current',sources:{github:githubSource,desktop:desktopSource},...extra});
+const builds=h=>h.ui.kpis.data.find(card=>card.id==='builds');
+const filters=h=>h.ui.events.data.filters.map(f=>f.value);
+async function withEvidence(body){const h=await initialized();await h.evidence(body);return h;}
+
+test('a receiver without v3 keeps the existing build card and filters until Follow re-probes',async()=>{
+ const h=await initialized(),before={card:builds(h),filters:filters(h)};
+ await h.evidence({error:'not found'},404);
+ assert.deepEqual(builds(h),before.card);assert.deepEqual(filters(h),before.filters);
+ await h.evidenceTick();assert.equal(h.evidenceCalls.length,1);
+ h.emit('sentinel-control',{action:'live'});assert.equal(h.evidenceCalls.length,2);
+});
+
+test('selected jobs are labeled with commit and run, and are green only when everything is current',async()=>{
+ const h=await withEvidence(envelope(sample(github())));
+ assert.equal(builds(h).label,'Selected GitHub build jobs');assert.equal(builds(h).value,'success');assert.equal(builds(h).tone,'ok');
+ assert.match(builds(h).note,/^CURRENT · 2\/2 jobs · f2174d4 · run 463#1/);
+});
+
+test('stale, unknown, partial, unavailable, skipped and inconsistent evidence is never green',async()=>{
+ for(const [source,value] of [
+  [sample(github(),{state:'stale'}),'stale'],[sample(github(),{state:'unknown',admission:'future_clock'}),'unknown'],
+  [sample(github({state:'partial',outcome:'unknown',reason:'missing_jobs'})),'unknown'],[sample(github({state:'unavailable',outcome:'unknown',reason:'rate_limited',run:null,jobs:[]})),'unknown'],
+  [sample(github({outcome:'skipped'},[job(1,'build','skipped'),job(2,'test')])),'skipped'],[sample(github({},[job(1,'build','failure'),job(2,'test')])),'unknown'],
+  [sample(github({},[job(1,'build')])),'unknown'],[waiting,'—']]){
+  const h=await withEvidence(envelope(source));
+  assert.equal(builds(h).value,value,JSON.stringify(source.payload?.outcome));assert.notEqual(builds(h).tone,'ok');
+ }
+});
+
+test('evidence stays current and labeled during replay, and a failed read withdraws green',async()=>{
+ const h=await withEvidence(envelope(sample(github())));
+ h.emit('comparison-control',{action:'seek',value:50});h.respond(3,snapshot(50));await settle();
+ assert.match(builds(h).note,/^CURRENT, not replay · /);
+ await h.evidenceTick();assert.ok(h.evidenceCalls.every(call=>call.url==='/api/v3/evidence'),'the legacy slider cursor is never sent');
+ await h.evidence({error:'journal unavailable'},503);
+ assert.equal(builds(h).value,'stale');assert.notEqual(builds(h).tone,'ok');assert.equal(h.ui.shell.data.available,true);
+});
+
+test('invalid evidence is rejected whole without showing its text',async()=>{
+ const bad=[envelope(sample(github({SECRET:1}))),envelope(sample(github({outcome:'SECRET'}))),envelope(sample(github({},[job(1,'a\u0000SECRET')]))),
+  envelope(sample(github()),null,{project_id:'other'}),envelope(sample(github({binding:{...github().binding,project_id:'other'}}))),
+  envelope(sample(github(),{state:'SECRET'})),envelope(null,sample(desktop({claims:{task_execution:'verified'}}))),envelope(null,null,{SECRET:1}),envelope(null,null,{mode:'replay'})];
+ for(const body of bad){
+  const h=await withEvidence(body);
+  assert.equal(builds(h).value,'—',JSON.stringify(body).slice(0,80));assert.match(builds(h).note,/Evidence unavailable/);
+  assert.doesNotMatch(JSON.stringify([h.ui.kpis.data,h.ui.events.data]),/SECRET/);
+ }
+});
+
+test('job and reported-turn rows are separate feed filters that never join seats or claim acceptance',async()=>{
+ const h=await withEvidence(envelope(sample(github()),sample(desktop())));
+ assert.equal(filters(h).slice(-2).join(),'github,desktop');
+ h.emit('event-filter',{value:'github'});
+ assert.equal(h.ui.events.data.rows.map(row=>row.type).join('|'),'SOURCE · AVAILABLE|JOB · SUCCESS|JOB · SUCCESS');
+ h.emit('event-filter',{value:'desktop'});
+ const rows=h.ui.events.data.rows;
+ assert.equal(rows[0].description,'1 of 2 configured threads reported · history unknown');
+ assert.equal(rows[1].type,'REPORTED TURN · COMPLETED');assert.match(rows[1].description,/acceptance unverified/);
+ assert.match(h.ui.events.data.note,/^CURRENT source evidence/);
+ assert.ok(!h.ui.inspector.data.fields.some(row=>/turn|GitHub/i.test(row.label)));
+ h.emit('event-select',{id:rows[1].id});assert.match(h.pre.textContent,/independent_task_acceptance/);
+ await h.poll();h.respond(3,snapshot(110));await settle();
+ assert.equal(h.detail.hidden,false,'snapshot refreshes keep current source selection');
+ await h.evidenceTick();await h.evidence(envelope(null,null));assert.equal(h.detail.hidden,true);
+});
+
+test('v3 evidence moves the stream to v3 and reacts to evidence revisions',async()=>{
+ const h=await live();await h.evidence(envelope(sample(github())));
+ assert.equal(h.sources[0].closed,true);assert.equal(h.sources.at(-1).url,'/api/v3/events');
+ const notice=revision=>h.notify({schema_version:'3.0.0',evidence_revision:revision});
+ notice(2);const reads=h.evidenceCalls.length;await h.evidence(envelope(sample(github())));
+ notice(2);assert.equal(h.evidenceCalls.length,reads);
+ notice(3);assert.equal(h.evidenceCalls.length,reads+1);
+});
+
+test('a v3 stream that fails before any notice falls back to the v2 stream',async()=>{
+ const h=await live();await h.evidence(envelope(sample(github())));
+ h.sources.at(-1).handlers.error({});h.advance(2000);await h.poll();
+ assert.equal(h.sources.at(-1).url,'/api/v2/events');
+});
+
+test('a failed collection reads as unknown with its fixed error, not as waiting',async()=>{
+ const failed=sample(null,{state:'unknown',error:'source_unavailable'});
+ const h=await withEvidence(envelope(failed,{...failed,error:'source_invalid'}));
+ assert.equal(builds(h).value,'unknown');assert.match(builds(h).note,/collection failed · source_unavailable/);
+ h.emit('event-filter',{value:'desktop'});
+ assert.equal(h.ui.events.data.rows.length,1);assert.equal(h.ui.events.data.rows[0].type,'SOURCE · UNKNOWN');
+ assert.match(h.ui.events.data.rows[0].description,/source_invalid · coverage unknown/);
+});
+
+test('wrapper errors follow the receiver rules',async()=>{
+ for(const source of [sample(null),sample(github(),{error:'source_invalid'}),sample(null,{state:'unknown',error:'SECRET'}),{...waiting,error:'source_invalid'}]){
+  const h=await withEvidence(envelope(source));assert.match(builds(h).note,/Evidence unavailable/,JSON.stringify(source.error));
+ }
+});
+
+test('reported turn age and freshness come from capture time and the wrapper, never adapter read time',async()=>{
+ const turn={...desktop().threads[0],collector_age_ns:'125000000000',freshness:'stale'};
+ const payload=desktop({state:'stale',threads:[turn],adapter_read_ns:'999000000000000'});
+ for(const [extra,expected,type] of [[{},/captured 125s ago · stale/,'SOURCE · STALE'],[{state:'unknown',admission:'clock_regression'},/freshness unknown/,'SOURCE · UNKNOWN']]){
+  const h=await withEvidence(envelope(null,sample(payload,extra)));h.emit('event-filter',{value:'desktop'});
+  const [source,row]=h.ui.events.data.rows;
+  assert.equal(source.type,type);assert.match(row.description,expected);
+  if(extra.state)assert.doesNotMatch(row.description,/ago/);
+ }
+ const old=await withEvidence(envelope(null,sample(desktop(),{state:'stale'})));old.emit('event-filter',{value:'desktop'});
+ assert.equal(old.ui.events.data.rows[0].type,'SOURCE · STALE','a current payload never overrides a stale wrapper');
 });

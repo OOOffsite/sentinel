@@ -5,6 +5,8 @@ const tones={working:1,idle:.48,'needs-input':.85,unknown:.32,unobserved:.1},gly
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 let status=null,roster=[],snapshot=null,native=null,nativeSupported=true,available=true,follow=true,visibility='all',motion=!motionPreference.matches,items=[],teams=[],itemMap=new Map(),visible=new Set(),selected='',teamFilter='all',query='',activityFilter='all',runtimeFilter='all',eventFilter='all',selectedEvent=null,marks=[],comparison=[],generation=0,controller=null,loading=false,seekTimer=null,v2Absent=false,retryAt,failureDetail='';
 let stream=null,streamLive=false,lastSignal=0,lastNotice=null,lastRead=-Infinity,dirty=false,throttleTimer=null,reconnectAt=0,failures=0,unloaded=false;
+let evidence=null,evidenceState='loading',evidenceReason='',evidenceBusy=false,evidenceDirty=false,streamPath='',v3Failed=false,evidenceRevision=null;
+const EVIDENCE_REFRESH_MS=10000,EVIDENCE_TIMEOUT_MS=6000;
 let intake=null,intakeState='loading',intakeReason='',intakeBusy=false;
 const INTAKE_REFRESH_MS=10000,INTAKE_TIMEOUT_MS=5000;
 const titleCase=value=>String(value).replace(/(^|[-_ ])([a-z])/g,(_,gap,ch)=>(gap?' ':'')+ch.toUpperCase());
@@ -96,7 +98,7 @@ function render(){
  {id:'seats',label:'Visible fleet',value:snapshot?scope.length:'—',note:c.observations.length+' observed · '+c.unobserved+' unobserved'},
  {id:'messages',label:'Retained records',value:transport.usable?receipts.retained:'—',note:transport.usable?receipts.delivered+' delivery receipts · '+transport.tag:transport.tag+' · native transport'},
  {id:'tasks',label:'Indexed missions',value:missions.usable?missions.domain.indexed_count+'/'+missions.domain.declared_total:'—',note:missions.domain?.reason==='mission_scope_unverified'?'Project binding unverified':missions.tag+' · acceptance unavailable'},
- {id:'builds',label:'Build verdict',value:'—',note:'Unsupported by native source'},
+ buildCard(),
  {id:'incidents',label:'Health episodes',value:health.rows.length||'—',note:health.rows.length?health.rows.filter(row=>row.status==='active').length+' active · '+health.tag:healthNote},
  {id:'cursor',label:'Journal cursor',value:snapshot?snapshot.cursor.toLocaleString():'—',note:snapshot?'Receipt order · history unknown':'No journal snapshot'}];
  ui.pods.data={selected:teamFilter,groups:teams.map(t=>{const group=items.filter(i=>i.team===t.id),seen=group.filter(i=>i.observation).length;return {...t,unmapped:t.id===UNMAPPED,count:seen+'/'+group.length,note:[...new Set(group.map(i=>i.runtime).filter(Boolean))].map(r=>r==='claude-code'?'Claude Code':r==='codex'?'Codex':r).join(' + ')+' · '+seen+' observed',seats:group.map(i=>({id:i.name,state:state(i),observed:!!i.observation,opacity:visible.has(i.id)?(i.observation?tones[state(i)]:.68):.08}))};})};
@@ -107,7 +109,8 @@ function render(){
  const entries=(snapshot?.recent||[]).filter(row=>{if(eventFilter==='coverage'&&!/gap|coverage|failure/.test(row.name))return false;if(eventFilter==='queue'&&!/queue|qitem/.test(row.name))return false;if(eventFilter==='seat'&&!/seat/.test(row.name))return false;const i=items.find(i=>i.observation?.node_id===row.data?.node_id);return !i||visible.has(i.id);});
  const nativeFilter=['transport','health','missions','provenance'].includes(eventFilter),filteredDomain={transport,health,missions}[eventFilter]||{state:nativeSupported?'waiting':'unsupported',usable:false,reason:nativeSupported?'no_native_sample':'native_api_unsupported'};
  const nativeEmptyNote=domainExplanation(filteredDomain);
- ui.events.data={filters:[{label:'Observed logs',value:'all'},{label:'Coverage logs',value:'coverage'},{label:'Queue metadata',value:'queue'},{label:'Seat metadata',value:'seat'},{label:'Native transport',value:'transport'},{label:'Native health',value:'health'},{label:'Mission index',value:'missions'},{label:'Native provenance',value:'provenance'}],filter:eventFilter,rows:nativeFilter?nativeFeedRows(eventFilter,details):entries.map(row=>({id:row.seq,time:timeLabel(row.observed_ns)+' #'+row.seq,type:row.name.replace('openrig.','').toUpperCase(),description:[row.data?.label,row.data?.departure_state,row.data?.continuity].filter(Boolean).join(' · ')||'Recorded metadata'})),selected:selectedEvent?.nativeKey||selectedEvent?.seq,emptyTitle:nativeFilter?filteredDomain?.usable?'No retained '+eventFilter+' rows.':'Native '+eventFilter+' '+(filteredDomain?.state||'waiting')+'.':snapshot?.recent?.length?'No logs match this filter.':'No retained log observations.',emptyNote:nativeFilter?nativeEmptyNote:all.length?'Seat samples may be available without new log events.':'The declared roster remains visible while Sentinel waits for real telemetry.',note:nativeFilter?((status?.project_id||'project')+' · '+(native?.payload?'Native sample #'+native.sample_id+' · '+native.state+' · retained metadata':'Native evidence '+(!nativeSupported?'unsupported':'waiting'))):entries.length+' retained logs in this view · receipt order'};
+ ui.events.data={filters:[{label:'Observed logs',value:'all'},{label:'Coverage logs',value:'coverage'},{label:'Queue metadata',value:'queue'},{label:'Seat metadata',value:'seat'},{label:'Native transport',value:'transport'},{label:'Native health',value:'health'},{label:'Mission index',value:'missions'},{label:'Native provenance',value:'provenance'},...evidenceFilters()],filter:eventFilter,rows:nativeFilter?nativeFeedRows(eventFilter,details):entries.map(row=>({id:row.seq,time:timeLabel(row.observed_ns)+' #'+row.seq,type:row.name.replace('openrig.','').toUpperCase(),description:[row.data?.label,row.data?.departure_state,row.data?.continuity].filter(Boolean).join(' · ')||'Recorded metadata'})),selected:selectedEvent?.nativeKey||selectedEvent?.seq,emptyTitle:nativeFilter?filteredDomain?.usable?'No retained '+eventFilter+' rows.':'Native '+eventFilter+' '+(filteredDomain?.state||'waiting')+'.':snapshot?.recent?.length?'No logs match this filter.':'No retained log observations.',emptyNote:nativeFilter?nativeEmptyNote:all.length?'Seat samples may be available without new log events.':'The declared roster remains visible while Sentinel waits for real telemetry.',note:nativeFilter?((status?.project_id||'project')+' · '+(native?.payload?'Native sample #'+native.sample_id+' · '+native.state+' · retained metadata':'Native evidence '+(!nativeSupported?'unsupported':'waiting'))):entries.length+' retained logs in this view · receipt order'};
+ if(Object.hasOwn(EVIDENCE_FILTERS,eventFilter))ui.events.data={...ui.events.data,rows:[...evidenceEntries().values()].filter(entry=>entry.name===eventFilter).map(entry=>entry.row),selected:selectedEvent?.evidenceKey,emptyTitle:'No '+EVIDENCE_FILTERS[eventFilter].toLowerCase()+' reported.',emptyNote:'Coverage unknown.',note:'CURRENT source evidence'+(follow?'':' · not replay')+(evidenceState==='current'?'':' · last successful read')};
  ui.incidents.data={title:'04 / Rig health',tag:health.tag,available:health.usable,rows:health.rows.map(row=>({id:'native:health:'+row.id,time:timeLabel(row.last_ns),title:row.category+' / '+row.severity,description:row.detector+' · '+row.status+' · '+row.freshness,tone:row.severity==='critical'?'alert':row.severity==='warning'?'amber':'muted'})),emptyTitle:health.usable?(assessed?'No returned episodes':'No assessed episodes'):health.state==='waiting'?'Awaiting native health':'Health source '+health.state,emptyNote:'Source-global coverage; no fleet health verdict.',note:health.usable?healthNote:domainExplanation(health)};
  ui.timeline.data={position:'#'+(snapshot?.cursor||0)+' / '+(snapshot?.high_watermark||0),max:snapshot?.high_watermark||0,step:1,value:snapshot?.cursor||0,disabled:!hasRecords,previousDisabled:!snapshot||snapshot.cursor<=0,nextDisabled:!snapshot||snapshot.cursor>=snapshot.high_watermark,markDisabled:!snapshot,label:'Journal receipt cursor',previousLabel:'−1 record',nextLabel:'+1 record',ticks:['#0','Receipt order','#'+(snapshot?.high_watermark||0)],eventNote:'History completeness: '+(snapshot?.history_completeness||'unknown'),seed:follow?'FOLLOWING LIVE':'PAUSED / REPLAY',note:!follow?'Replay shows evidence anchored at this journal cursor; native evidence can be earlier than the sample seen live. Missing history stays unknown.':(streamLive?'Updates on change; ages can display up to 10s late, separate from source freshness. ':'')+'Replay uses the retained journal and the same freshness rules. Missing history stays unknown.'};
  ui.traffic.data={title:'05 / Retained transport',emptyTitle:transport.state==='waiting'?'Awaiting native transport':'Transport source '+transport.state,emptyLabel:'Retained native transport evidence unavailable',tag:transport.tag,available:transport.usable&&receipts.anchor!==null,bins:receipts.bins,startLabel:'−1h',endLabel:'sample',seriesLabels:['Recorded','Delivered'],ariaLabel:'Retained recorded and delivered receipts over one hour in five-minute bins; lower bounds, not traffic rates',summary:transport.usable?receipts.retained+' retained rows':'',note:transport.usable?'1h · 5m bins · lower bounds.':domainExplanation(transport)};
@@ -129,8 +132,6 @@ const INTAKE_OUTCOMES=new Map([
  ['unsupported_media','headers 415'],['invalid_length','headers 413'],['malformed_json','parse 400'],
  ['instance_changed','commit 400'],['native_config_changed','commit 400'],['journal_unavailable','commit 503'],
  ...['invalid_envelope','unsupported_scope','unsupported_record','source_mismatch','batch_limit','native_payload_invalid','invalid_batch'].map(code=>[code,'validate 400'])]);
-const hasOnly=(value,keys)=>isObject(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
-const isStamp=value=>typeof value==='string'&&/^(0|[1-9][0-9]{0,19})$/.test(value)&&BigInt(value)<=18446744073709551615n;
 const validOutcome=row=>hasOnly(row,['code','stage','status','retryable','count','last_ns'])&&INTAKE_OUTCOMES.get(row.code)===row.stage+' '+row.status&&typeof row.status==='number'&&row.retryable===(row.status===503)&&Number.isSafeInteger(row.count)&&row.count>=1&&isStamp(row.last_ns);
 // One code has exactly one tuple, so a repeated code would double count.
 const validIntake=value=>hasOnly(value,['schema_version','epoch','since_ns','outcomes'])&&value.schema_version==='1.0.0'&&typeof value.epoch==='string'&&/^[A-Za-z0-9._:-]{1,256}$/.test(value.epoch)&&isStamp(value.since_ns)&&Array.isArray(value.outcomes)&&value.outcomes.length<=INTAKE_OUTCOMES.size&&value.outcomes.every(validOutcome)&&new Set(value.outcomes.map(row=>row.code)).size===value.outcomes.length;
@@ -209,7 +210,7 @@ function clearSelectedEvent(){
  for(const selector of ['summary','pre'])detail.querySelector(selector).textContent='';
 }
 function reconcileSelectedEvent(nextSnapshot,nextNative){
- if(!selectedEvent)return;
+ if(!selectedEvent||selectedEvent.evidenceKey)return;
  const current=selectedEvent.nativeKey?nativeEntries(nextNative).get(selectedEvent.nativeKey):(nextSnapshot.recent||[]).find(row=>row.seq===selectedEvent.seq&&row.seq<=nextSnapshot.cursor);
  if(current?.nativeKey&&(current.record.provenance.config_digest!==selectedEvent.record.provenance.config_digest||current.record.provenance.source_boot!==selectedEvent.record.provenance.source_boot)){clearSelectedEvent();return;}
  if(!current){clearSelectedEvent();return;}
@@ -217,11 +218,128 @@ function reconcileSelectedEvent(nextSnapshot,nextNative){
  const detail=ui.events.querySelector('details'),wasOpen=detail.open;
  ui.events.inspect(current.nativeKey?current.record:current,current.nativeKey?current.label:'Observation #'+current.seq);detail.open=wasOpen;
 }
+const hasOnly=(value,keys)=>isObject(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
+const isStamp=value=>typeof value==='string'&&/^(0|[1-9][0-9]{0,19})$/.test(value)&&BigInt(value)<=18446744073709551615n;
+// Optional v3 source evidence. Current provider/desktop reports only: never replay, seats, topology or acceptance.
+const matches=pattern=>value=>typeof value==='string'&&pattern.test(value);
+const oneOf=(...values)=>value=>values.includes(value);
+const orNull=check=>value=>value===null||check(value);
+const shape=checks=>value=>hasOnly(value,Object.keys(checks))&&Object.entries(checks).every(([key,check])=>check(value[key]));
+const listOf=(check,max)=>value=>Array.isArray(value)&&value.length<=max&&value.every(check);
+const isHash=matches(/^[a-f0-9]{64}$/),isId=matches(/^[1-9][0-9]{0,18}$/),isSlug=matches(/^[a-z][a-z0-9-]{0,62}$/),isWhen=matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+const isJobName=value=>typeof value==='string'&&value.length>=1&&value.length<=128&&!/[\x00-\x1f\x7f]/.test(value);
+const RUN_STATUS=oneOf('completed','in_progress','pending','queued','requested','waiting');
+const CONCLUSIONS=['action_required','cancelled','failure','neutral','skipped','stale','success','timed_out'];
+const validBuild=shape({
+ schema_version:oneOf('1.0.0'),provider:oneOf('github-actions'),config_digest:isHash,state:oneOf('available','disabled','partial','unavailable'),
+ reason:oneOf('access_denied','ambiguous_jobs','binding_mismatch','complete','disabled','missing_jobs','not_found','rate_limited','redirect_rejected','request_refused','response_too_large','source_changed','source_invalid','source_unavailable','timeout','truncated','unsupported_state'),
+ outcome:oneOf(...CONCLUSIONS,'pending','unknown'),collection_start_ns:isStamp,collection_end_ns:isStamp,
+ binding:orNull(shape({project_id:isSlug,repository_id:isId,owner:matches(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/),repository:matches(/^[A-Za-z0-9_.-]{1,100}$/),commit_sha:matches(/^[a-f0-9]{40}$/),workflow_id:isId,workflow_path:matches(/^\.github\/workflows\/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}\.ya?ml$/),event:oneOf('push','workflow_dispatch'),run_id:isId,required_jobs:listOf(isJobName,32)})),
+ run:orNull(shape({id:isId,attempt:value=>isCount(value)&&value>=1&&value<=1000000,status:RUN_STATUS,conclusion:oneOf(null,...CONCLUSIONS),created_at:isWhen,updated_at:isWhen})),
+ jobs:listOf(shape({id:isId,name:isJobName,status:RUN_STATUS,conclusion:oneOf(null,...CONCLUSIONS),started_at:orNull(isWhen),completed_at:orNull(isWhen)}),1000),
+ coverage:shape({complete:oneOf(true,false),truncated:oneOf(true,false),jobs_seen:isCount,pages:isCount,missing:listOf(isJobName,32),ambiguous:listOf(isJobName,32)}),
+ retry_after_seconds:orNull(isCount)});
+const isNative=value=>value===null||(Number.isFinite(value)&&value>=0);
+const isLooseNs=matches(/^[0-9]{1,20}$/),isToken=matches(/^[A-Za-z0-9._:-]{1,128}$/),isUuid=matches(/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+const validDesktop=shape({
+ schema:oneOf('sentinel.desktop-evidence/1'),project_id:isSlug,host_id:isToken,epoch_id:isToken,policy_sha256:isHash,adapter_read_ns:isLooseNs,
+ state:oneOf('waiting','observed','stale','unknown','unavailable'),reason:oneOf(null,'source_unavailable','source_size_or_type','source_changed_during_read','source_directory_changed','invalid_source_contract','duplicate_json_key','source_binding_changed','source_integrity_failure','duplicate_thread'),
+ source_sha256:orNull(isHash),source:oneOf('codex.wait_threads'),ttl_seconds:isCount,
+ coverage:shape({basis:oneOf('explicit_parent_successor_binding'),configured:oneOf(1,2),observed:oneOf(0,1,2),history_completeness:oneOf('unknown')}),
+ threads:listOf(shape({thread_id:isUuid,turn_id:isUuid,reported_turn_status:oneOf('inProgress','completed','failed','interrupted'),turn_started_at:isNative,turn_completed_at:isNative,collector_observed_ns:orNull(isLooseNs),timestamp_precision:oneOf('unknown','one_second','nanosecond'),collector_age_ns:orNull(isLooseNs),freshness:oneOf('fresh','stale','unknown','future')}),2),
+ claims:shape({task_execution:oneOf('unverified'),worker_process_liveness:oneOf('unknown'),automatic_wake:oneOf('unverified'),independent_task_acceptance:oneOf('unverified')})});
+function validSource(source,validPayload,projectId){
+ if(source===null)return true;
+ if(!hasOnly(source,['binding_epoch','config_digest','selection_revision','revision','received_ns','observed_ns','ttl_seconds','state','admission','error','payload']))return false;
+ if(!isToken(source.binding_epoch)||!isHash(source.config_digest)||!isCount(source.selection_revision)||!isCount(source.ttl_seconds))return false;
+ if(source.state==='waiting')return [source.revision,source.received_ns,source.observed_ns,source.admission,source.error,source.payload].every(value=>value===null);
+ if(!oneOf('current','stale','unknown')(source.state)||!oneOf('current','future_clock','clock_regression')(source.admission)||!isCount(source.revision)||!isStamp(source.received_ns)||!orNull(isStamp)(source.observed_ns)||!oneOf(null,'source_unavailable','source_invalid')(source.error))return false;
+ // A failed collection carries its error and no payload; a sample carries a payload and no error.
+ if(source.error!==null)return source.payload===null&&source.state==='unknown';
+ if(!validPayload(source.payload))return false;
+ const bound=source.payload.binding?.project_id??source.payload.project_id;
+ return bound===undefined||bound===projectId;
+}
+const validSources=value=>hasOnly(value,['schema_version','project_id','cursor','high_watermark','as_of_ns','mode','sources'])&&value.schema_version==='3.0.0'&&isSlug(value.project_id)&&(!status||value.project_id===status.project_id)&&
+ isCount(value.cursor)&&isCount(value.high_watermark)&&isStamp(value.as_of_ns)&&value.mode==='current'&&hasOnly(value.sources,['github','desktop'])&&
+ validSource(value.sources.github,validBuild,value.project_id)&&validSource(value.sources.desktop,validDesktop,value.project_id);
+const sourceOf=name=>evidence&&(!status||evidence.project_id===status.project_id)?evidence.sources[name]:null;
+const currency=()=>evidenceState!=='current'?'LAST READ':follow?'CURRENT':'CURRENT, not replay';
+const passedJobs=payload=>(payload.binding?.required_jobs||[]).filter(name=>{const found=payload.jobs.filter(job=>job.name===name);return found.length===1&&found[0].status==='completed'&&found[0].conclusion==='success';}).length;
+function buildCard(){
+ const legacy={id:'builds',label:'Build verdict',value:'—',note:'Unsupported by native source'};
+ if(!evidence)return evidenceState==='failed'?{...legacy,note:'Evidence unavailable · '+evidenceReason}:legacy;
+ const source=sourceOf('github');
+ if(!source)return {...legacy,note:'No GitHub build source selected'};
+ const card=(value,tone,note)=>({id:'builds',label:'Selected GitHub build jobs',value,tone,note:currency()+' · '+note});
+ const payload=source.payload;
+ if(source.error)return card('unknown','amber','collection failed · '+source.error);
+ if(!payload)return card('—','muted','waiting for first collection');
+ if(evidenceState!=='current')return card('stale','amber','evidence read failed');
+ if(source.state!=='current')return card(source.state,'amber',source.admission==='current'?'past its '+source.ttl_seconds+'s TTL':source.admission);
+ if(payload.state!=='available')return card('unknown','amber',payload.state+' · '+payload.reason);
+ const required=payload.binding?.required_jobs.length||0,passed=passedJobs(payload);
+ // Green needs every selected job to agree with the summary, not the summary alone.
+ if(payload.outcome==='success'&&!(required&&passed===required&&payload.coverage.complete&&payload.run))return card('unknown','amber','inconsistent evidence');
+ const tone=payload.outcome==='success'?'ok':['failure','timed_out'].includes(payload.outcome)?'alert':'amber';
+ return card(payload.outcome,tone,passed+'/'+required+' jobs · '+(payload.binding?.commit_sha.slice(0,7)||'—')+' · run '+(payload.run?payload.run.id+'#'+payload.run.attempt:'—')+' · checked '+timeLabel(source.received_ns));
+}
+// Either level can withdraw confidence: the receiver wrapper first, then the payload.
+const sourceState=source=>(source.state==='current'&&source.payload?source.payload.state:source.state).toUpperCase();
+const noPayload=source=>source.error?'Collection failed · '+source.error:'Waiting for first collection';
+function turnFreshness(source,turn){
+ if(evidenceState!=='current'||source.state!=='current'||source.payload.state==='unavailable')return 'freshness unknown';
+ return (turn.collector_age_ns===null?'capture age unknown':'captured '+(BigInt(turn.collector_age_ns)/1000000000n)+'s ago')+' · '+turn.freshness;
+}
+function evidenceEntries(){
+ const entries=new Map();
+ const add=(name,key,source,row,record)=>entries.set('evidence:'+name+':'+key,{name,epoch:source.binding_epoch,row:{id:'evidence:'+name+':'+key,...row},label:'CURRENT source evidence · '+row.type,record:{note:'Current source evidence; not replay-anchored.',wrapper:{state:source.state,admission:source.admission,revision:source.revision,received_ns:source.received_ns,observed_ns:source.observed_ns,ttl_seconds:source.ttl_seconds},...record}});
+ const doubt=source=>evidenceState!=='current'?' · last read':source.state==='current'?'':' · '+source.state;
+ const build=sourceOf('github'),turns=sourceOf('desktop');
+ if(build){
+  const payload=build.payload;
+  add('github','source',build,{time:timeLabel(build.received_ns),type:'SOURCE · '+sourceState(build),description:payload?payload.reason+' · selected jobs only; workflow '+(payload.run?.conclusion||payload.run?.status||'unknown')+doubt(build):noPayload(build)},{binding:payload?.binding??null,run:payload?.run??null,coverage:payload?.coverage??null});
+  for(const job of payload?.jobs||[])add('github','job:'+job.id,build,{time:timeLabel(build.received_ns),type:'JOB · '+(job.conclusion||job.status).toUpperCase(),description:job.name+doubt(build)},{commit_sha:payload.binding?.commit_sha??null,run:payload.run,job});
+ }
+ if(turns){
+  const payload=turns.payload;
+  add('desktop','source',turns,{time:timeLabel(turns.received_ns),type:'SOURCE · '+sourceState(turns),description:payload?payload.coverage.observed+' of '+payload.coverage.configured+' configured threads reported · history unknown'+doubt(turns):noPayload(turns)+' · coverage unknown'},{coverage:payload?.coverage??null,reason:payload?.reason??null,claims:payload?.claims??null});
+  for(const turn of payload?.threads||[])add('desktop','turn:'+turn.thread_id,turns,{time:timeLabel(turn.collector_observed_ns),type:'REPORTED TURN · '+(turn.reported_turn_status==='inProgress'?'IN PROGRESS':turn.reported_turn_status.toUpperCase()),description:'thread '+turn.thread_id.slice(0,8)+' · '+turnFreshness(turns,turn)+' · acceptance unverified'},{turn,claims:payload.claims});
+ }
+ return entries;
+}
+const EVIDENCE_FILTERS={github:'GitHub build jobs',desktop:'Reported desktop turns'};
+const evidenceFilters=()=>Object.entries(EVIDENCE_FILTERS).filter(([name])=>sourceOf(name)||eventFilter===name).map(([value,label])=>({label,value}));
+function showEvidenceDetail(entry){selectedEvent={evidenceKey:entry.row.id,epoch:entry.epoch};ui.events.inspect(entry.record,entry.label);}
+function reconcileEvidenceSelection(){
+ if(!selectedEvent?.evidenceKey)return;
+ const entry=evidenceEntries().get(selectedEvent.evidenceKey);
+ if(!entry||entry.epoch!==selectedEvent.epoch){clearSelectedEvent();return;}
+ const detail=ui.events.querySelector('details'),wasOpen=detail.open;
+ showEvidenceDetail(entry);detail.open=wasOpen;
+}
+async function readEvidence(){
+ if(evidenceState==='absent'||hidden())return;
+ if(evidenceBusy){evidenceDirty=true;return;}
+ evidenceBusy=true;evidenceDirty=false;
+ const request=new AbortController();let timeoutId,timedOut=false;
+ const deadline=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{timedOut=true;request.abort();reject(new Error('timeout'));},EVIDENCE_TIMEOUT_MS);});
+ try{evidence=await Promise.race([getJSON('/api/v3/evidence',request.signal,validSources),deadline]);evidenceState='current';}
+ catch(error){
+  if(!timedOut&&(error.status===404||error.status===405)){evidence=null;evidenceState='absent';}
+  else{evidenceState='failed';evidenceReason=timedOut?'timed out.':describeFailure(error);}
+ }
+ finally{clearTimeout(timeoutId);evidenceBusy=false;}
+ // Move an open v2 stream to v3 once the receiver has shown it offers evidence.
+ if(evidence&&!v3Failed&&stream&&streamPath==='/api/v2/events'){closeStream();openStream();}
+ try{reconcileEvidenceSelection();render();}catch{}
+ if(evidenceDirty)readEvidence();
+}
 // The event stream only says "something changed"; snapshot reads stay the data path.
 const now=()=>performance.now();
 const hidden=()=>unloaded||document.hidden===true;
 const RECONNECT_MS=[2000,4000,8000,30000],SILENCE_MS=20000,THROTTLE_MS=1000,AGE_REFRESH_MS=10000;
-const validNotice=value=>isObject(value)&&value.schema_version==='1.0.0'&&typeof value.epoch==='string'&&isCount(value.observation_cursor)&&(value.native_sample_id===null||isCount(value.native_sample_id));
+const validNotice=value=>isObject(value)&&(streamPath==='/api/v3/events'?value.schema_version==='3.0.0'&&isCount(value.evidence_revision):value.schema_version==='1.0.0')&&typeof value.epoch==='string'&&isCount(value.observation_cursor)&&(value.native_sample_id===null||isCount(value.native_sample_id));
 function cancelRefresh(){clearTimeout(throttleTimer);throttleTimer=null;dirty=false;}
 // Leading read, at most one per second, one trailing read. It never aborts a read in flight.
 function requestRefresh(){
@@ -242,13 +360,19 @@ function onNotice(text){
  lastNotice=notice;lastSignal=now();streamLive=true;failures=0;
  if(reset){marks=[];comparison=[];clearSelectedEvent();render();}
  requestRefresh();
+ if(streamPath==='/api/v3/events'&&(reset||notice.evidence_revision!==evidenceRevision)){evidenceRevision=notice.evidence_revision;readEvidence();}
 }
 function openStream(){
  if(stream||!follow||hidden()||!snapshot||!nativeSupported||typeof EventSource!=='function'||now()<reconnectAt)return;
- const source=new EventSource('/api/v2/events');stream=source;streamLive=false;lastSignal=now();
+ streamPath=evidence&&!v3Failed?'/api/v3/events':'/api/v2/events';
+ const source=new EventSource(streamPath);stream=source;streamLive=false;lastSignal=now();
  source.addEventListener('snapshot',event=>{if(stream===source)onNotice(event.data);});
  source.addEventListener('ping',()=>{if(stream===source)lastSignal=now();});
- source.addEventListener('error',()=>{if(stream===source)failStream();});
+ source.addEventListener('error',()=>{
+  if(stream!==source)return;
+  // EventSource hides the status: a v3 failure before any notice means use v2.
+  if(streamPath==='/api/v3/events'&&!streamLive){v3Failed=true;closeStream();reconnectAt=0;}else failStream();
+ });
 }
 function tick(){
  if(stream&&now()-lastSignal>=SILENCE_MS)failStream();
@@ -315,17 +439,18 @@ ui.shell.addEventListener('sentinel-control',({detail:d})=>{if(d.action==='live'
  // Follow re-probes v2. Marks stay: only namespace or counter regression proves a reset.
  clearTimeout(seekTimer);follow=true;retryAt=undefined;v2Absent=false;reconnectAt=0;failures=0;pull();
  if(intakeState==='absent')intakeState='loading';readIntake();
+ if(evidenceState==='absent')evidenceState='loading';v3Failed=false;readEvidence();
 }if(d.action==='pause'){follow=false;leaveLive();generation++;controller?.abort();loading=false;pull(snapshot?snapshot.cursor:null);}if(d.action==='visibility')visibility=d.value;if(d.action==='motion')motion=!motion;if(d.action==='export')exportSnapshot();render();});
 ui.shell.addEventListener('scope-change',({detail:d})=>{if(d.field==='search')query=d.value.toLowerCase().trim();if(d.field==='state')activityFilter=d.value;if(d.field==='runtime')runtimeFilter=d.value;render();});
 ui.shell.addEventListener('team-select',({detail:d})=>{teamFilter=teamFilter===d.id?'all':d.id;render();});
 ui.shell.addEventListener('seat-select',({detail:d})=>{if(itemMap.has(d.id))selected=d.id;render();});
 ui.shell.addEventListener('event-filter',({detail:d})=>{eventFilter=d.value;render();});
-ui.shell.addEventListener('event-select',({detail:d})=>{selectedEvent=nativeEntries().get(String(d.id))||(snapshot?.recent||[]).find(row=>row.seq===Number(d.id)&&row.seq<=snapshot.cursor);if(selectedEvent)ui.events.inspect(selectedEvent.nativeKey?selectedEvent.record:selectedEvent,selectedEvent.nativeKey?selectedEvent.label:'Observation #'+selectedEvent.seq);else clearSelectedEvent();render();});
+ui.shell.addEventListener('event-select',({detail:d})=>{const sourced=evidenceEntries().get(String(d.id));if(sourced){showEvidenceDetail(sourced);render();return;}selectedEvent=nativeEntries().get(String(d.id))||(snapshot?.recent||[]).find(row=>row.seq===Number(d.id)&&row.seq<=snapshot.cursor);if(selectedEvent)ui.events.inspect(selectedEvent.nativeKey?selectedEvent.record:selectedEvent,selectedEvent.nativeKey?selectedEvent.label:'Observation #'+selectedEvent.seq);else clearSelectedEvent();render();});
 ui.shell.addEventListener('time-control',({detail:d})=>{if(d.action==='mark'){if(snapshot){const c=counts(items);marks.push({cursor:snapshot.cursor,asOf:snapshot.as_of_ns,observed:c.observations.length,working:c.working,idle:c.idle,unknown:c.unknown});marks=marks.slice(-12);render();}return;}follow=false;leaveLive();if(d.action==='seek'){clearTimeout(seekTimer);seekTimer=setTimeout(()=>seek(d.value),100);}else seek((snapshot?.cursor||0)+(d.action==='previous'?-1:1));});
 ui.shell.addEventListener('comparison-control',({detail:d})=>{if(d.action==='compare')compare();else seek(d.value);});
 motionPreference.addEventListener('change',event=>{motion=!event.matches;render();});
-function resume(){reconnectAt=0;readIntake();if(!follow)return;if(loading)dirty=true;else pull();}
+function resume(){reconnectAt=0;readIntake();readEvidence();if(!follow)return;if(loading)dirty=true;else pull();}
 document.addEventListener?.('visibilitychange',()=>{if(hidden())leaveLive();else resume();});
 globalThis.addEventListener?.('pagehide',()=>{unloaded=true;leaveLive();});
 globalThis.addEventListener?.('pageshow',event=>{if(!unloaded&&!event?.persisted)return;unloaded=false;resume();});
-render();pull();setInterval(tick,2000);readIntake();setInterval(readIntake,INTAKE_REFRESH_MS);
+render();pull();setInterval(tick,2000);readIntake();setInterval(readIntake,INTAKE_REFRESH_MS);readEvidence();setInterval(readEvidence,EVIDENCE_REFRESH_MS);
