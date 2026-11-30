@@ -1,6 +1,6 @@
 # Status and readiness
 
-Last reviewed: **2026-11-30 (America/New_York)**. Current package: **0.5.0 alpha**. GitHub and PyPI records establish publication; package metadata alone does not.
+Last reviewed: **2026-11-30 (America/New_York)**. Current package: **0.5.0 alpha**. Published on GitHub and PyPI; artifact hashes match. See the [publication record](guides/releasing.md#050-publication-record) for exact commit, workflow runs and clean-install evidence.
 
 ## Distribution and provenance
 
@@ -28,7 +28,7 @@ The release consolidates dev1–dev6 and canonical journal-performance work. Tho
 
 The complete local release suite passes **39 Python tests and 54 Node tests, zero skips**, with the exact pinned upstream exporter. Coverage includes ingestion/replay, uint64 ordering, dedupe, old-journal migration, preserved native samples, request guards, shared UI adapters, native projections, UNH opt-in and project-owned entry boundaries. The generated product preview and documentation build are checked independently.
 
-The release workflow runs all suites against the installed wheel on Python 3.11–3.14. Its exact run and outcome belong in the release provenance receipt; a workflow definition alone is not a successful run. Prior dev6 consumer browser adoption established its own source hash, overlay and telemetry evidence. A new consumer still verifies its own installed artifact and runtime.
+The [release workflow run](https://github.com/OOOffsite/sentinel/actions/runs/46377449359) passed all suites against the installed wheel on Linux Python 3.11–3.14. A fresh PyPI installation also passed both CLI checks, package resource comparisons and file-only entry materialization. Prior dev6 consumer browser adoption established its own source hash, overlay and telemetry evidence. A new consumer still verifies its own installed artifact and runtime.
 
 The [performance report](PERFORMANCE.md) attributes the original synthetic 780,000-record benchmark to its source commit. Those warm sequential measurements do not establish sustained production throughput or capacity. First-open backfill needs a consistent backup, storage headroom and a controlled service-owner rollout.
 

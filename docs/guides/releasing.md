@@ -2,6 +2,24 @@
 
 This guide covers releases from **OOOffsite/sentinel** to GitHub and the **sentinel-openrig** Python distribution on PyPI. A successful local build does not by itself publish an artifact or establish registry name ownership.
 
+## 0.5.0 publication record
+
+Published on **2026-11-30 (America/New_York)**, in order: GitHub tag/release, then PyPI. Annotated tag `v0.5.0` points to `f2174d45144b8754e01a9d433e953c4049f86d86`. This is one minor alpha release; dev1–dev6 remain accurately labeled local development checkpoints.
+
+- [GitHub release, checksums and provenance](https://github.com/OOOffsite/sentinel/releases/tag/v0.5.0)
+- [PyPI 0.5.0](https://pypi.org/project/sentinel-openrig/0.5.0/)
+- [Exact-source CI](https://github.com/OOOffsite/sentinel/actions/runs/46377450781): passed.
+- [Build and installed-wheel verification](https://github.com/OOOffsite/sentinel/actions/runs/46377449359): passed on Linux Python 3.11–3.14 with Node24 and the exact upstream exporter. Each run passed 39 Python and 54 Node tests with no skips. The workflow's publication job was intentionally skipped; its checked artifacts were published through the authorized local token path.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `sentinel_openrig-0.5.0-py3-none-any.whl` | `09de30eb5103e8bebd06210cd450d037946874e2bfcb9014bc0236cd28225d86` |
+| `sentinel_openrig-0.5.0.tar.gz` | `c16ee12c3ba2ad875abc7986691b05035f35a5e9ab110e0f7cf5687c80adc7c7` |
+
+GitHub and PyPI hashes match the exact downloaded build artifacts. A fresh disposable environment installed 0.5.0 directly from PyPI with no dependencies: `pip check`, both CLI help commands, all 83 packaged source/resource comparisons and file-only entry materialization passed. No consumer monitor was installed or restarted. The combined source also passed a synthetic 12,000-record migration/replay/ingest comparison against 0.4.0; this is bounded parity evidence, not a production load test.
+
+The PyPI credential was obtained through the authorized OpenBao helper and supplied to Twine in memory. No TestPyPI upload or Trusted Publisher configuration is claimed. `PROVENANCE.json` and `SHA256SUMS` preserve the build/test links, commit ancestry, known candidate hashes and final artifact digests. This documentation follow-up does not replace the immutable tagged artifacts.
+
 ## 0.4.0 publication record
 
 Published on **2026-11-24**, in order: GitHub tag/release, then PyPI. The annotated `v0.4.0` tag points to commit `9b9222c6b34b39aa1379697951979208e55b774a`.
@@ -47,11 +65,16 @@ Use an isolated development environment. The following commands install only exp
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-release.txt -r requirements-dev.txt
-python tests/test_module.py
+export SENTINEL_UPSTREAM_PATH=/path/to/reviewed/telemetry-otlp.mjs
+export SENTINEL_TEST_NODE=node
+python -m unittest discover -s tests -p 'test_*.py'
+node --test tests/*.mjs
 python -m build --outdir release-dist
 python -m twine check --strict release-dist/*
 python tools/check_release.py release-dist --require-publishable
 ```
+
+For complete fixtures, supply Node.js 22/24 and the exporter at commit `1beecce96befec880a93f60b11d83b44d7347620` (SHA256 `c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7`). The tests verify the exact pin; missing input can skip integration fixtures in a local run, so require zero skips for release acceptance. CI downloads and verifies this file explicitly. After installing the checked wheel in a disposable environment with test dependencies, `python tools/check_installed.py` runs all suites using its packaged resources.
 
 Use a new or empty `release-dist` directory for each version. The standard `build` frontend creates an sdist and then builds its wheel from that sdist. Review both artifacts and the checker's SHA-256 digests. The checker verifies version/metadata consistency, absolute PyPI description links, license contents, required runtime resources, archive paths, known local-state exclusions, and both packaged CLI help commands. It uses a disposable extraction directory and does not launch the receiver or an agent.
 
