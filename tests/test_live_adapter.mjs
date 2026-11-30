@@ -929,8 +929,8 @@ const desktop=(extra={})=>({schema:'sentinel.desktop-evidence/1',project_id:'fix
  coverage:{basis:'explicit_parent_successor_binding',configured:2,observed:1,history_completeness:'unknown'},
  threads:[{thread_id:THREAD,turn_id:THREAD,reported_turn_status:'completed',turn_started_at:null,turn_completed_at:null,collector_observed_ns:'1000000000000',timestamp_precision:'nanosecond',collector_age_ns:'5',freshness:'fresh'}],
  claims:{task_execution:'unverified',worker_process_liveness:'unknown',automatic_wake:'unverified',independent_task_acceptance:'unverified'},...extra});
-const sample=(payload,extra={})=>({binding_epoch:'b1',config_digest:'d'.repeat(64),selection_revision:1,revision:2,received_ns:'1000000000000',observed_ns:'1000000000000',ttl_seconds:900,state:'current',admission:'current',error:null,payload,...extra});
-const waiting={binding_epoch:'b1',config_digest:'d'.repeat(64),selection_revision:1,revision:null,received_ns:null,observed_ns:null,ttl_seconds:900,state:'waiting',admission:null,error:null,payload:null};
+const sample=(payload,extra={})=>({binding_epoch:'e'.repeat(32),config_digest:'d'.repeat(64),selection_revision:1,revision:2,received_ns:'1000000000000',observed_ns:'1000000000000',ttl_seconds:900,state:'current',admission:'current',error:null,payload,...extra});
+const waiting={binding_epoch:'e'.repeat(32),config_digest:'d'.repeat(64),selection_revision:1,revision:null,received_ns:null,observed_ns:null,ttl_seconds:900,state:'waiting',admission:null,error:null,payload:null};
 const envelope=(githubSource=null,desktopSource=null,extra={})=>({schema_version:'3.0.0',project_id:'fixture',cursor:2,high_watermark:2,as_of_ns:'1000000000000',mode:'current',sources:{github:githubSource,desktop:desktopSource},...extra});
 const builds=h=>h.ui.kpis.data.find(card=>card.id==='builds');
 const filters=h=>h.ui.events.data.filters.map(f=>f.value);
@@ -1039,4 +1039,66 @@ test('reported turn age and freshness come from capture time and the wrapper, ne
  }
  const old=await withEvidence(envelope(null,sample(desktop(),{state:'stale'})));old.emit('event-filter',{value:'desktop'});
  assert.equal(old.ui.events.data.rows[0].type,'SOURCE · STALE','a current payload never overrides a stale wrapper');
+});
+
+test('generated wrapper and payload bounds are enforced',async()=>{
+ const g=extra=>envelope(sample(github(extra))),b=extra=>g({binding:{...github().binding,...extra}}),c=extra=>g({coverage:{...github().coverage,...extra}});
+ const bad=[envelope(sample(github(),{binding_epoch:'short'})),envelope(sample(github(),{ttl_seconds:4})),envelope(sample(github(),{ttl_seconds:86401})),
+  envelope(sample(github(),{revision:2**53})),envelope(sample(github()),null,{high_watermark:2**53}),
+  b({required_jobs:[]}),b({required_jobs:['build','build']}),b({repository:'..'}),c({pages:11}),c({jobs_seen:1001}),c({missing:['x','x']}),
+  g({retry_after_seconds:0}),envelope(null,sample(desktop({ttl_seconds:9}))),envelope(null,sample(desktop({ttl_seconds:601})))];
+ for(const body of bad){const h=await withEvidence(body);assert.match(builds(h).note,/Evidence unavailable/,JSON.stringify(body).slice(0,160));}
+ const ok=await withEvidence(envelope(sample(github({retry_after_seconds:86400}),{ttl_seconds:86400}),sample(desktop({ttl_seconds:600}),{ttl_seconds:5})));
+ assert.equal(builds(ok).value,'success');
+});
+
+// One followed page holds at most one open stream.
+const open=h=>h.sources.filter(source=>!source.closed).map(source=>source.url);
+const v3Notice=(extra={})=>({schema_version:'3.0.0',evidence_revision:5,...extra});
+async function onV3(){
+ const h=await live();await h.evidence(envelope(sample(github())));h.notify(v3Notice());await h.evidence(envelope(sample(github())));
+ h.advance(1000);h.emit('time-control',{action:'mark'});return h;
+}
+
+test('a source-only revision change rereads evidence without disturbing observations',async()=>{
+ const h=await onV3(),reads=h.evidenceCalls.length;
+ h.notify(v3Notice({evidence_revision:6}));
+ assert.equal(h.evidenceCalls.length,reads+1);assert.equal(h.ui.comparison.data.marks.length,1);
+ assert.deepEqual([...open(h)],['/api/v3/events']);
+});
+
+test('notices outside their exact schema fall back to polling and change nothing',async()=>{
+ for(const bad of [v3Notice({SECRET:1}),v3Notice({schema_version:'1.0.0'}),v3Notice({epoch:'has space'}),v3Notice({epoch:'a'.repeat(257)}),v3Notice({epoch:'b2',observation_cursor:2**53}),
+  v3Notice({epoch:'b2',native_sample_id:-1}),v3Notice({epoch:'b2',evidence_revision:2**53}),v3Notice({epoch:'b2',evidence_revision:undefined})]){
+  const h=await onV3(),source=h.sources.at(-1),reads=h.evidenceCalls.length;
+  h.notify(bad);
+  assert.equal(source.closed,true,JSON.stringify(bad));assert.equal(h.ui.comparison.data.marks.length,1);
+  assert.equal(h.evidenceCalls.length,reads);assert.equal(open(h).length,0);
+  h.advance(2000);await h.poll();h.notify(v3Notice());
+  assert.equal(h.ui.comparison.data.marks.length,1,'accepted counters were not moved by the rejected notice');
+ }
+ const v2=await live();v2.notify({evidence_revision:1});assert.equal(v2.sources[0].closed,true);
+});
+
+test('an epoch change or evidence revision regression clears marks and rereads evidence',async()=>{
+ for(const change of [{epoch:'b2'},{evidence_revision:4}]){
+  const h=await onV3(),reads=h.evidenceCalls.length;
+  h.notify(v3Notice(change));
+  assert.equal(h.ui.comparison.data.marks.length,0,JSON.stringify(change));assert.equal(h.evidenceCalls.length,reads+1);
+ }
+});
+
+test('losing v3 returns to a single v2 stream',async()=>{
+ const h=await onV3();await h.evidenceTick();await h.evidence({error:'not found'},404);
+ assert.deepEqual([...open(h)],['/api/v2/events']);
+ const absent=await live();await absent.evidence({error:'not found'},404);
+ absent.advance(2000);await absent.poll();assert.deepEqual([...open(absent)],['/api/v2/events']);assert.equal(absent.sources.length,1);
+});
+
+test('a later read never renews a reported capture age',async()=>{
+ const turn={...desktop().threads[0],collector_age_ns:'30000000000'};
+ const h=await withEvidence(envelope(null,sample(desktop({threads:[turn]}))));h.emit('event-filter',{value:'desktop'});
+ await h.evidenceTick();await h.evidence(envelope(null,sample(desktop({threads:[{...turn,collector_age_ns:'40000000000'}],adapter_read_ns:'9000000000000000000'}))));
+ assert.match(h.ui.events.data.rows[1].description,/captured 40s ago/);
+ await h.evidenceTick();await h.evidence({},503);assert.match(h.ui.events.data.rows[1].description,/freshness unknown/);
 });

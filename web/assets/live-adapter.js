@@ -226,6 +226,10 @@ const oneOf=(...values)=>value=>values.includes(value);
 const orNull=check=>value=>value===null||check(value);
 const shape=checks=>value=>hasOnly(value,Object.keys(checks))&&Object.entries(checks).every(([key,check])=>check(value[key]));
 const listOf=(check,max)=>value=>Array.isArray(value)&&value.length<=max&&value.every(check);
+const isSafe=value=>Number.isSafeInteger(value)&&value>=0;
+const within=(min,max)=>value=>Number.isSafeInteger(value)&&value>=min&&value<=max;
+const setOf=(check,max,min=0)=>value=>listOf(check,max)(value)&&value.length>=min&&new Set(value).size===value.length;
+const isEpoch=matches(/^[A-Za-z0-9._:-]{1,256}$/),isBindingEpoch=matches(/^[a-f0-9]{32}$/);
 const isHash=matches(/^[a-f0-9]{64}$/),isId=matches(/^[1-9][0-9]{0,18}$/),isSlug=matches(/^[a-z][a-z0-9-]{0,62}$/),isWhen=matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
 const isJobName=value=>typeof value==='string'&&value.length>=1&&value.length<=128&&!/[\x00-\x1f\x7f]/.test(value);
 const RUN_STATUS=oneOf('completed','in_progress','pending','queued','requested','waiting');
@@ -234,26 +238,26 @@ const validBuild=shape({
  schema_version:oneOf('1.0.0'),provider:oneOf('github-actions'),config_digest:isHash,state:oneOf('available','disabled','partial','unavailable'),
  reason:oneOf('access_denied','ambiguous_jobs','binding_mismatch','complete','disabled','missing_jobs','not_found','rate_limited','redirect_rejected','request_refused','response_too_large','source_changed','source_invalid','source_unavailable','timeout','truncated','unsupported_state'),
  outcome:oneOf(...CONCLUSIONS,'pending','unknown'),collection_start_ns:isStamp,collection_end_ns:isStamp,
- binding:orNull(shape({project_id:isSlug,repository_id:isId,owner:matches(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/),repository:matches(/^[A-Za-z0-9_.-]{1,100}$/),commit_sha:matches(/^[a-f0-9]{40}$/),workflow_id:isId,workflow_path:matches(/^\.github\/workflows\/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}\.ya?ml$/),event:oneOf('push','workflow_dispatch'),run_id:isId,required_jobs:listOf(isJobName,32)})),
- run:orNull(shape({id:isId,attempt:value=>isCount(value)&&value>=1&&value<=1000000,status:RUN_STATUS,conclusion:oneOf(null,...CONCLUSIONS),created_at:isWhen,updated_at:isWhen})),
+ binding:orNull(shape({project_id:isSlug,repository_id:isId,owner:matches(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/),repository:value=>matches(/^[A-Za-z0-9_.-]{1,100}$/)(value)&&value!=='.'&&value!=='..',commit_sha:matches(/^[a-f0-9]{40}$/),workflow_id:isId,workflow_path:matches(/^\.github\/workflows\/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}\.ya?ml$/),event:oneOf('push','workflow_dispatch'),run_id:isId,required_jobs:setOf(isJobName,32,1)})),
+ run:orNull(shape({id:isId,attempt:within(1,1000000),status:RUN_STATUS,conclusion:oneOf(null,...CONCLUSIONS),created_at:isWhen,updated_at:isWhen})),
  jobs:listOf(shape({id:isId,name:isJobName,status:RUN_STATUS,conclusion:oneOf(null,...CONCLUSIONS),started_at:orNull(isWhen),completed_at:orNull(isWhen)}),1000),
- coverage:shape({complete:oneOf(true,false),truncated:oneOf(true,false),jobs_seen:isCount,pages:isCount,missing:listOf(isJobName,32),ambiguous:listOf(isJobName,32)}),
- retry_after_seconds:orNull(isCount)});
+ coverage:shape({complete:oneOf(true,false),truncated:oneOf(true,false),jobs_seen:within(0,1000),pages:within(0,10),missing:setOf(isJobName,32),ambiguous:setOf(isJobName,32)}),
+ retry_after_seconds:orNull(within(1,86400))});
 const isNative=value=>value===null||(Number.isFinite(value)&&value>=0);
 const isLooseNs=matches(/^[0-9]{1,20}$/),isToken=matches(/^[A-Za-z0-9._:-]{1,128}$/),isUuid=matches(/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
 const validDesktop=shape({
  schema:oneOf('sentinel.desktop-evidence/1'),project_id:isSlug,host_id:isToken,epoch_id:isToken,policy_sha256:isHash,adapter_read_ns:isLooseNs,
  state:oneOf('waiting','observed','stale','unknown','unavailable'),reason:oneOf(null,'source_unavailable','source_size_or_type','source_changed_during_read','source_directory_changed','invalid_source_contract','duplicate_json_key','source_binding_changed','source_integrity_failure','duplicate_thread'),
- source_sha256:orNull(isHash),source:oneOf('codex.wait_threads'),ttl_seconds:isCount,
+ source_sha256:orNull(isHash),source:oneOf('codex.wait_threads'),ttl_seconds:within(10,600),
  coverage:shape({basis:oneOf('explicit_parent_successor_binding'),configured:oneOf(1,2),observed:oneOf(0,1,2),history_completeness:oneOf('unknown')}),
  threads:listOf(shape({thread_id:isUuid,turn_id:isUuid,reported_turn_status:oneOf('inProgress','completed','failed','interrupted'),turn_started_at:isNative,turn_completed_at:isNative,collector_observed_ns:orNull(isLooseNs),timestamp_precision:oneOf('unknown','one_second','nanosecond'),collector_age_ns:orNull(isLooseNs),freshness:oneOf('fresh','stale','unknown','future')}),2),
  claims:shape({task_execution:oneOf('unverified'),worker_process_liveness:oneOf('unknown'),automatic_wake:oneOf('unverified'),independent_task_acceptance:oneOf('unverified')})});
 function validSource(source,validPayload,projectId){
  if(source===null)return true;
  if(!hasOnly(source,['binding_epoch','config_digest','selection_revision','revision','received_ns','observed_ns','ttl_seconds','state','admission','error','payload']))return false;
- if(!isToken(source.binding_epoch)||!isHash(source.config_digest)||!isCount(source.selection_revision)||!isCount(source.ttl_seconds))return false;
+ if(!isBindingEpoch(source.binding_epoch)||!isHash(source.config_digest)||!isSafe(source.selection_revision)||!within(5,86400)(source.ttl_seconds))return false;
  if(source.state==='waiting')return [source.revision,source.received_ns,source.observed_ns,source.admission,source.error,source.payload].every(value=>value===null);
- if(!oneOf('current','stale','unknown')(source.state)||!oneOf('current','future_clock','clock_regression')(source.admission)||!isCount(source.revision)||!isStamp(source.received_ns)||!orNull(isStamp)(source.observed_ns)||!oneOf(null,'source_unavailable','source_invalid')(source.error))return false;
+ if(!oneOf('current','stale','unknown')(source.state)||!oneOf('current','future_clock','clock_regression')(source.admission)||!isSafe(source.revision)||!isStamp(source.received_ns)||!orNull(isStamp)(source.observed_ns)||!oneOf(null,'source_unavailable','source_invalid')(source.error))return false;
  // A failed collection carries its error and no payload; a sample carries a payload and no error.
  if(source.error!==null)return source.payload===null&&source.state==='unknown';
  if(!validPayload(source.payload))return false;
@@ -261,7 +265,7 @@ function validSource(source,validPayload,projectId){
  return bound===undefined||bound===projectId;
 }
 const validSources=value=>hasOnly(value,['schema_version','project_id','cursor','high_watermark','as_of_ns','mode','sources'])&&value.schema_version==='3.0.0'&&isSlug(value.project_id)&&(!status||value.project_id===status.project_id)&&
- isCount(value.cursor)&&isCount(value.high_watermark)&&isStamp(value.as_of_ns)&&value.mode==='current'&&hasOnly(value.sources,['github','desktop'])&&
+ isSafe(value.cursor)&&isSafe(value.high_watermark)&&isStamp(value.as_of_ns)&&value.mode==='current'&&hasOnly(value.sources,['github','desktop'])&&
  validSource(value.sources.github,validBuild,value.project_id)&&validSource(value.sources.desktop,validDesktop,value.project_id);
 const sourceOf=name=>evidence&&(!status||evidence.project_id===status.project_id)?evidence.sources[name]:null;
 const currency=()=>evidenceState!=='current'?'LAST READ':follow?'CURRENT':'CURRENT, not replay';
@@ -330,8 +334,8 @@ async function readEvidence(){
   else{evidenceState='failed';evidenceReason=timedOut?'timed out.':describeFailure(error);}
  }
  finally{clearTimeout(timeoutId);evidenceBusy=false;}
- // Move an open v2 stream to v3 once the receiver has shown it offers evidence.
- if(evidence&&!v3Failed&&stream&&streamPath==='/api/v2/events'){closeStream();openStream();}
+ // Keep exactly one stream, on the route this receiver currently offers.
+ if(stream&&streamPath!==wantedStream()){closeStream();openStream();}
  try{reconcileEvidenceSelection();render();}catch{}
  if(evidenceDirty)readEvidence();
 }
@@ -339,7 +343,10 @@ async function readEvidence(){
 const now=()=>performance.now();
 const hidden=()=>unloaded||document.hidden===true;
 const RECONNECT_MS=[2000,4000,8000,30000],SILENCE_MS=20000,THROTTLE_MS=1000,AGE_REFRESH_MS=10000;
-const validNotice=value=>isObject(value)&&(streamPath==='/api/v3/events'?value.schema_version==='3.0.0'&&isCount(value.evidence_revision):value.schema_version==='1.0.0')&&typeof value.epoch==='string'&&isCount(value.observation_cursor)&&(value.native_sample_id===null||isCount(value.native_sample_id));
+// Each route has its own closed schema; anything else is a failed stream, not a change.
+const noticeShape={schema_version:oneOf('1.0.0'),epoch:isEpoch,observation_cursor:isSafe,native_sample_id:orNull(isSafe)};
+const noticeShapes={'/api/v2/events':shape(noticeShape),'/api/v3/events':shape({...noticeShape,schema_version:oneOf('3.0.0'),evidence_revision:isSafe})};
+const validNotice=value=>noticeShapes[streamPath](value);
 function cancelRefresh(){clearTimeout(throttleTimer);throttleTimer=null;dirty=false;}
 // Leading read, at most one per second, one trailing read. It never aborts a read in flight.
 function requestRefresh(){
@@ -356,15 +363,17 @@ function failStream(){closeStream();reconnectAt=now()+RECONNECT_MS[Math.min(fail
 function onNotice(text){
  let notice;try{notice=JSON.parse(text);}catch{}
  if(!validNotice(notice)){failStream();return;}
- const reset=lastNotice&&(notice.epoch!==lastNotice.epoch||notice.observation_cursor<lastNotice.observation_cursor||(lastNotice.native_sample_id!==null&&!(notice.native_sample_id>=lastNotice.native_sample_id)));
+ const reset=lastNotice&&(notice.epoch!==lastNotice.epoch||notice.observation_cursor<lastNotice.observation_cursor||(lastNotice.native_sample_id!==null&&!(notice.native_sample_id>=lastNotice.native_sample_id))||(evidenceRevision!==null&&notice.evidence_revision<evidenceRevision));
  lastNotice=notice;lastSignal=now();streamLive=true;failures=0;
  if(reset){marks=[];comparison=[];clearSelectedEvent();render();}
  requestRefresh();
  if(streamPath==='/api/v3/events'&&(reset||notice.evidence_revision!==evidenceRevision)){evidenceRevision=notice.evidence_revision;readEvidence();}
+ else if(reset)evidenceRevision=null;
 }
+const wantedStream=()=>evidence&&!v3Failed?'/api/v3/events':'/api/v2/events';
 function openStream(){
  if(stream||!follow||hidden()||!snapshot||!nativeSupported||typeof EventSource!=='function'||now()<reconnectAt)return;
- streamPath=evidence&&!v3Failed?'/api/v3/events':'/api/v2/events';
+ streamPath=wantedStream();
  const source=new EventSource(streamPath);stream=source;streamLive=false;lastSignal=now();
  source.addEventListener('snapshot',event=>{if(stream===source)onNotice(event.data);});
  source.addEventListener('ping',()=>{if(stream===source)lastSignal=now();});
