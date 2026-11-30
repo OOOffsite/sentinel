@@ -51,7 +51,7 @@ Abbreviations: `LA` = `web/assets/live-adapter.js`, `EL` = `web/assets/sentinel-
 | 12 | `sentinel-activity-mix` `EL:193-196` | `LA:111` | scoped seats | wired |
 | 13 | `sentinel-comparison` `EL:197-200` | `LA:112`, `LA:161` | in-memory marks | local; lost on reload |
 | 14 | `sentinel-traffic-matrix` `EL:201-204` | `LA:113` | none (`available:false`) | not exposed |
-| 15 | `sentinel-mission-chart` `EL:205-213` | `LA:114` | declared mission count only | not wired (acceptance); see below |
+| 15 | `sentinel-mission-chart` `EL:205-213` | `LA:114` | declared mission count only | not wired (proof readiness); mission outcome acceptance not established; see below |
 | 16 | `sentinel-coverage` `EL:214-217` | `LA:115-116` | status, seats | wired. "Receipt UTC" reads `last_received_ns`, which native-only commits do not move |
 
 ## KPI cards
@@ -86,9 +86,9 @@ An empty "queue" view can mean "none among the newest 40", not "none retained".
 
 OpenRig paths are relative to `@openrig/cli/daemon/dist/`.
 
-### Mission and outcome acceptance: producer exists, not wired
+### Mission readiness and proof requirements: producer exists, not wired
 
-0.5.0 documents acceptance as unavailable. The installed daemon has an attributed, project-scoped judgment ledger.
+The installed daemon has an attributed, project-scoped judgment ledger for proof **requirements**, and derives readiness from it. This does not establish mission outcome acceptance, publication or a build result.
 
 | Fact | Evidence |
 | --- | --- |
@@ -100,8 +100,9 @@ OpenRig paths are relative to `@openrig/cli/daemon/dist/`.
 
 Limits that must be carried into any projection:
 
-- The binding is `project` (workspace catalog ID). It is not the same field as Sentinel `project_id`; an operator must declare the mapping in the native evidence config. Never match by name.
-- This is outcome judgment. It is not a build or CI verdict. `queue done` is explicitly not acceptance.
+- The binding is `project` (workspace catalog ID). It is not the same field as Sentinel `project_id`; an operator must declare the mapping in a separate project-proof config. Never match by name.
+- Label it proof readiness and accepted requirements. It is not mission outcome completion, publication, or a build or CI verdict. `queue done` is explicitly not acceptance.
+- Native schema 1.0.0 and its pinned config digest stay untouched: this needs its own config, OTLP scope, table, read API and notification revision (main decision `5eb33a3`; `docs/research/openrig-lanes/evidence-and-identity.md` on the integration branch).
 - `legacy` and `unknown` must stay distinct from `not-ready`.
 - `GET /api/proof` also issues an in-memory preparation receipt (`routes/proof.js:181`) and reads the project tree on each call. Measure cost before polling it at seat cadence, and drop actor, reason, evidence and path fields.
 - No call was made against a live project. The response shape is from source only.

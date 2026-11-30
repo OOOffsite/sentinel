@@ -2,7 +2,7 @@
 
 Date: 2026-11-30 (America/New_York). Author: `research.sources`. Baseline Sentinel 0.5.0 (`eb74d06`). Source detail: [capability matrix](../design/async-capability-matrix.md).
 
-Status: **independent concurrence.** Sentinel main adopted the bounded transport in `docs/research/DRTW-async-transport-decision.md` (commit `064fd87`, integration branch) while this audit ran. That record governs implementation. This one adds producer evidence, failure semantics and open items; it does not authorize implementation, installation or publication. Scores here were assigned separately and differ from main's; both rank the same transport.
+Status: **independent concurrence.** Sentinel main adopted the bounded transport in `docs/research/DRTW-async-transport-decision.md` (commits `064fd87` and amendment `5eb33a3`, integration branch) while this audit ran. That record governs implementation. This one adds producer evidence, failure semantics and open items; it does not authorize implementation, installation or publication. Scores here were assigned separately and differ from main's; both rank the same transport.
 
 ## Question and constraints
 
@@ -58,17 +58,19 @@ Polling scores highest because it already exists. It does not meet the push goal
 
 ## Review points against the adopted interface
 
-Disposition is read from the `064fd87` text. None is verified in code.
+Disposition follows main's amendments in `5eb33a3`. None is verified in code.
 
-| # | Point | Reason | In adopted text |
-| --- | --- | --- | --- |
-| C1 | Application-level reconnect with backoff | A non-200 or wrong content type fails `EventSource` permanently (HTML 9.2.3), including 503 at the cap and 404 from an old receiver | Yes. Test both statuses |
-| C2 | Detect changes by re-reading the two committed counters (about 1 s) rather than an in-process condition | dev.backend's recommendation, review.qa concurs: no ingest-path change, rollback cannot notify, other writers are seen | Open: wording permits either. Main to record the choice |
-| C3 | Cap 4 streams; close when hidden, paused or replaying | Browsers allow about six HTTP/1.x connections per origin | Yes. Test with six tabs |
-| C4 | Never change a status code to express diagnostics; any `retryable` flag equals "status is 429, 502, 503 or 504" | The pinned exporter decides from the status and does not read a 4xx body; network errors are retried separately | Not stated |
-| C5 | Make intake rejections readable on the receiver (safe code, count, last time) | A better 400 body reaches nobody: the exporter ignores it and the browser never sees POSTs | Not stated |
-| C6 | `native_sample_id` is the highest inserted sample ID, not the highest admitted | Late or regressed samples also change the view | Not stated |
-| C7 | A new epoch means full resync; counters are not a replay log | `Last-Event-ID` is not interpreted | Yes |
+| # | Point | Disposition |
+| --- | --- | --- |
+| C1 | Application-level reconnect; non-200 fails `EventSource` permanently (HTML 9.2.3) | Adopted. Test 503 at the cap and 404 on a legacy receiver |
+| C2 | Re-read committed counters about every second; no transaction change | Adopted |
+| C3 | Cap 4 streams, close when hidden, paused or replaying; 20 s silence timeout | Adopted. Test with six tabs |
+| C4 | No status or classification change; `retryable` describes the HTTP status rule only | Adopted. Network errors are retried separately |
+| C5 | Receiver-readable rejection diagnostics (the exporter and browser never see them) | Open: needs a small reviewed schema and UI mapping first. Error bodies alone do not complete failure visibility |
+| C6 | `native_sample_id` is the highest inserted ID | Adopted |
+| C7 | New epoch means full resync; `Last-Event-ID` is not replay | Adopted |
+
+Related: [future-clock recovery proposal](../design/future-clock-recovery.md).
 
 ## Failure semantics
 
@@ -79,7 +81,7 @@ Disposition is read from the `064fd87` text. None is verified in code.
 | Slow or dead stream client | Close on write timeout; release the slot | None; no per-client queue |
 | Rollback or rejected batch | No notification | Nothing committed |
 | Duplicate batch | 200; counters unchanged | No new row |
-| 400 (mismatch, unsupported, malformed) | Terminal. Operator action needed; record a safe code | Exporter keeps a blocked pending batch under the default `stop` policy |
+| 400 (mismatch, unsupported, malformed) | Terminal, unchanged. Operator action needed; fixed safe code in the body | Exporter keeps a blocked pending batch under the default `stop` policy |
 | 503 journal unavailable | Retryable | Exporter retries (default 3), then exits with the batch preserved |
 | Receiver down | Exporter exits after retries | Resumes from the preserved batch only when restarted |
 | Native sample delivery fails | No retry | That sample is lost; the next cadence samples again |
@@ -94,17 +96,20 @@ Disposition is read from the `064fd87` text. None is verified in code.
 
 | Area | Decision |
 | --- | --- |
-| Mission acceptance | **Reusable producer found:** OpenRig 0.7.21 `GET /api/proof?project=<id>`. Recommend a later slice, separate from push |
+| Mission readiness and proof requirements | **Reusable producer found:** OpenRig 0.7.21 `GET /api/proof?project=<id>`. A later, separately contracted slice |
+| Mission outcome acceptance | Keep unavailable; readiness does not establish it |
 | Directed mesh, cross-pod matrix | Keep unavailable. Propose upstream exposure of the queue generation UUIDs |
 | Build verdict | Keep unavailable. No producer found |
 
-### Constraints on a mission acceptance slice
+### Constraints on a project-proof slice
 
-- The operator declares the OpenRig catalog project ID; never infer it.
-- Native payload and config validation are exact-field (`tools/native_evidence.py:57-60`, `exporter/native-evidence.mjs:21-26`). New fields need native schema 1.1.0, and a receiver that accepts it must be deployed before any exporter sends it.
-- The journal pins the evidence config digest (`tools/native_evidence.py:116-118`). Adding a project mapping changes it, and an existing journal would answer 400 to every native sample, ending native collection while the original path continues. Define the migration first.
-- Project only identifiers and readiness states. Drop actors, reasons, evidence refs and paths.
-- Label it "outcome judgment", not build status.
+Main's `5eb33a3` and the evidence-and-identity research lane (integration branch) govern the contract.
+
+- The operator declares the OpenRig catalog project ID and expected roots; never infer them.
+- Leave native schema 1.0.0 and its pinned config digest untouched. Use a separate config and digest, OTLP scope, storage table, read endpoint and persisted notification revision. A proof-only commit moves neither `observation_cursor` nor `native_sample_id`, and the first notification schema must not silently gain proof meaning.
+- The receiver that accepts the new scope is deployed before any exporter sends it.
+- Project only pseudonymous identifiers, states, revisions and bounded counts. Drop actors, reasons, evidence refs and paths.
+- Label it mission readiness and accepted proof requirements. Not outcome completion, publication, build or CI.
 
 ## Acceptance criteria for the adopted slice
 
@@ -113,7 +118,7 @@ Disposition is read from the `064fd87` text. None is verified in code.
 3. Stream cap, 404 on a legacy receiver, receiver restart and reconnect all recover without reload.
 4. Six tabs do not starve snapshot reads.
 5. Replay and pause are never overwritten.
-6. Every rejection has a safe code; statuses and `{}` success are unchanged; the pinned exporter's classification is retested.
+6. Existing failures carry a fixed code, stage and status; no request accepted today is rejected; statuses and `{}` success are unchanged; the pinned exporter's classification is retested.
 7. v1 history and snapshot bytes match for a fixed journal; exact built wheel passes.
 
 Version impact: minor (0.6.0), additive endpoint and fields. Main owns the version.
