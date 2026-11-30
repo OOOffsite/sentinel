@@ -129,6 +129,10 @@ def check(directory: Path, require_publishable: bool) -> dict:
                  "plugin/.claude-plugin/plugin.json", "plugin/.codex-plugin/plugin.json"]
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "web" / "assets").rglob("*") if path.is_file()]
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "contracts").iterdir() if path.is_file()]
+    # Research plans link to nested lane reports; a wheel must preserve those
+    # targets just as the recursive source distribution does.
+    must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "docs" / "research").rglob("*.md") if path.is_file()]
+    must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "docs" / "brand").glob("*.json") if path.is_file()]
     for relative in must_ship:
         package_path = f"{PACKAGE}/{relative}"
         require(package_path in wheel and relative in source, f"Required file missing: {relative}")

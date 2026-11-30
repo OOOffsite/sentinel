@@ -45,6 +45,6 @@ atlas_sentinel = [
   "module.json", "contracts/*.json", "contracts/*.ts", "web/*.html", "web/assets/*.js", "web/assets/*.css", "exporter/*.mjs",
   "plugin/plugin.json", "plugin/.claude-plugin/*.json", "plugin/.codex-plugin/*.json",
   "plugin/skills/*/*.md", "docs/*.md", "docs/guides/*.md", "docs/wiki/*.md",
-  "docs/reference/*.md", "docs/research/*.md", "docs/design/*.md", "docs/brand/*.md",
+  "docs/reference/*.md", "docs/research/*.md", "docs/research/**/*.md", "docs/design/*.md", "docs/brand/*.md", "docs/brand/*.json",
   "examples/*.json", "README.pypi.md", "CHANGELOG.md",
 ]
