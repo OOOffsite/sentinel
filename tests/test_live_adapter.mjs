@@ -1102,3 +1102,14 @@ test('a later read never renews a reported capture age',async()=>{
  assert.match(h.ui.events.data.rows[1].description,/captured 40s ago/);
  await h.evidenceTick();await h.evidence({},503);assert.match(h.ui.events.data.rows[1].description,/freshness unknown/);
 });
+
+test('green also requires the bound run and untruncated coverage with nothing missing or ambiguous',async()=>{
+ const run=extra=>({run:{...github().run,...extra}}),cover=extra=>({coverage:{...github().coverage,...extra}});
+ for(const change of [run({id:'999'}),run({status:'in_progress',conclusion:null}),cover({truncated:true}),cover({missing:['lint']}),cover({ambiguous:['build']}),cover({complete:false})]){
+  const h=await withEvidence(envelope(sample(github(change))));
+  assert.equal(builds(h).value,'unknown',JSON.stringify(change));assert.notEqual(builds(h).tone,'ok');
+ }
+ // An unrelated failing job fails the enclosing workflow, not the selected jobs.
+ const h=await withEvidence(envelope(sample(github(run({conclusion:'failure'})))));
+ assert.equal(builds(h).value,'success');
+});

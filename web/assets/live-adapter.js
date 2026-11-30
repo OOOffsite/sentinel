@@ -284,7 +284,9 @@ function buildCard(){
  if(payload.state!=='available')return card('unknown','amber',payload.state+' · '+payload.reason);
  const required=payload.binding?.required_jobs.length||0,passed=passedJobs(payload);
  // Green needs every selected job to agree with the summary, not the summary alone.
- if(payload.outcome==='success'&&!(required&&passed===required&&payload.coverage.complete&&payload.run))return card('unknown','amber','inconsistent evidence');
+ const {coverage,run}=payload,whole=coverage.complete&&!coverage.truncated&&!coverage.missing.length&&!coverage.ambiguous.length;
+ // The workflow conclusion may differ (unrelated jobs); the run itself must be the bound, completed one.
+ if(payload.outcome==='success'&&!(required&&passed===required&&whole&&run&&run.id===payload.binding.run_id&&run.status==='completed'))return card('unknown','amber','inconsistent evidence');
  const tone=payload.outcome==='success'?'ok':['failure','timed_out'].includes(payload.outcome)?'alert':'amber';
  return card(payload.outcome,tone,passed+'/'+required+' jobs · '+(payload.binding?.commit_sha.slice(0,7)||'—')+' · run '+(payload.run?payload.run.id+'#'+payload.run.attempt:'—')+' · checked '+timeLabel(source.received_ns));
 }
