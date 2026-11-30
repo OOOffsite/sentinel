@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sentinel OpenRig companion. Local-only, metadata-only, no harness writes."""
-import argparse, hashlib, json, os, re, sqlite3, sys, time
+import argparse, hashlib, json, os, re, secrets, select, sqlite3, sys, threading, time
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs
@@ -26,6 +26,7 @@ LOG_KINDS={'queue_transition','seat_tenure_change','gap','failure'}
 MAX_BODY=2*1024*1024; MAX_POINTS=5376; MAX_LOGS=448
 # Fixed intake diagnostics. retryable mirrors the statuses the pinned exporter retries.
 RETRYABLE={429,502,503,504}
+MAX_STREAMS=4; PING_SECONDS=5  # browsers allow about six HTTP/1.x connections per host
 INTAKE_CODES={'request_forbidden','unsupported_signal','unsupported_media','invalid_length','malformed_json','invalid_envelope','unsupported_scope','unsupported_record','source_mismatch','batch_limit','native_payload_invalid','invalid_batch','instance_changed','native_config_changed','journal_unavailable'}
 INTAKE_STAGES={'guard','route','headers','parse','validate','commit'}
 # Exact packaged routes only: never translate an arbitrary request path to a file.
@@ -274,6 +275,10 @@ class Store:
         with self.db() as c:
             n,high,latest=c.execute('SELECT record_count,cursor,last_received_ns FROM sentinel_state WHERE id=1').fetchone()
         return {'module':'sentinel-openrig','version':'0.5.0','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
+    def counters(self):
+        """Committed change counters. One statement, so both come from the same journal state."""
+        with self.db() as c: cursor,sample=c.execute('SELECT cursor,(SELECT MAX(id) FROM native_samples) FROM sentinel_state WHERE id=1').fetchone()
+        return {'observation_cursor':cursor,'native_sample_id':sample}
     def history(self,after,limit):
         with self.db() as c: records=c.execute('SELECT seq,received_ns,record FROM records WHERE seq>? ORDER BY seq LIMIT ?',(after,limit+1)).fetchall()
         rows=[{'seq':s,'received_ns':ts,**json.loads(rec)} for s,ts,rec in records[:limit]]
@@ -350,6 +355,7 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
         # Validate programmatic callers as well as argparse. The canonical port80 form is explicit here.
         public_origin=local_public_origin(public_origin+':80' if re.fullmatch(r'http://(?:127\.0\.0\.1|localhost|\[::1\])',public_origin) else public_origin)
         hosts.add(urlsplit(public_origin).netloc);origins.add(public_origin)
+    epoch=secrets.token_hex(8); streams=threading.BoundedSemaphore(MAX_STREAMS)
     class Handler(BaseHTTPRequestHandler):
         def setup(self): super().setup(); self.connection.settimeout(10)
         def log_message(self,*a): pass
@@ -365,6 +371,28 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
                 self.send_header('X-Sentinel-Rendered-SHA256',hashlib.sha256(body).hexdigest())
             self.end_headers(); self.wfile.write(body)
         def allowed(self): return self.headers.get('Host') in hosts and self.headers.get('Origin') in origins and self.headers.get('Sec-Fetch-Site') not in {'cross-site','same-site'}
+        def events(self):
+            """Invalidation notices only: clients re-read snapshots. No per-client queue."""
+            if not streams.acquire(blocking=False): return self.send(503,{'error':'stream capacity reached','code':'stream_capacity'})
+            try:
+                current=store.counters()  # a journal failure here is still an ordinary 503
+                try:
+                    self.send_response(200)
+                    for name,value in (('Content-Type','text/event-stream'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer')): self.send_header(name,value)
+                    self.end_headers()
+                    sent=None; ping_due=time.monotonic()+PING_SECONDS
+                    while True:
+                        if current!=sent:
+                            data=canon({'schema_version':'1.0.0','epoch':epoch,**current})
+                            self.wfile.write(f"event: snapshot\nid: {epoch}.{current['observation_cursor']}.{current['native_sample_id']}\ndata: {data}\n\n".encode()); sent=current
+                        if time.monotonic()>=ping_due:
+                            # EventSource drops an event without a data line.
+                            self.wfile.write(b'event: ping\ndata: {}\n\n'); ping_due=time.monotonic()+PING_SECONDS
+                        # A client sends nothing after its request, so readable means it closed.
+                        if select.select([self.connection],[],[],1)[0]: return
+                        current=store.counters()
+                except (OSError,sqlite3.Error): return  # headers are out; closing makes the client resync
+            finally: streams.release()
         def do_GET(self):
             if not self.allowed(): return self.send(403,{'error':'local requests only'})
             p=urlsplit(self.path); q=parse_qs(p.query)
@@ -376,6 +404,7 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
                     body=assets.get(p.path)
                     if body is None: return self.send(503,{'error':'packaged UI unavailable'})
                     return self.send(200,body,ctype,mock_connections=p.path=='/simulation.html')
+                if p.path=='/api/v2/events': return self.events()
                 if p.path=='/api/v1/status': return self.send(200,store.status())
                 if p.path=='/api/v1/roster': return self.send(200,store.config['roster'])
                 if p.path in {'/api/v1/snapshot','/api/v2/snapshot'}:

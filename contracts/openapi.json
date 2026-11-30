@@ -346,6 +346,30 @@
           }
         }
       }
+    },
+    "/api/v2/events": {
+      "get": {
+        "operationId": "events",
+        "description": "Server-sent events. Named snapshot events (stream-event schema) on connect and after committed changes, named ping every 5 seconds. At most 4 streams. Not history replay; Last-Event-ID is ignored.",
+        "responses": {
+          "200": {
+            "description": "Event stream",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "stream-event.schema.json"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "503": {
+            "description": "Stream capacity reached or journal unavailable"
+          }
+        }
+      }
     }
   }
 }

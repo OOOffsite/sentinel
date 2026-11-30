@@ -1,5 +1,5 @@
 """Receiver transport behaviour over real loopback HTTP, with synthetic fixtures only."""
-import contextlib, json, pathlib, shutil, socket, sqlite3, subprocess, sys, tempfile, unittest, urllib.error, urllib.request
+import contextlib, json, pathlib, shutil, socket, sqlite3, subprocess, sys, tempfile, time, unittest, urllib.error, urllib.request
 from jsonschema import Draft202012Validator
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -161,6 +161,91 @@ class IntakeDiagnostics(Case):
         with receiver(self.folder) as base:
             self.assertEqual(post(base, {'resourceLogs': []}), (200, {}))
             self.assertEqual(post(base, log_batch(observed=2 ** 63)), (200, {}))
+
+
+@contextlib.contextmanager
+def stream(base):
+    with urllib.request.urlopen(base + '/api/v2/events', timeout=8) as response:
+        yield response
+
+
+def next_event(response):
+    fields = {}
+    while True:
+        line = response.readline().decode()
+        if line in ('\n', ''):
+            if 'event' in fields or line == '':
+                return fields.get('event'), json.loads(fields.get('data', 'null'))
+            continue
+        key, _, value = line.rstrip('\n').partition(': ')
+        fields[key] = value
+
+
+def next_snapshot(response):
+    while True:
+        name, data = next_event(response)
+        if name != 'ping':
+            assert name == 'snapshot', name
+            return data
+
+
+class EventStream(Case):
+    def test_reports_current_counters_then_only_committed_changes(self):
+        schema = json.loads((ROOT / 'contracts/stream-event.schema.json').read_text())
+        with receiver(self.folder) as base, stream(base) as events:
+            self.assertEqual(events.headers.get_content_type(), 'text/event-stream')
+            self.assertEqual(events.headers['Cache-Control'], 'no-store')
+            self.assertEqual(events.headers['X-Content-Type-Options'], 'nosniff')
+            self.assertIsNone(events.headers['Access-Control-Allow-Origin'])
+            first = next_snapshot(events)
+            Draft202012Validator(schema).validate(first)
+            self.assertEqual((first['observation_cursor'], first['native_sample_id']), (0, None))
+            post(base, native_batch(1000))
+            native_only = next_snapshot(events)
+            self.assertEqual((native_only['observation_cursor'], native_only['native_sample_id']), (0, 1))
+            post(base, native_batch(900))  # late sample is stale but still changes the view
+            self.assertEqual(next_snapshot(events)['native_sample_id'], 2)
+            post(base, native_batch(900))  # exact duplicate
+            post(base, log_batch(version='999'))  # rejected
+            self.assertEqual(next_event(events), ('ping', {}))
+            post(base, log_batch())
+            self.assertEqual(next_snapshot(events), {**first, 'observation_cursor': 1, 'native_sample_id': 2})
+            with stream(base) as reconnected:
+                self.assertEqual(next_snapshot(reconnected)['observation_cursor'], 1)
+
+    def test_epoch_changes_when_the_receiver_restarts(self):
+        epochs = []
+        for _ in range(2):
+            with receiver(self.folder) as base, stream(base) as events:
+                epochs.append(next_snapshot(events)['epoch'])
+        self.assertNotEqual(*epochs)
+
+    def test_four_streams_then_503_and_a_closed_stream_frees_its_slot(self):
+        with receiver(self.folder) as base:
+            held = [urllib.request.urlopen(base + '/api/v2/events', timeout=8) for _ in range(4)]
+            try:
+                for response in held:
+                    next_snapshot(response)
+                status, body = fetch(base + '/api/v2/events')
+                self.assertEqual((status, json.loads(body)['code']), (503, 'stream_capacity'))
+                self.assertEqual(post(base, log_batch()), (200, {}))  # intake is not starved
+                held.pop().close()
+                deadline = time.monotonic() + 3
+                while True:
+                    try:
+                        held.append(urllib.request.urlopen(base + '/api/v2/events', timeout=8))
+                        break
+                    except urllib.error.HTTPError:
+                        self.assertLess(time.monotonic(), deadline, 'closed stream kept its slot')
+                        time.sleep(0.1)
+            finally:
+                for response in held:
+                    response.close()
+
+    def test_stream_keeps_the_read_guard(self):
+        with receiver(self.folder) as base:
+            for headers in ({'Origin': 'https://other.example'}, {'Sec-Fetch-Site': 'same-site'}):
+                self.assertEqual(fetch(base + '/api/v2/events', headers=headers)[0], 403)
 
 
 if __name__ == '__main__':
