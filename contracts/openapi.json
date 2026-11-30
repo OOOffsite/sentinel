@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sentinel local observation API",
-    "version": "0.4.0",
+    "version": "0.4.1.dev6",
     "description": "Trusted local user only. No agent control methods. OTLP/HTTP JSON subset for the existing exporter."
   },
   "servers": [
@@ -149,7 +149,7 @@
     "/v1/logs": {
       "post": {
         "operationId": "ingestLogs",
-        "description": "Exporter scope v1; supported fields allowlisted, max 2 MiB. Atomic durable acknowledgement. Not a general OTLP receiver.",
+        "description": "Exporter scope v1; supported fields allowlisted, max 2 MiB. Atomic durable acknowledgement. Not a general OTLP receiver. Optional sentinel.openrig.native scope/version1 carries one strict metadata snapshot; source bodies and ownership joins are excluded.",
         "requestBody": {
           "required": true,
           "content": {
@@ -233,6 +233,43 @@
           },
           "415": {
             "description": "Unsupported encoding"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v2/snapshot": {
+      "get": {
+        "operationId": "snapshotV2",
+        "description": "Additive native snapshots. Legacy observation cursor replay requires a prior native sequence anchor and receipt-time cutoff; live native sample has its own ID. No immutable communication or mission acceptance is inferred.",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Observation plus native metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "snapshot-v2.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor"
+          },
+          "403": {
+            "description": "Non-local request"
           },
           "503": {
             "description": "Journal unavailable"

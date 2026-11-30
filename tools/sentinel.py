@@ -5,6 +5,12 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs
 from contextlib import contextmanager
+try:
+    from . import native_evidence
+    from . import web_entry as entry_ui
+except ImportError:
+    import native_evidence
+    import web_entry as entry_ui
 ROOT=Path(__file__).resolve().parents[1]
 TOKEN=re.compile(r'^[A-Za-z0-9._:-]{1,256}$')
 DEC=re.compile(r'^(0|[1-9][0-9]{0,19})$')
@@ -18,6 +24,17 @@ COUNTERS={'openrig.queue.transition.observed','openrig.telemetry.coverage.gap','
 HIST='openrig.queue.state.duration'
 LOG_KINDS={'queue_transition','seat_tenure_change','gap','failure'}
 MAX_BODY=2*1024*1024; MAX_POINTS=5376; MAX_LOGS=448
+# Exact packaged routes only: never translate an arbitrary request path to a file.
+WEB_ROUTES={
+    '/':('live.html','text/html; charset=utf-8'),
+    '/simulation.html':('simulation.html','text/html; charset=utf-8'),
+    '/assets/sentinel-elements.js':('assets/sentinel-elements.js','text/javascript; charset=utf-8'),
+    '/assets/live-adapter.js':('assets/live-adapter.js','text/javascript; charset=utf-8'),
+    '/assets/simulation-adapter.js':('assets/simulation-adapter.js','text/javascript; charset=utf-8'),
+    '/assets/simulation-model.js':('assets/simulation-model.js','text/javascript; charset=utf-8'),
+    '/assets/unh-overlay.js':('assets/unh-overlay.js','text/javascript; charset=utf-8'),
+    '/assets/sentinel.css':('assets/sentinel.css','text/css; charset=utf-8'),
+}
 
 def canon(o): return json.dumps(o,sort_keys=True,separators=(',',':'),allow_nan=False)
 def digest(o): return hashlib.sha256(canon(o).encode()).hexdigest()
@@ -55,6 +72,11 @@ def norm(signal, payload, namespace):
     for resource in payload[key]:
         instance=res_identity(resource,namespace)
         for scope in resource.get('scopeMetrics' if signal=='metrics' else 'scopeLogs',[]):
+            if signal=='logs' and scope.get('scope')=={'name':native_evidence.SCOPE,'version':'1'}:
+                logs=scope.get('logRecords',[])
+                if len(logs)!=1 or any(r['kind']=='native' for r in rows):raise ValueError('one native snapshot per batch required')
+                rows.append(native_evidence.normalize_log(logs[0],instance,namespace))
+                continue
             expected='openrig.telemetry.metrics' if signal=='metrics' else 'openrig.telemetry.queue_transitions'
             if scope.get('scope',{}).get('name')!=expected or scope.get('scope',{}).get('version')!='1': raise ValueError('unsupported scope/version')
             if signal=='metrics':
@@ -139,6 +161,7 @@ class Store:
         self.path=path; self.config=validate_config(config); self.seats=roster_index(config['roster'])
         with self.db() as c:
             c.execute('PRAGMA journal_mode=WAL'); c.execute('BEGIN IMMEDIATE'); c.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)'); c.execute('CREATE TABLE IF NOT EXISTS records (seq INTEGER PRIMARY KEY AUTOINCREMENT, identity TEXT UNIQUE NOT NULL,received_ns TEXT NOT NULL, record TEXT NOT NULL, kind TEXT NOT NULL, node TEXT, name TEXT NOT NULL,label TEXT NOT NULL, observed_ns TEXT NOT NULL)'); c.execute('CREATE INDEX IF NOT EXISTS record_series ON records(kind,node,name,label,seq)')
+            native_evidence.initialize(c)
             v=digest(config); old=c.execute("SELECT value FROM meta WHERE key='config'").fetchone()
             if old and old[0]!=v: raise ValueError('journal configuration changed; use a new journal or original config')
             c.execute("INSERT OR IGNORE INTO meta VALUES('config',?)",(v,))
@@ -233,42 +256,47 @@ class Store:
     def ingest(self,rows):
         received=str(time.time_ns())
         with self.db() as c:
+            c.execute('BEGIN IMMEDIATE')
             for row in rows:
                 prior=c.execute("SELECT value FROM meta WHERE key='instance'").fetchone()
                 if prior and prior[0]!=row['instance']: raise ValueError('exporter instance changed; use new journal')
                 c.execute("INSERT OR IGNORE INTO meta VALUES('instance',?)",(row['instance'],))
+                if row['kind']=='native':
+                    native_evidence.ingest(c,row,received,digest,canon)
+                    continue
                 d=row['data']; c.execute('INSERT OR IGNORE INTO records(identity,received_ns,record,kind,node,name,label,observed_ns) VALUES(?,?,?,?,?,?,?,?)',(digest(row),received,canon(row),row['kind'],d.get('node_id'),row['name'],d.get('label',''),row['observed_ns']))
     def status(self):
         with self.db() as c:
             n,high,latest=c.execute('SELECT record_count,cursor,last_received_ns FROM sentinel_state WHERE id=1').fetchone()
-        return {'module':'sentinel-openrig','version':'0.4.0','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
+        return {'module':'sentinel-openrig','version':'0.4.1.dev6','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
     def history(self,after,limit):
         with self.db() as c: records=c.execute('SELECT seq,received_ns,record FROM records WHERE seq>? ORDER BY seq LIMIT ?',(after,limit+1)).fetchall()
         rows=[{'seq':s,'received_ns':ts,**json.loads(rec)} for s,ts,rec in records[:limit]]
         return {'rows':rows,'next_cursor':rows[-1]['seq'] if rows else after,'has_more':len(records)>limit}
-    def snapshot(self,at=None):
-        with self.db() as c:
-            # Pin summary, heads and logs to one committed SQLite read snapshot.
-            # A concurrent ingestion cannot leak records beyond high_watermark.
-            c.execute('BEGIN')
-            high=c.execute('SELECT cursor FROM sentinel_state WHERE id=1').fetchone()[0]
-            if at is not None and at>high: raise ValueError('cursor beyond journal')
-            cursor=high if at is None else at
-            if at is None:
-                when=str(time.time_ns())
-                rs=c.execute('''SELECT r.seq,r.record FROM sentinel_metric_heads h
-                    JOIN records r ON r.seq=h.seq ORDER BY h.node,h.name,h.label''').fetchall()
-            else:
-                receipt=c.execute('''SELECT received_ns FROM sentinel_receipt_highs
-                    WHERE seq<=? ORDER BY seq DESC LIMIT 1''',(cursor,)).fetchone()
-                when=receipt[0] if receipt else '0'
-                rs=c.execute('''SELECT r.seq,r.record FROM sentinel_metric_heads h
-                    JOIN records r ON r.seq=(
-                        SELECT w.seq FROM sentinel_metric_winners w
-                        WHERE w.node=h.node AND w.name=h.name AND w.label=h.label AND w.seq<=?
-                        ORDER BY w.seq DESC LIMIT 1)
-                    WHERE h.first_seq<=? ORDER BY h.node,h.name,h.label''',(cursor,cursor)).fetchall()
-            logs=c.execute("SELECT seq,record FROM records INDEXED BY record_log_seq WHERE seq<=? AND kind='log' ORDER BY seq DESC LIMIT 40",(cursor,)).fetchall()
+    def snapshot(self,at=None,_connection=None):
+        if _connection is None:
+            with self.db() as c:
+                c.execute('BEGIN')
+                return self.snapshot(at,c)
+        c=_connection
+        high=c.execute('SELECT cursor FROM sentinel_state WHERE id=1').fetchone()[0]
+        if at is not None and at>high: raise ValueError('cursor beyond journal')
+        cursor=high if at is None else at
+        if at is None:
+            when=str(time.time_ns())
+            rs=c.execute('''SELECT r.seq,r.record FROM sentinel_metric_heads h
+                JOIN records r ON r.seq=h.seq ORDER BY h.node,h.name,h.label''').fetchall()
+        else:
+            receipt=c.execute('''SELECT received_ns FROM sentinel_receipt_highs
+                WHERE seq<=? ORDER BY seq DESC LIMIT 1''',(cursor,)).fetchone()
+            when=receipt[0] if receipt else '0'
+            rs=c.execute('''SELECT r.seq,r.record FROM sentinel_metric_heads h
+                JOIN records r ON r.seq=(
+                    SELECT w.seq FROM sentinel_metric_winners w
+                    WHERE w.node=h.node AND w.name=h.name AND w.label=h.label AND w.seq<=?
+                    ORDER BY w.seq DESC LIMIT 1)
+                WHERE h.first_seq<=? ORDER BY h.node,h.name,h.label''',(cursor,cursor)).fetchall()
+        logs=c.execute("SELECT seq,record FROM records INDEXED BY record_log_seq WHERE seq<=? AND kind='log' ORDER BY seq DESC LIMIT 40",(cursor,)).fetchall()
         nodes={}; ttl=self.config['ttl_seconds']*10**9
         for seq,raw in rs:
             r=json.loads(raw); node=r['data']['node_id']; nodes.setdefault(node,[]).append(r)
@@ -290,25 +318,59 @@ class Store:
             seats.append({'node_id':node,'seat':label,'team':self.seats[label]['team'] if label else 'unmapped','runtime':newest['data'].get('runtime'),'presence':presence,'activity':activity,'needs_input':pick('openrig.seat.needs_input'),'sample_ns':newest['observed_ns']})
         return {'cursor':cursor,'high_watermark':high,'as_of_ns':when,'mode':'observed' if at is None else 'replay','history_completeness':'unknown','ttl_seconds':self.config['ttl_seconds'],'seats':seats,'recent':[{'seq':s,**json.loads(r)} for s,r in logs],'communication_available':False}
 
-def server(store,port):
+    def snapshot_v2(self,at=None):
+        with self.db() as c:
+            c.execute('BEGIN')
+            observation=self.snapshot(at,c)
+            native=native_evidence.snapshot(c,observation,at is None)
+        return {'schema_version':'2.0.0','observation':observation,'native':native}
+
+def local_public_origin(value):
+    """An explicit loopback HTTP publication origin, never a wildcard/proxy header."""
+    match=re.fullmatch(r'http://(127\.0\.0\.1|localhost|\[::1\]):([0-9]{1,5})/?',value)
+    if not match or not 1<=int(match[2])<=65535:raise argparse.ArgumentTypeError('public origin must be an explicit loopback HTTP origin with port (127.0.0.1, localhost or [::1])')
+    number=int(match[2]);return 'http://'+match[1]+(':'+str(number) if number!=80 else '')
+
+def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
+    live_entry=live_entry or entry_ui.load_entry(ROOT/'web/live.html')
+    hosts={f'127.0.0.1:{port}',f'localhost:{port}'}
+    origins={None,f'http://127.0.0.1:{port}',f'http://localhost:{port}'}
+    if public_origin is not None:
+        # Validate programmatic callers as well as argparse. The canonical port80 form is explicit here.
+        public_origin=local_public_origin(public_origin+':80' if re.fullmatch(r'http://(?:127\.0\.0\.1|localhost|\[::1\])',public_origin) else public_origin)
+        hosts.add(urlsplit(public_origin).netloc);origins.add(public_origin)
     class Handler(BaseHTTPRequestHandler):
         def setup(self): super().setup(); self.connection.settimeout(10)
         def log_message(self,*a): pass
-        def send(self,status,obj,ctype='application/json'):
+        def send(self,status,obj,ctype='application/json',mock_connections=False,overlay=False,entry=None):
             body=canon(obj).encode() if ctype=='application/json' else obj
-            self.send_response(status); self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(len(body))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'"); self.end_headers(); self.wfile.write(body)
-        def allowed(self): return self.headers.get('Host') in {f'127.0.0.1:{port}',f'localhost:{port}'} and self.headers.get('Origin') in {None,f'http://127.0.0.1:{port}',f'http://localhost:{port}'} and self.headers.get('Sec-Fetch-Site') not in {'cross-site','same-site'}
+            connect_src="'self' ws://127.0.0.1:* ws://localhost:*" if mock_connections else "'self'"
+            overlay_script=' http://127.0.0.1:4788/overlay.js' if overlay else ''
+            overlay_frame='; frame-src http://127.0.0.1:4788' if overlay else ''
+            self.send_response(status); self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(len(body))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('Content-Security-Policy',f"default-src 'self'; script-src 'self'{overlay_script}; style-src 'self' 'unsafe-inline'; connect-src {connect_src}; img-src 'self' data:; frame-ancestors 'none'{overlay_frame}")
+            if entry is not None:
+                self.send_header('X-Sentinel-Entry-Source',entry.source)
+                self.send_header('X-Sentinel-Entry-SHA256',entry.sha256)
+                self.send_header('X-Sentinel-Rendered-SHA256',hashlib.sha256(body).hexdigest())
+            self.end_headers(); self.wfile.write(body)
+        def allowed(self): return self.headers.get('Host') in hosts and self.headers.get('Origin') in origins and self.headers.get('Sec-Fetch-Site') not in {'cross-site','same-site'}
         def do_GET(self):
             if not self.allowed(): return self.send(403,{'error':'local requests only'})
             p=urlsplit(self.path); q=parse_qs(p.query)
             try:
-                if p.path in {'/','/simulation.html'}: return self.send(200,(ROOT/'web'/('live.html' if p.path=='/' else 'simulation.html')).read_bytes(),'text/html; charset=utf-8')
+                if p.path in WEB_ROUTES:
+                    relative,ctype=WEB_ROUTES[p.path]
+                    if p.path=='/':
+                        return self.send(200,live_entry.render(store.config['project_id'],unh_overlay),ctype,overlay=unh_overlay,entry=live_entry)
+                    try: body=(ROOT/'web'/relative).read_bytes()
+                    except OSError: return self.send(503,{'error':'packaged UI unavailable'})
+                    return self.send(200,body,ctype,mock_connections=p.path=='/simulation.html')
                 if p.path=='/api/v1/status': return self.send(200,store.status())
                 if p.path=='/api/v1/roster': return self.send(200,store.config['roster'])
-                if p.path=='/api/v1/snapshot':
+                if p.path in {'/api/v1/snapshot','/api/v2/snapshot'}:
                     at=int(q['at'][0]) if 'at' in q else None
                     if at is not None and at<0: raise ValueError()
-                    return self.send(200,store.snapshot(at))
+                    return self.send(200,store.snapshot_v2(at) if p.path=='/api/v2/snapshot' else store.snapshot(at))
                 if p.path=='/api/v1/history':
                     after=int(q.get('after',['0'])[0]); limit=int(q.get('limit',['100'])[0]);
                     if after<0 or not 1<=limit<=500: raise ValueError()
@@ -327,13 +389,19 @@ def server(store,port):
                 return self.send(200,{})
             except (ValueError,KeyError,TypeError,AttributeError,OverflowError,RecursionError): return self.send(400,{'error':'unsupported or malformed telemetry batch'})
             except sqlite3.Error: return self.send(503,{'error':'journal unavailable'})
-    httpd=ThreadingHTTPServer(('127.0.0.1',port),Handler); print(f'Sentinel http://127.0.0.1:{port}/',flush=True); httpd.serve_forever()
+    httpd=ThreadingHTTPServer(('127.0.0.1',port),Handler); print(f'Sentinel http://127.0.0.1:{port}/',flush=True)
+    print('Sentinel entry '+canon({'source':live_entry.source,'path':str(live_entry.path),'sha256':live_entry.sha256}),flush=True)
+    httpd.serve_forever()
 
 def main():
     os.umask(0o077); p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='cmd',required=True)
     i=sub.add_parser('init'); i.add_argument('--config',type=Path,required=True); i.add_argument('--namespace',required=True); i.add_argument('--ttl',type=int,default=90); i.add_argument('--project-id',required=True); i.add_argument('--title',required=True); i.add_argument('--roster',type=Path,required=True)
     b=sub.add_parser('bind'); b.add_argument('--config',type=Path,required=True); b.add_argument('--node',required=True); b.add_argument('--seat',required=True)
-    s=sub.add_parser('serve'); s.add_argument('--config',type=Path,required=True); s.add_argument('--db',type=Path,required=True); s.add_argument('--port',type=int,default=8766)
+    s=sub.add_parser('serve'); s.add_argument('--config',type=Path,required=True); s.add_argument('--db',type=Path,required=True); s.add_argument('--port',type=int,default=8766); s.add_argument('--unh-overlay',action='store_true',help='Opt in to the shared loopback UNH overlay (4788) for this configured project; off by default')
+    s.add_argument('--public-origin',type=local_public_origin,help='Explicit loopback HTTP origin for local port forwarding, e.g. http://127.0.0.1:8772; never trusts forwarded headers')
+    s.add_argument('--web-entry',type=Path,help='Explicit project-owned HTML entry created by materialize-entry; assets remain packaged')
+    w=sub.add_parser('materialize-entry',help='Create a project-owned live HTML entry without starting a server or enabling UNH')
+    w.add_argument('--output',type=Path,required=True,help='New .html file in an existing project directory; never overwritten')
     a=p.parse_args()
     if a.cmd=='init':
         token(a.namespace)
@@ -347,6 +415,11 @@ def main():
         c['bindings'][a.node]=a.seat; tmp=a.config.with_suffix(a.config.suffix+'.new')
         with tmp.open('x') as f: json.dump(c,f,indent=2)
         tmp.replace(a.config)
+    elif a.cmd=='materialize-entry':
+        try: print(canon(entry_ui.materialize_entry(ROOT/'web/live.html',a.output)))
+        except (OSError,ValueError) as error: p.error(str(error))
     else:
-        a.db.parent.mkdir(parents=True,exist_ok=True); server(Store(a.db,load_config(a.config)),a.port)
+        try: live_entry=entry_ui.load_entry(ROOT/'web/live.html',a.web_entry)
+        except (OSError,ValueError) as error: p.error(str(error))
+        a.db.parent.mkdir(parents=True,exist_ok=True); server(Store(a.db,load_config(a.config)),a.port,unh_overlay=a.unh_overlay,public_origin=a.public_origin,live_entry=live_entry)
 if __name__=='__main__': main()

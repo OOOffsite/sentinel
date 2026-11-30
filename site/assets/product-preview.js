@@ -1,11 +1,11 @@
-(() => {
+(async () => {
   'use strict';
   const root = document.getElementById('product-preview');
   if (!root) return;
   const data = window.SentinelProductPreviewData;
-  const factories = window.SentinelProductPreviewRenderers;
+  const assetBase = new URL('.', document.currentScript.src);
   const $ = id => document.getElementById(`product-${id}`);
-  if (!data || !factories) {
+  if (!data) {
     $('description').textContent = 'The bundled product preview could not load. The guides and reference remain available.';
     return;
   }
@@ -21,11 +21,40 @@
     return node;
   };
   let mode = 'simulation', moment = 0, team = 'all', selected = 'foundation.lead';
-  const simulation = factories.simulation($('canvas'), value => text('links', value));
-  const observation = factories.observed($('observed-svg'), node => {
-    selected = node;
+  const host = $('shared-mesh');
+  const shadow = host.attachShadow({mode:'open'});
+  try {
+    await import(new URL('product-preview-elements.js', assetBase));
+    const styles = document.createElement('link');
+    styles.rel = 'stylesheet';
+    styles.href = new URL('product-preview-elements.css', assetBase).href;
+    const loaded = new Promise((resolve, reject) => { styles.onload = resolve; styles.onerror = reject; });
+    shadow.append(styles);
+    await loaded;
+  } catch {
+    text('description', 'The shared UI preview could not load. The documentation remains available.');
+    return;
+  }
+  const scopeStyle = document.createElement('style');
+  scopeStyle.textContent = ':host{display:block;color:var(--fg);font:13px system-ui,sans-serif}sentinel-constellation{display:block;border:0;border-radius:0}.meshstage{height:410px;min-height:350px}.mesh>.head h2,sentinel-time-machine,[data-view="expand"]{display:none}.mesh>.head{justify-content:flex-end}.mesh-tools{flex-wrap:wrap}@media(max-width:640px){.meshstage{height:350px}}';
+  shadow.append(scopeStyle);
+  const mesh = document.createElement('sentinel-constellation');
+  mesh.className = 'mesh';
+  shadow.append(mesh);
+  mesh.addEventListener('seat-select', event => {
+    if (mode === 'simulation') selected = event.detail.id;
+    else {
+      const seat = data.observed[moment].seats.find(s => s.seat === event.detail.id);
+      if (!seat) return;
+      selected = seat.node_id;
+    }
     render();
   });
+  const meshRoster = data.planned.map(r => ({id:r.seat,team:r.team,label:r.seat.split('.').slice(1).join('.'),lead:r.seat.endsWith('.lead')}));
+  const simulatedLinks = data.teams.flatMap(t => ids.filter(id => id.startsWith(t.id+'.') && id !== t.id+'.lead').map(id => ({from:t.id+'.lead',to:id,alpha:.16})));
+  for (let i=0;i<data.teams.length;i++) for (let j=i+1;j<data.teams.length;j++) simulatedLinks.push({from:data.teams[i].id+'.lead',to:data.teams[j].id+'.lead',alpha:.34});
+  const describe = event => [event.data.mission,event.data.agent,event.data.target ? '→ '+event.data.target : '',event.data.state,event.data.result].filter(Boolean).join(' · ') || event.type;
+
 
   function selectionOptions() {
     $('agent').replaceChildren();
@@ -97,15 +126,32 @@
     for (const event of events) {
       const row = make('li', '');
       const detail = make('span', '');
-      detail.append(make('b', '', event.type.slice(6, -3).toUpperCase()), make('span', '', simulation.describe(event)));
+      detail.append(make('b', '', event.type.slice(6, -3).toUpperCase()), make('span', '', describe(event)));
       row.append(make('span', 'product-event-time', format(event.atlasoffset)), detail);
       $('events').append(row);
     }
   }
 
   function renderMesh() {
-    if (mode === 'simulation') simulation.render(data.snapshots[moment], selected, team);
-    else observation.render(data.observed[moment], selected);
+    const simulated = mode === 'simulation';
+    const snapshot = simulated ? data.snapshots[moment] : data.observed[moment];
+    const observations = new Map((simulated ? [] : snapshot.seats).map(seat => [seat.seat, seat]));
+    const agents = simulated ? new Map(snapshot.agents) : new Map(ids.map(id => {
+      const seat=observations.get(id);
+      return [id,{state:seat?.activity || 'unobserved',observed:Boolean(seat),needsInput:seat?.needs_input === 'yes'}];
+    }));
+    mesh.data = {origin:simulated?'simulated':'observed', label:simulated?'RECORDED SIMULATION':'SYNTHETIC FIXTURE',
+      summary:simulated?'Included fictional recording':'Example observations · no fleet connection',
+      centerTitle:simulated?'ATLAS':'SYNTHETIC PREVIEW', centerSubtitle:simulated?'RECORDED SIMULATION':'ROSTER / OBSERVATIONS',
+      teams:data.teams,roster:meshRoster,agents,visible:new Set(ids.filter(id => team === 'all' || id.startsWith(team+'.'))),
+      selected:simulated?selected:snapshot.seats.find(s=>s.node_id===selected)?.seat,
+      tones:simulated?tone:{working:1,idle:.48,'needs-input':.85,unknown:.35,unobserved:.15},
+      glyphs:simulated?{idle:'·',planning:'◇',coding:'▪',review:'◈',testing:'+',syncing:'↔',blocked:'!',offline:'×',unknown:'?'}:{working:'●',idle:'·','needs-input':'!',unknown:'?',unobserved:'○'},
+      linksAvailable:simulated,links:simulated?simulatedLinks:[],
+      messages:simulated?snapshot.sent.map(e=>({from:e.data.agent,to:e.data.target,at:e.atlasoffset})):[],
+      time:simulated?snapshot.at:0,motion:false,
+      incidents:new Set(simulated?snapshot.incidents.map(([,e])=>e.data.agent):[])};
+    mesh.canvas.setAttribute('aria-label', simulated ? 'Included simulation constellation. Use the agent dropdown for equivalent recorded details.' : 'Synthetic observation fixture. Use the agent dropdown for equivalent example details. No message links.');
   }
 
   function render() {
@@ -131,7 +177,7 @@
     } else {
       const snapshot = data.observed[moment], agent = snapshot.seats.find(s => s.node_id === selected);
       text('kpi-seats', `${snapshot.seats.length} / 128`);
-      text('kpi-active', snapshot.seats.filter(s => s.presence === 'running').length);
+      text('kpi-active', snapshot.seats.some(s => s.presence !== 'unknown') ? snapshot.seats.filter(s => s.presence === 'running').length : '—');
       text('kpi-third', `${snapshot.ttl_seconds}s`);
       text('kpi-fourth', 'Unknown');
       text('position', snapshot.label.toUpperCase());
@@ -160,11 +206,9 @@
     $('all-teams').disabled = mode === 'observed';
     $('mode-simulation').setAttribute('aria-pressed', String(mode === 'simulation'));
     $('mode-observed').setAttribute('aria-pressed', String(mode === 'observed'));
-    $('canvas').toggleAttribute('hidden', mode !== 'simulation');
-    $('observed-svg').toggleAttribute('hidden', mode !== 'observed');
     $('legend').hidden = mode !== 'simulation';
     text('origin', mode === 'simulation' ? 'Included simulation · recorded sample data' : 'Observed UI · synthetic fixtures, not live data');
-    text('mode-note', mode === 'simulation' ? 'Original Atlas renderer · frozen moments' : 'Original observed renderer · example freshness states');
+    text('mode-note', mode === 'simulation' ? 'Shared UI · recorded simulation' : 'Shared UI · synthetic observation fixtures');
     text('mesh-title', mode === 'simulation' ? '128-seat constellation' : 'Observed mesh');
     text('kpi-label-seats', mode === 'simulation' ? 'Visible seats' : 'Fixture / planned seats');
     text('kpi-label-active', mode === 'simulation' ? 'Busy in sample' : 'Running in fixture');
@@ -201,11 +245,5 @@
     moment = Number(event.target.value);
     render();
   });
-  $('canvas').addEventListener('click', event => {
-    const id = simulation.hit(event);
-    if (id) { selected = id; render(); }
-  });
-  if ('ResizeObserver' in window) new ResizeObserver(renderMesh).observe($('canvas').parentElement);
-  else window.addEventListener('resize', renderMesh);
   changeMode('simulation');
 })();

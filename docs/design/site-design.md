@@ -1,6 +1,6 @@
 # Sentinel public site design
 
-Date: 2026-11-24. Scope: static marketing site and shared documentation presentation. Package 0.4.0; observation contract 1.1.0 and simulation contract 1.0.0 unchanged.
+Date: 2026-11-24. Scope: static marketing site and shared documentation presentation. Observation contract 1.1.0 and simulation contract 1.0.0 unchanged; package versioning is tracked separately.
 
 ## Brief
 
@@ -10,9 +10,9 @@ Introduce Sentinel to developers operating OpenRig-managed Codex and Claude Code
 
 The homepage introduces the product with compact editorial typography, then gives the full-width centerpiece to Sentinel’s own interface. The team constellation, activity glyphs, team strips, agent inspector, metadata panel, and replay controls come from the app’s existing visual language.
 
-The fleet simulation uses the original canvas renderer and three frozen moments projected from the included recording. A second mode uses the original observed SVG renderer with explicit synthetic fixtures. Persistent labels distinguish the two views; simulated phases and message signals are never described as observed telemetry capabilities. Visitors can select a team or seat and scrub between samples without a daemon connection.
+Both modes use the same native constellation component as the applications. Simulation mode supplies three frozen moments from the included recording; observed mode supplies explicit synthetic fixtures. Persistent labels distinguish the two views; simulated phases and message signals are never described as observed telemetry capabilities. Visitors can select a team or seat and scrub between samples without a daemon connection.
 
-The source runtime pages are unchanged. The public preview excludes their startup, polling, mock socket, and background animation paths. Rendering is driven by user input and resize. [Product preview provenance](product-preview.md) records extraction and verification details.
+Both application pages compose shared UI elements with separate runtime adapters. The public preview imports the same component source, scopes the shared stylesheet around its mesh, and supplies static models with motion disabled. It never imports the runtime adapters or connects to a receiver. [Product preview provenance](product-preview.md) records source mirroring, reducer verification and browser-review limits.
 
 The existing aperture logo remains the shared brand identity. The application now carries the product story; an abstract brand graphic is no longer the hero. Guides, wiki, reference navigation, and the original system-font palette remain shared with the rest of the site.
 
@@ -30,7 +30,7 @@ Sources were fetched as text on 2026-11-24. These observations are about informa
 ## Shared build contract
 
 - `site/index.html` is the homepage template. The builder inserts the product preview HTML fragment at its single marked slot.
-- `tools/build_product_preview.py --check` verifies the committed fixture/renderer asset against the source app without Node or network access. Regeneration additionally checks the original reducer with Node.
+- `tools/build_product_preview.py --check` verifies the fixture data and mirrored shared module/style without Node or network access. Regeneration imports the pure shared simulation reducer for an independent projection comparison.
 - `site/docs-template.html` accepts `{{TITLE}}`, `{{CONTENT}}`, `{{TOC}}`, and `{{ROOT}}`; the root prefix ends in `/`.
 - The template expects rendered Markdown content to supply the document's `h1`.
 - The parent builder owns Markdown rendering, title escaping, local link rewriting, generated HTML, and copying source contracts and license.
