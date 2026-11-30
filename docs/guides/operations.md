@@ -68,7 +68,7 @@ Read `/api/v1/status`, `/api/v1/snapshot`, and exporter output. Compare source t
 | Port already in use | Choose another free loopback port; do not stop an unrelated process. |
 | Incomplete preparation | Inspect generated receipts, worktrees, branches before retry. |
 | Fresh API, blank or broken dashboard | Compare the running receiver version with the installed package and the HTML's required asset routes. API receipt does not prove UI delivery. |
-| Browser says `local requests only` | Capture the actual request Host, Origin and Sec-Fetch-Site headers. Use the configured loopback origin; do not remove request guards or infer the cause from a separate command-line request. |
+| Browser says `local requests only` | Capture Host, Origin and Fetch Metadata headers. The unreleased receiver permits user-activated top-level navigation to the two HTML documents with an allowed Host and no Origin; API/assets keep their guards. Use the configured loopback origin and the [document navigation contract](../reference/api.md#read-routes). |
 
 ## Read failures and change notifications — unreleased
 
@@ -82,20 +82,40 @@ Transient replay failures retry the selected cursor. An HTTP 400 for an invalid
 cursor is not retried indefinitely. Pause before the first snapshot still requests
 a snapshot. If the v2 snapshot route returns 404, the viewer uses v1 for the
 session until an explicit Follow action re-probes v2. Normal Follow preserves
-comparison marks; a namespace change or regressing journal counter clears them.
+comparison marks; a namespace change, receiver-epoch change or regressing journal
+counter clears them.
 
 The receiver also provides the optional [change notification stream](../reference/api.md#change-notifications--unreleased)
 at `/api/v2/events`. It emits committed legacy/native counters and receiver pings,
 not observations. A native-only insert can notify a reader without moving the
-legacy cursor. Re-read snapshots after notifications and reconnects; keep periodic
-reads for freshness and fallback. The endpoint permits four concurrent streams.
-A fifth returns 503, so close unused connections. A healthy stream does not prove
-source reachability, successful intake or fresh seat evidence.
+legacy cursor. The dashboard reads snapshots after notifications, coalesces bursts
+to at most one read per second, and keeps a ten-second age refresh. Displayed ages
+can consequently lag by up to ten seconds, separate from source freshness. If a
+stream fails or stays silent for twenty seconds, the dashboard falls back to
+two-second polling and reconnects with 2, 4, 8 and then 30-second delays.
+
+Pause, hidden-page and page-exit transitions close the stream. Returning to a
+visible live view refreshes the snapshot and reconnects. The endpoint permits four
+concurrent streams; a fifth returns 503. Connections rotate after a 300-second
+lifetime target, which can overrun during in-flight work. Rotation does not reset
+the receiver epoch or turn notifications into replayable history. A healthy
+stream does not prove source reachability, successful intake or fresh seat evidence.
 
 Intake rejections now include fixed [diagnostic codes](../reference/api.md#intake-error-details--unreleased).
-Inspect the response at the exporter/receiver boundary when troubleshooting;
-the pinned exporter does not make these bodies visible in the browser. An accepted
-empty batch or exact duplicate can return 200 without moving a journal counter.
+The pinned exporter does not make these bodies visible in the browser. The
+independent `/api/v2/intake` projection supplies request counts to the coverage
+panel instead: requests, rejected, empty and fixed rejection types. These are
+**current receiver-local requests**, including during replay, and include every
+local client and exact duplicate. They are not producer delivery or inserted-row
+counts. No rejection type is called latest because wall-clock timestamps can regress.
+
+The viewer reads intake on startup and every ten seconds while visible, with a
+five-second timeout. It preserves a stale diagnostic view on transient failure
+without making the observation unavailable. A 404/405 marks the capability absent;
+Follow re-probes it. Saturated counts display `≥` rather than a false exact total.
+An accepted empty batch or exact duplicate can return 200 without moving a journal
+counter. A failed response write can leave committed data uncounted. See the
+[intake scope and limits](../reference/api.md#receiver-intake-counts--unreleased).
 Do not alter checkpoint identity or reset history to force visible advancement.
 
 ## Upgrade a running consumer

@@ -14,6 +14,7 @@ Observed metadata, declared topology, and simulation are separate categories.
 | Journal cursor | Local receipt order | Source causality or full history |
 | Stream change notification | Receiver reported committed journal counters | Fresh evidence, new source activity or complete event history |
 | Stream ping | Receiver stream delivered a heartbeat | Exporter/source health or successful intake |
+| Receiver intake count | A local POST handler wrote its response to the socket | Client receipt, producer identity, new rows or complete request history |
 | Simulation | Illustrative behavior | Actual telemetry |
 
 ## Unknown is a result
@@ -54,6 +55,23 @@ not advance for native-only receipts.
 When reads or rendering fail, the dashboard retains the last view and labels it
 unavailable. That retained view is not a current activity claim. Normal Follow
 preserves comparison marks within the same namespace and non-regressing history.
+
+The browser re-reads evidence after stream notifications and periodically for age
+changes. A stream ping cannot keep old source evidence fresh. A receiver-epoch
+change or counter regression clears comparison marks and selected evidence;
+routine stream rotation preserves the epoch. Stream notifications never move a
+paused replay view. The coverage panel's latest receipt field remains current
+receiver metadata while replay shows the selected receipt cursor.
+
+Intake counts in `/api/v2/intake` and the coverage panel are current receiver-local
+requests, even during replay. `records_received` includes exact duplicates and
+native-only input; `no_record` means accepted input normalized to zero rows.
+Neither counts source events. Every local client contributes, and counting starts
+anew on receiver restart. A successful socket write does not establish client
+receipt; committed telemetry can precede a failed, uncounted response write.
+Parser failures, stalled requests and GETs are outside the counts. Saturation is a
+lower bound, and regressing wall-clock timestamps cannot identify the latest
+rejection type. Diagnostic unavailability leaves observation availability separate.
 
 ## Proposed evidence domains
 

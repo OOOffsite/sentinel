@@ -39,6 +39,13 @@ Selection uses the latest unique admitted sample ID, including explicit failures
 
 Exact envelope retries deduplicate without changing their receipt, sample ID or anchor. A newly sampled timestamp is a new observation. Native delivery is best effort and has no separate durable retry queue. Historical completeness remains unknown.
 
+The unreleased receiver's [change stream and intake diagnostics](api.md) are
+separate operational signals. A stream notification reports the highest inserted
+native sample ID, which can include samples excluded by admission. Intake counts
+requests, including duplicate native payloads, after the response is written to
+the server socket. Neither signal changes native admission or proves fresh source
+evidence, client receipt or complete delivery.
+
 ## Exporter reuse and enabling
 
 The packaged `atlas_sentinel.tools.native_exporter` launcher runs the packaged Node module alongside the exact external upstream module in one process. It verifies upstream SHA256 `c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7` before importing its public builders, checkpoint functions and original queue/seat transaction.

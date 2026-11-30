@@ -55,10 +55,13 @@ These do not replace observation or initialization schemas. See [source and repl
 | File | Purpose |
 | --- | --- |
 | [Intake error](../../contracts/intake-error.schema.json) | Fixed rejection code, processing stage, HTTP status and retry classification added to existing POST error bodies. |
+| [Intake projection](../../contracts/intake.schema.json) | 1.0.0 receiver-local request counts across 17 fixed success/rejection tuples. |
 | [Stream event](../../contracts/stream-event.schema.json) | 1.0.0 JSON data for named `snapshot` events from `/api/v2/events`. |
-| [TypeScript declarations](../../contracts/types.d.ts) | `IntakeError` and `StreamEvent` consumer shapes; JSON Schemas retain the value constraints. |
+| [TypeScript declarations](../../contracts/types.d.ts) | `IntakeError`, `IntakeProjection`, exact `IntakeOutcome` tuples and `StreamEvent` consumer shapes; values still require runtime validation. |
 
 The [HTTP API](api.md) defines event framing, capacity, heartbeat and reconnect behavior. A stream event is a notification to re-read evidence, not a replacement snapshot or a durable replay cursor. Its receiver epoch is independent of the source boot, namespace, exporter instance and checkpoint. The highest inserted native sample ID can differ from the latest admitted sample selected for display.
+
+The intake projection shares that receiver epoch and contains current process-lifetime counts, including while the observation view is replaying history. Its 17 exact code/stage/status/retryable tuples must not be treated as independent enums that permit arbitrary combinations. Counts are positive safe integers and saturate at `9007199254740991`; timestamps remain canonical uint64 decimal strings. TypeScript aliases cannot enforce string patterns or numeric bounds. The intake JSON Schema describes a canonical decimal string of up to 20 digits; browser validation additionally enforces the uint64 ceiling, unique outcome codes and the epoch token pattern. See [receiver intake semantics](api.md#receiver-intake-counts--unreleased) for the response-write boundary and excluded failures.
 
 These additions preserve observation/configuration 1.1.0, native evidence/configuration 1.0.0, snapshot v2 2.0.0 and simulation 1.0.0. Success bodies and the upstream exporter's checkpoint transaction remain unchanged. New package installation does not restart or verify an existing consumer.
 
