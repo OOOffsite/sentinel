@@ -23,6 +23,13 @@ See [architecture](wiki/architecture.md), [API](reference/api.md), [contracts](r
 
 The reviewed native source is OpenRig 0.7.21 and exporter commit `1beecce96befec880a93f60b11d83b44d7347620`. Verify the exact source/runtime pairing before deployment. Keep one exporter per journal/namespace and preserve checkpoint-bound identity. Changing an instance, namespace or source binding requires a reviewed migration.
 
+The [source coverage reference](reference/source-coverage.md) inventories what
+that pin reads, emits, retains and displays. In particular, `--rig` scopes seat
+inventory and optional native evidence; queue transitions remain daemon-wide.
+The queue API rejects rig/node filters, and a Sentinel namespace is not proof of
+queue-to-project attribution. Duration histograms retain counts only; traces,
+finite event history and native mission acceptance are not supported projections.
+
 Observation/configuration 1.1.0, native evidence 1.0.0, snapshot v2 2.0.0 and simulation 1.0.0 remain preserved. Optional evidence-v3 uses a separate source configuration and revision history. No prompt, transcript, tool body or raw message capture is introduced.
 
 The loopback receiver trusts the OS account. Host/Origin guards are browser protections, not tenant authentication. Shared-server registration, remote access and archival storage are [planned work](wiki/namespace-pilot-acceptance.md), not capabilities of the released package.

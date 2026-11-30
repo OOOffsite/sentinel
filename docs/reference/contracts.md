@@ -43,6 +43,12 @@ These are preserved legacy simulation specifications. The recording retains its 
 
 Configuration 1.1.0 differs from the legacy 1.0 configuration. Preserve old journals and explicitly create or migrate configuration/history. The exporter pin and interoperability gates are in [ADR-S01](../INTEGRATION.md). Unsupported evidence stays unknown.
 
+Use the [source coverage matrix](source-coverage.md) to distinguish fields that
+exist upstream from fields the pinned exporter emits and Sentinel retains.
+Schema acceptance alone does not establish source collection or a UI/MCP
+projection. The matrix also records intentional exclusions and acceptance gates
+for deferred data classes.
+
 ## Additive native evidence — available since 0.5.0
 
 | File | Version and purpose |

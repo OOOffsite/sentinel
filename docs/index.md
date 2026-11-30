@@ -34,6 +34,7 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 - [MCP tools and resources](reference/mcp.md)
 - [Schema and type catalog](reference/contracts.md)
 - [Optional native evidence](reference/native-evidence.md)
+- [Source coverage and missing-data diagnosis](reference/source-coverage.md) — exact OpenRig/exporter pins, retained fields and explicit gaps.
 - [V3 evidence and coverage API](reference/api.md#optional-evidence-and-coverage--available-since-070a0)
 - [Synthetic evidence configuration and validation](reference/cli.md#synthetic-configuration-validation-without-activation)
 - [Asynchronous performance follow-up](reference/async-performance.md) — keep the adopted clock index; measured costs and limits.

@@ -53,7 +53,14 @@ The receiver trusts the local OS account. Host, Origin and Fetch Metadata guards
 
 The current receiver is configured for one project and namespace. Use one exporter per journal and namespace; configuration and exporter instance are journal-bound. Immutable source identifiers require authoritative bindings. Roster order, display names, a listening port and a recent file are not identity or liveness evidence.
 
-OpenRig queue telemetry can remain daemon-wide even when the exporter filters seats with `--rig`. A dedicated daemon may be needed for strict project isolation. The future shared, namespaced Sentinel server must make registration, authorization and storage isolation explicit; it is not implied by adding an MCP adapter.
+OpenRig queue transitions are daemon-wide at the reviewed pin, even when the
+exporter filters seats with `--rig`; that source route rejects rig/node filters.
+A dedicated daemon may be needed for strict project isolation. The
+[source coverage map](../reference/source-coverage.md) separates this path from
+rig-bound inventory/native reads and identifies each retained field and missing
+projection. The future shared, namespaced Sentinel server must make registration,
+authorization and storage isolation explicit; it is not implied by adding an MCP
+adapter.
 
 ## Agentic integrations and future boundaries
 

@@ -8,6 +8,7 @@ The wiki lives alongside the code and is published with the site. Documentation 
 
 - [Architecture](architecture.md): component responsibilities and data flow.
 - [Observation model](observation-model.md): identity, freshness, replay, and uncertainty.
+- [Source coverage](../reference/source-coverage.md): source routes, retained fields, unsupported data and missing-data decisions.
 - [MCP architecture](../design/mcp-architecture.md): editable UML, bounded reads and agentic integration boundaries.
 - [Interactive API explorer](../../site/api/index.html): rendered schemas and synthetic request/state examples.
 - [Integration decision](../INTEGRATION.md): ADR-S01 and proposed enhancements.
