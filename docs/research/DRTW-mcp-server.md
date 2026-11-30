@@ -63,6 +63,6 @@ or guarantee future resolutions. Dependency updates require adapter tests.
   timeouts and packaging. Documentation includes editable UML and rendered SVG.
 
 See the [MCP guide](../guides/mcp.md), [MCP reference](../reference/mcp.md) and
-[architecture](../design/mcp-architecture.md). The parent release gate additionally
+[architecture](../design/mcp-architecture.md). The 0.8 release gate additionally
 requires namespace registration and a two-project server/UI slice; this adapter
 alone does not satisfy that milestone.

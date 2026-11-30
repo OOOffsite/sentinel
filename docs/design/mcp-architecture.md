@@ -1,6 +1,6 @@
 # MCP architecture and evidence boundaries
 
-Sentinel's MCP workstream adds a **read-only stdio adapter** to the existing receiver APIs. It gives an authorized MCP client the same bounded evidence semantics as other readers. It does not add a collector, daemon, remote HTTP listener, queue controller or automatic harness integration.
+Sentinel's MCP interface adds a **read-only stdio adapter** to the existing receiver APIs. It gives an authorized MCP client the same bounded evidence semantics as other readers. It does not add a collector, daemon, remote HTTP listener, queue controller or automatic harness integration.
 
 Status: **development implementation; locally verified with real SDK stdio clients and an isolated receiver**. The 0.7.0a0 receiver remains the baseline. This document is not a release record, proof of installation in a live client, or completion of the 0.8 pilot. The [architecture wiki](../wiki/architecture.md) is the public overview; [HTTP API](../reference/api.md) and [contract catalog](../reference/contracts.md) remain authoritative for underlying payloads.
 
@@ -99,6 +99,6 @@ Rebuild with:
 
 The helper renders an explicit list of seven sources to `site/assets/diagrams/mcp-*.svg`. It performs no network request or source discovery. Review the source and generated SVG together, validate accessible SVG titles/descriptions and absence of active/external SVG references, check every label at full size, and use the supplied text equivalents at narrow widths. Keep cross-links, captions and underlying API references synchronized when a contract changes.
 
-Verification belongs to two scopes: local PlantUML rendering/XML and visual inspection for this asset set; protocol, packaging, failure-path and receiver integration tests for the MCP implementation. A local render does not establish mobile browser acceptance, screen-reader behavior, a GitHub Pages deployment or live-client adoption. The integration handoff must record those results separately.
+Verification belongs to two scopes: local PlantUML rendering/XML and visual inspection for this asset set; protocol, packaging, failure-path and receiver integration tests for the MCP implementation. A local render does not establish mobile browser acceptance, screen-reader behavior, a GitHub Pages deployment or live-client adoption. The verification record reports those results separately.
 
-Local asset verification on 2026-11-30: all seven sources rendered with PlantUML 1.2025.9 and Graphviz 14.0.2; every SVG parsed as XML with accessible title/description metadata and no active or external references; all 38 relative file links in the two architecture documents resolved. The diagram set was visually inspected as local PNG renders. Browser/mobile and live-client acceptance remain separate integration checks.
+Local asset verification on 2026-11-30: all seven sources rendered with PlantUML 1.2025.9 and Graphviz 14.0.2; every SVG parsed as XML with accessible title/description metadata and no active or external references; all 38 relative file links in the two architecture documents resolved. The diagram set was visually inspected as local PNG renders. Desktop/mobile results are recorded in [MCP verification](../reference/mcp-verification.md); live-client adoption remains a separate check.

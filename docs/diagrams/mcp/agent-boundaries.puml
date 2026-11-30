@@ -9,7 +9,7 @@ skinparam ranksep 32
 [Read-only MCP boundary\nClient → stdio adapter → bound GET] as mcp
 rectangle "Separate integration contracts\n\nProject-local hooks: source quality\nUNH daemon: service control / recovery\nIPC: local workflow notifications\nA2A: peer coordination" as future #0e181f
 rig -down-> sentinel : Shipped metadata path
-sentinel -down- mcp : Adapter workstream; reads only
+sentinel -down- mcp : Read-only adapter
 mcp -down[dashed]- future : Requires explicit, versioned adapters
 note bottom of future
   Future hooks / recovery / A2A are not MCP tools.

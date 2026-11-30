@@ -3,7 +3,7 @@
 The development MCP adapter gives agents read-only access to a running Sentinel
 receiver through seven tools and static schema resources. It uses the official
 Python MCP SDK over stdio. The released 0.7.0a0 package does not include this
-adapter; use a reviewed source checkout until the parent 0.8 milestone is
+adapter; use a reviewed source checkout until the 0.8 release milestone is
 qualified and published. This work does not by itself qualify that milestone.
 
 ## Install the optional extra

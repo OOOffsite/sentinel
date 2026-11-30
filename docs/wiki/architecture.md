@@ -2,7 +2,7 @@
 
 Sentinel retains evidence about a fleet without becoming its execution controller. OpenRig owns native agent lifecycle and queue state; the pinned exporter owns native-source collection. Sentinel validates the supported metadata, commits a journal, and exposes bounded projections to its dashboard and other read clients.
 
-This page describes the **0.7.0a0 implementation baseline** and the separate **MCP development workstream**. It does not certify a running consumer or claim that the namespaced 0.8 pilot, project hooks, recovery integration, or remote deployment are complete. Consult [status and readiness](../STATUS.md) for release evidence and [the namespace pilot acceptance plan](namespace-pilot-acceptance.md) for later work.
+This page describes the **0.7.0a0 implementation baseline** and the separate **MCP development interface**. It does not certify a running consumer or claim that the namespaced 0.8 pilot, project hooks, recovery integration, or remote deployment are complete. Consult [status and readiness](../STATUS.md) for release evidence and [MCP verification](../reference/mcp-verification.md) for the tested adapter scope.
 
 ## Current evidence architecture
 
@@ -63,14 +63,14 @@ OpenRig queue telemetry can remain daemon-wide even when the exporter filters se
 
 | Mechanism | Architectural role | Current boundary |
 | --- | --- | --- |
-| Project-local harness hooks | Improve explicitly allowed telemetry at its source. | Hook admission, provenance, removal and preservation of existing hooks belong to the namespaced pilot workstream. The MCP adapter installs none. |
+| Project-local harness hooks | Improve explicitly allowed telemetry at its source. | Hook admission, provenance, removal and preservation of existing hooks require separate integration qualification. The MCP adapter installs none. |
 | UNH daemon and service registry | Own reviewed service commands, dependencies, restart and continuity controls. | A future recovery evidence domain must keep service existence, readiness and observed progress separate. Sentinel reads evidence; an MCP call does not restart a service. |
 | SSE | Notify a local UI that retained projections changed. | Implemented bounded receiver invalidations; no message history or orchestration channel. |
 | IPC | Carry local workflow notifications under their own contract. | A documentation notification is not a committed Sentinel telemetry observation. |
 | A2A | Coordinate peer agents through an explicit protocol. | No Sentinel A2A server is shipped here. Delivery is not acknowledgment, comprehension or task completion. |
 | MCP stdio | Let an authorized model/harness client query retained Sentinel evidence. | Development adapter with read tools and static contract resources; no write or session-control tools. |
 
-The [pilot acceptance plan](namespace-pilot-acceptance.md) tracks namespace, onboarding, selected integrations and remote-mode qualification. Storage/cache choices and archival retention remain that workstream's decisions. These diagrams do not add Redis, a broker, a remote transport or an archive implementation to the current SQLite baseline.
+Multi-project registration, onboarding and remote access require separate qualification. Additional storage, caching and archival behavior are not implemented by the MCP adapter. These diagrams do not add Redis, a broker, a remote transport or an archive implementation to the current SQLite baseline.
 
 ## Publication and adaptable diagrams
 

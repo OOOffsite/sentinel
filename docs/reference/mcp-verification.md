@@ -1,7 +1,6 @@
 # MCP and interactive reference verification
 
-Development verification on 2026-11-30, isolated branch `codex/sentinel-mcp`.
-The source baseline is parent commit `108ce18`. These checks do not qualify the
+Development verification on 2026-11-30 against the 0.7 receiver baseline. These checks do not qualify the
 complete 0.8.0a0 namespace milestone or claim adoption in a live user client.
 
 ## Observed results
@@ -27,8 +26,7 @@ Independent code review found transient HTTP 503 incorrectly classified as
 nonretryable. The adapter now preserves retryability for 429/502/503/504, and a
 failure-then-explicit-retry test confirms recovery without an automatic retry.
 
-Logs and review screenshots are retained in the workstream handoff evidence;
-the test sources below provide the reproducible acceptance checks. Tests do not
+The test sources below provide reproducible acceptance checks. Tests do not
 claim a load/capacity benchmark, remote-auth assurance, cross-browser coverage,
 or live Claude Code/Codex registration. Linux Python 3.11–3.14 CI is configured
 to install the optional extra; a local run is not that hosted CI result.
@@ -53,13 +51,12 @@ See [MCP test source](https://github.com/OOOffsite/sentinel/blob/main/tests/test
 
 ## Publication and adoption
 
-The code and docs are under development until merged and published by the main
-workstream. Local tests establish their stated fixtures, not remote hosting,
+The adapter is development code until included in a published package release. Local tests establish their stated fixtures, not remote hosting,
 operator capacity or live harness integration. Client-specific registration,
 hooks, daemon/IPC/A2A integration, remote authentication and the namespace pilot
 remain independent work with separate acceptance. Version files remain 0.7.0a0
-until the parent completes its full release gate; this adapter is not in that
+until the complete release milestone is qualified; this adapter is not in that
 already-published artifact.
 
-No Plane target or PM key has been established for this workstream. The canonical
-repository docs and existing GitHub Pages wiki are its documentation surfaces.
+The repository documentation and GitHub Pages wiki share the same reviewed
+source files. Publishing documentation does not establish installed-client adoption.
