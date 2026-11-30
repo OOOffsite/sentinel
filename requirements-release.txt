@@ -1,5 +1,6 @@
-# Build-time tools only; Sentinel's installed CLI has zero runtime dependencies.
+# Build-time tools only; Sentinel's core receiver has no third-party dependencies.
 build>=1.2.2,<2
 setuptools>=77,<83
 wheel>=0.45,<1
 twine>=6,<7
+packaging>=24,<27

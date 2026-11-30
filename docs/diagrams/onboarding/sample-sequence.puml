@@ -1,0 +1,35 @@
+@startuml
+!include ../mcp/theme.puml
+title SENTINEL / From native sample to screen
+caption UML sequence · commit, notification and readback are separate
+hide footbox
+participant "OpenRig\nmetadata API" as rig
+participant "Pinned\nexporter" as exporter
+participant "Sentinel\nreceiver + journal" as receiver
+participant "Sentinel\ndashboard" as ui
+exporter -> rig : Request bounded supported metadata
+rig --> exporter : Native sample + source coverage
+exporter -> receiver : POST allowlisted OTLP JSON
+activate receiver #beff63
+receiver -> receiver : Validate, normalize and deduplicate
+alt Valid batch
+  receiver -> receiver : Commit retained metadata
+  receiver --> exporter : HTTP acknowledgment after commit
+else Invalid request
+  receiver --> exporter : Fixed rejection code
+end
+deactivate receiver
+ui -> receiver : GET snapshot + scoped evidence
+receiver --> ui : Retained projection with freshness
+receiver --> ui : SSE invalidation hint
+ui -> receiver : Read projection again
+receiver --> ui : Current retained projection
+note over receiver,ui
+  A successful read proves the receiver answered.
+  Source freshness is evaluated separately.
+end note
+note over rig,exporter
+  The exporter owns native sampling and retry.
+  Sentinel does not query the daemon database.
+end note
+@enduml

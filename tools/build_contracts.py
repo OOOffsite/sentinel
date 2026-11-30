@@ -97,4 +97,10 @@ api['paths']['/api/v2/intake']={'get':{'operationId':'intake','description':'Req
 schema('intake-error.schema.json',obj({'error':string,'code':en(s.INTAKE_CODES),'stage':en(s.INTAKE_STAGES),'status':en({400,403,404,413,415,503}),'retryable':bool_schema}))
 for sig in ('logs','metrics'):
  for status_code in ('400','403','413','415','503'): api['paths']['/v1/'+sig]['post']['responses'][status_code]['content']={'application/json':{'schema':ref('intake-error.schema.json')}}
+api['paths']['/api/v3/hooks']={'get':{'operationId':'hookEvidence',
+ 'description':'Development: bounded independent Claude Code hook receipts from an explicitly configured project-local hook directory. No capture on read, native identity, liveness, task acceptance, replay or SSE invalidation. 404 when disabled.',
+ 'parameters':[{'name':'limit','in':'query','schema':{'type':'integer','minimum':1,'maximum':250,'default':100}}],
+ 'responses':{'200':{'description':'Independent hook metadata; current means recent receipt only','content':{'application/json':{'schema':ref('hook-evidence.schema.json')}}},
+ '400':{'description':'Invalid query'},'403':{'description':'Non-local request'},'404':{'description':'Hook directory not configured'},
+ '503':{'description':'Hook source invalid or binding changed','content':{'application/json':{'schema':ref('hook-evidence.schema.json')}}}}}}
 dump('openapi.json',api)

@@ -69,6 +69,7 @@ def bundled_contract() -> dict:
                 "/api/v3/coverage": "Explicit source coverage and limits",
                 "/api/v3/evidence": "Independent source revisions",
                 "/api/v3/events": "Source evidence invalidation notices",
+                "/api/v3/hooks": "Independent hook receipts (development)",
                 "/v1/logs": "Allowlisted OTLP JSON logs",
                 "/v1/metrics": "Allowlisted OTLP JSON metrics",
             }[path]
@@ -83,6 +84,7 @@ def synthetic_examples(version: str) -> dict:
     # interpretation of TTL, replay anchoring, or evidence limits in JavaScript.
     sys.path.insert(0, str(ROOT / "tools"))
     import sentinel
+    import hook_capture
 
     config = {
         "version": "1.1.0", "project_id": "fixture", "title": "Synthetic API example",
@@ -93,6 +95,12 @@ def synthetic_examples(version: str) -> dict:
     observed = 1_000_000_000_000
     examples: dict = {}
     with tempfile.TemporaryDirectory(prefix="sentinel-api-fixture-") as directory:
+        hook_dir = Path(directory).resolve() / 'hooks'
+        hook_dir.mkdir(mode=0o700)
+        (hook_dir / 'setup.json').write_text(json.dumps({'schema_version': '1.0.0',
+            'project_id': 'fixture', 'namespace': 'fixture', 'harness': 'claude-code', 'hook_token': '0' * 32}))
+        hook_capture.capture(hook_dir, {'hook_event_name': 'PostToolUse', 'session_id': 'synthetic-session',
+                                      'tool_name': 'Read'}, now_ns=observed)
         with patch.object(sentinel.time, "time_ns", return_value=observed):
             store = sentinel.Store(Path(directory) / "journal.sqlite", config)
             rows = [
@@ -133,6 +141,7 @@ def synthetic_examples(version: str) -> dict:
                     "/api/v1/snapshot": store.snapshot(), "/api/v2/snapshot": store.snapshot_v2(),
                     "/api/v1/history": store.history(0, 100),
                     "/api/v3/coverage": store.coverage("fixture-epoch", version),
+                    "/api/v3/hooks": hook_capture.snapshot(hook_dir, 'fixture', 'fixture', now_ns=clock),
                     "/api/v2/intake": {"schema_version": "1.0.0", "epoch": "fixture-epoch",
                                        "since_ns": str(observed), "outcomes": []},
                 }
@@ -140,6 +149,8 @@ def synthetic_examples(version: str) -> dict:
             str(at): {"/api/v1/snapshot": store.snapshot(at), "/api/v2/snapshot": store.snapshot_v2(at)}
             for at in range(store.status()["cursor"] + 1)
         }
+        (hook_dir / 'setup.json').write_text('{}')
+        examples['hook_unavailable'] = hook_capture.snapshot(hook_dir, 'fixture', 'fixture', now_ns=observed + 2)
     return examples
 
 
@@ -152,7 +163,8 @@ def validate_examples(examples: dict) -> None:
         for path in CONTRACTS.glob("*.schema.json")
     )
     canonical = json.loads((CONTRACTS / "openapi.json").read_text())
-    collections = [examples["fresh"], examples["stale"], *examples["replays"].values()]
+    collections = [examples["fresh"], examples["stale"], *examples["replays"].values(),
+                   {'/api/v3/hooks': examples['hook_unavailable']}]
     for collection in collections:
         for path, value in collection.items():
             schema = canonical["paths"][path]["get"]["responses"]["200"]["content"]["application/json"]["schema"]

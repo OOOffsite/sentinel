@@ -1,0 +1,8 @@
+{
+  "name": "sentinel-project-generator-build",
+  "private": true,
+  "type": "module",
+  "description": "Build-only standalone JSON Schema validator for Sentinel's local documentation generator.",
+  "scripts": { "build": "node build.mjs", "check": "node build.mjs --check" },
+  "dependencies": { "ajv": "8.20.0", "esbuild": "0.28.2" }
+}

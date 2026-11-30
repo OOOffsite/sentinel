@@ -1,0 +1,3 @@
+# Preserve unified-diff context markers and the compiler's verbatim license copy.
+integrations/openrig/*.patch -whitespace
+site/assets/project-generator/vendor-LICENSE.txt whitespace=-blank-at-eof

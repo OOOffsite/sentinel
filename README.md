@@ -14,7 +14,7 @@ Observe sampled activity, retain metadata, and replay what was received.
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-65d9ed?style=flat-square&labelColor=111c26&logo=python&logoColor=white)](pyproject.toml)
 [![Contract 1.1.0](https://img.shields.io/badge/contract-1.1.0-65d9ed?style=flat-square&labelColor=111c26)](docs/reference/contracts.md)
 [![Alpha](https://img.shields.io/badge/status-alpha-ecc77b?style=flat-square&labelColor=111c26)](docs/STATUS.md)
-[![Zero third-party Python runtime dependencies](https://img.shields.io/badge/Python_runtime_deps-0-c5f36b?style=flat-square&labelColor=111c26)](pyproject.toml)
+[![Zero third-party core Python dependencies](https://img.shields.io/badge/Python_core_deps-0-c5f36b?style=flat-square&labelColor=111c26)](pyproject.toml)
 
 [![CI](https://github.com/OOOffsite/sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/OOOffsite/sentinel/actions/workflows/ci.yml)
 [![License Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-65d9ed?style=flat-square&labelColor=111c26)](LICENSE)
@@ -47,6 +47,10 @@ OpenRig remains the agent and queue authority. Sentinel does not launch agents, 
 
 ## Requirements
 
+See the illustrated [Sentinel and OpenRig guide](docs/guides/openrig-foundation.md)
+for the shared telemetry foundation, separate control/observation responsibilities,
+and a step-by-step native connection.
+
 | Dependency | Required for | Installed by pip? |
 | --- | --- | --- |
 | Python 3.11+ | Sentinel itself | No; provide a Python runtime. |
@@ -57,9 +61,17 @@ OpenRig remains the agent and queue authority. Sentinel does not launch agents, 
 | SQLite 3.25+ | Journal queries (window functions) | No; comes with the Python runtime. |
 | `curl` | The `sentinel-monitor` skill | No; install separately. |
 
-Zero third-party Python runtime dependencies does not mean zero system requirements. An empty local monitor can run without OpenRig; observing a real fleet requires it.
+Zero third-party core Python dependencies does not mean zero system requirements. An empty local monitor can run without OpenRig; observing a real fleet requires it.
+
+Development extras keep their dependencies separate: `tui` provides Textual setup,
+`project` provides full fleet-manifest schema checks, and `mcp` provides the read
+adapter. The core receiver and local setup engine remain standard-library only.
 
 ## Quick start
+
+Development source also includes [guided project initialization](docs/guides/guided-setup.md)
+through CLI, an optional terminal interface and a project setup skill. Those
+commands and independent Claude Code hooks are not in the existing PyPI wheel.
 
 **Requires Python 3.11+.** Git is needed for project preparation. Actual telemetry also requires separately installed OpenRig and Node.js 22/24 for the upstream exporter.
 

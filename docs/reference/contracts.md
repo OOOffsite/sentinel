@@ -115,3 +115,13 @@ implementation do not replace independent acceptance. No fields are appended to
 strict v1/v2 or native 1.0.0 responses. The
 [prerelease guide](../guides/release-0.7.0a0.md) describes what is implemented and
 what remains unqualified.
+
+
+## Independent hook evidence — development
+
+The [hook evidence schema](../../contracts/hook-evidence.schema.json) describes
+`sentinel.hook-evidence/1`, an independently named local receipt source. It
+preserves the OpenRig observation and evidence-v3 contracts. Hook receipts do not
+create native node identity, liveness, work acceptance, replay or SSE claims.
+Browse and execute synthetic examples in the [API explorer](../../site/api/index.html),
+or follow [guided setup](../guides/guided-setup.md) for the real local workflow.

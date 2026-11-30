@@ -1,5 +1,7 @@
 # Documentation
 
+Start with [guided project setup](guides/guided-setup.md) and the illustrated [Sentinel/OpenRig foundation](guides/openrig-foundation.md).
+
 Sentinel is a local observability companion for OpenRig-managed fleets. Start with a small roster, understand the evidence model, then connect a verified exporter.
 
 ## Guides

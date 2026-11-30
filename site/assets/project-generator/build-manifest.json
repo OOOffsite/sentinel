@@ -1,0 +1,28 @@
+{
+  "schema": "sentinel.project-generator-build/1",
+  "input_sha256": {
+    "contracts/project-init.schema.json": "f7a39050d9d58fa3d679ead8e1188625ec58b08b6df4ac991397e76f2906e02f",
+    "examples/project/project.json": "e55d9be141c9034f76727b79a74cd3bb92ec4f87d7860df68333e73cf3e90474",
+    "tools/project-generator-build/build.mjs": "77fbf1b4538b839d50755e355e8f7e1ccd4e1ee9b626c58726734f74fb375199",
+    "tools/project-generator-build/package.json": "4e976ecdd897961950a57884dd4f87ec6c0c611bbd9f47407d0f4347c1eed050",
+    "tools/project-generator-build/package-lock.json": "0f6559023073f6cf49e92b80509a2ebd407c567063c348cd9cb580ac16199906"
+  },
+  "output_sha256": {
+    "validator.js": "a3dd07b7bf7e8e9a81b388cb03837631590464c4166812e97557f5486d3966aa",
+    "contract.js": "33e8420b7901d31915e5203210d3c476db3ca421fc87a85d043b743161ce322c",
+    "vendor-LICENSE.txt": "8a3c93c5a2501b8156a8eefffd38c1b3848b044584ab2416c4d4be9c09284e92"
+  },
+  "compiler": {
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2"
+  },
+  "bundled_components": [
+    "ajv"
+  ],
+  "references": [
+    "https://ajv.js.org/standalone.html",
+    "https://ajv.js.org/json-schema.html",
+    "https://esbuild.github.io/api/#bundle"
+  ],
+  "runtime": "Self-contained local ES modules. No runtime compiler, CDN, telemetry or network requests."
+}

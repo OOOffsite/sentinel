@@ -1,5 +1,7 @@
 # Sentinel wiki
 
+Start with [guided project setup](../guides/guided-setup.md) and the illustrated [Sentinel/OpenRig foundation](../guides/openrig-foundation.md).
+
 The wiki lives alongside the code and is published with the site. Documentation changes can be reviewed with implementation changes; there is no separate Wiki repository to synchronize.
 
 ## Learn the model

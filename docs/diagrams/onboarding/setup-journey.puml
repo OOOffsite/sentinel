@@ -1,0 +1,31 @@
+@startuml
+!include ../mcp/theme.puml
+title SENTINEL / Your first useful observation
+caption UML activity · operator-managed setup, no automatic agent launch
+start
+:Choose an isolated project and namespace;
+:Install Sentinel in a Python environment;
+if (OpenRig fleet already exists?) then (yes)
+  :Inspect its installed version and identity;
+else (no)
+  :Follow OpenRig setup and approve its launch plan;
+endif
+:Review the pinned exporter and source URL;
+:Declare the roster;
+if (Authoritative node-to-seat mapping available?) then (yes)
+  :Configure verified bindings before first journal;
+else (no)
+  :Keep bindings empty and observations unmapped;
+endif
+:Start one local receiver and one pinned exporter;
+:Read status, snapshot and source coverage;
+if (Fresh, admitted source sample received?) then (yes)
+  :Inspect retained evidence and the dashboard;
+else (no)
+  :Inspect source, binding, clock and intake diagnostics;
+  :Keep unknown, stale or unavailable visible;
+endif
+:Record what was verified;
+:Preserve config, journal and checkpoint for restart;
+stop
+@enduml

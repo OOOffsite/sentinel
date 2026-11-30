@@ -216,3 +216,24 @@ Read the [0.7.0a0 guide](../guides/release-0.7.0a0.md),
 [source contract](../design/evidence-sources-v3.md) and
 [performance follow-up](async-performance.md) before qualifying the optional
 feature. Endpoint implementation is separate from final acceptance or publication.
+
+
+## Independent hook evidence — development
+
+`GET /api/v3/hooks?limit=20` reads the explicitly configured `--hook-dir` journal.
+Limit defaults to 100 and must be an integer from 1 through 250; duplicate,
+unknown and empty parameters are rejected. The project and namespace must match
+the receiver configuration. No capture or journal pruning occurs during a read.
+
+- `200`: a closed [hook evidence response](../../contracts/hook-evidence.schema.json),
+  including absent/current/stale/unknown state and bounded receipt metadata.
+- `400`: invalid query.
+- `403`: the receiver's local request guard refused the request.
+- `404`: no hook directory configured.
+- `503`: source/binding is invalid; no event contents are trusted.
+
+Hooks do not advance the native observation cursor or evidence-v3 revision, and
+have no SSE invalidation or replay contract. Poll explicitly only when needed.
+Recent receipt means a hook ran; liveness, task completion and OpenRig identity
+remain unverified. See [guided setup](../guides/guided-setup.md) for privacy,
+retention, configuration and removal.

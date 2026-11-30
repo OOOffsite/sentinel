@@ -19,18 +19,27 @@
     <a class="header-cta" href="{{ROOT}}docs/STATUS.html">v{{VERSION}} · Project status</a>
     <details class="mobile-nav"><summary>Menu</summary><nav aria-label="Mobile navigation"><a href="{{ROOT}}index.html">Home</a><a href="{{ROOT}}docs/index.html">Documentation</a><a href="{{ROOT}}docs/wiki/index.html">Wiki</a><a href="{{ROOT}}docs/STATUS.html">Project status</a></nav></details>
   </header>
+  <div class="docs-context">
+    <div class="docs-context-inner">
+      <nav class="docs-breadcrumb" aria-label="Breadcrumb">{{BREADCRUMB}}</nav>
+      <details class="docs-page-menu">
+        <summary>On this page</summary>
+        <nav aria-label="On this page">{{TOC}}</nav>
+      </details>
+    </div>
+  </div>
   <div class="docs-layout">
     <aside class="docs-sidebar" aria-label="Documentation navigation">
       <details class="docs-navigation" open><summary>Browse documentation</summary><nav aria-label="Documentation sections">
-        <div class="docs-nav-group"><p>Start here</p><a href="{{ROOT}}docs/index.html">Documentation overview</a><a href="{{ROOT}}docs/guides/getting-started.html">Getting started</a><a href="{{ROOT}}docs/STATUS.html">Status &amp; readiness</a></div>
+        <div class="docs-nav-group"><p>Start here</p><a href="{{ROOT}}docs/index.html">Documentation overview</a><a href="{{ROOT}}docs/guides/getting-started.html">Getting started</a><a href="{{ROOT}}docs/guides/guided-setup.html">Guided setup</a><a href="{{ROOT}}docs/guides/openrig-foundation.html">Sentinel and OpenRig</a><a href="{{ROOT}}docs/STATUS.html">Status &amp; readiness</a></div>
         <div class="docs-nav-group"><p>Guides</p><a href="{{ROOT}}docs/guides/project-setup.html">Project preparation</a><a href="{{ROOT}}docs/guides/operations.html">Operations</a><a href="{{ROOT}}docs/guides/github-pages.html">GitHub Pages</a><a href="{{ROOT}}docs/guides/releasing.html">Releasing</a></div>
         <div class="docs-nav-group"><p>Wiki</p><a href="{{ROOT}}docs/wiki/index.html">Wiki overview</a><a href="{{ROOT}}docs/wiki/architecture.html">Architecture</a><a href="{{ROOT}}docs/wiki/observation-model.html">Observation model</a><a href="{{ROOT}}docs/wiki/namespace-pilot-acceptance.html">0.8 pilot plan</a><a href="{{ROOT}}docs/research/DRTW-tiered-storage.html">Storage &amp; archives</a></div>
         <div class="docs-nav-group"><p>Reference &amp; specifications</p><a href="{{ROOT}}docs/reference/cli.html">CLI reference</a><a href="{{ROOT}}docs/reference/api.html">HTTP API</a><a href="{{ROOT}}api/index.html">API explorer</a><a href="{{ROOT}}docs/reference/mcp.html">MCP tools &amp; resources</a><a href="{{ROOT}}docs/reference/contracts.html">Contracts &amp; schemas</a><a href="{{ROOT}}docs/INTEGRATION.html">Integration decision</a></div>
         <div class="docs-nav-group"><p>Project</p><a href="{{ROOT}}docs/CONTRIBUTING.html">Contributing</a><a href="{{ROOT}}docs/SECURITY.html">Security boundaries</a><a href="{{ROOT}}docs/brand/style-guide.html">Brand &amp; style guide</a></div>
       </nav></details>
     </aside>
-    <main class="docs-main" id="main"><div class="docs-breadcrumb"><a href="{{ROOT}}index.html">SENTINEL</a><span>/</span><a href="{{ROOT}}docs/index.html">KNOWLEDGE BASE</a></div><article class="prose">{{CONTENT}}</article><p class="docs-endnote">Sentinel {{VERSION}} · Local observability companion. <a href="{{ROOT}}docs/STATUS.html">Review current readiness and limitations.</a></p></main>
-    <aside class="docs-aside" aria-label="On this page"><p>ON THIS PAGE</p>{{TOC}}</aside>
+    <main class="docs-main" id="main" tabindex="-1"><article class="prose">{{CONTENT}}</article><p class="docs-endnote">Sentinel {{VERSION}} · Local observability companion. <a href="{{ROOT}}docs/STATUS.html">Review current readiness and limitations.</a></p></main>
+    <aside class="docs-aside"><p>On this page</p><nav aria-label="On this page">{{TOC}}</nav></aside>
   </div>
   <footer class="site-footer wrap"><a class="wordmark" href="{{ROOT}}index.html" aria-label="Sentinel home"><img src="{{ROOT}}assets/brand/lockup-dark.svg" width="224" height="47" alt="SENTINEL — monitor the situation"></a><p>Local observability for OpenRig.<br>Evidence first. Unknowns included.</p><nav aria-label="Footer navigation"><a href="{{ROOT}}docs/index.html">Documentation</a><a href="{{ROOT}}docs/STATUS.html">Status</a><a href="https://github.com/OOOffsite/sentinel">GitHub</a><a href="{{ROOT}}references/LICENSE">Apache-2.0</a></nav><span class="footer-note">Static documentation · no fleet connection</span></footer>
 </body>

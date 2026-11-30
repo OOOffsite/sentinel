@@ -31,7 +31,8 @@ def main():
         shutil.copytree(source / 'tests', package / 'tests', ignore=shutil.ignore_patterns('__pycache__'))
         subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', str(package / 'tests'),
                         '-p', 'test_*.py'], cwd=folder, check=True)
-        runtime_tests = [p for p in sorted((package / 'tests').glob('*.mjs')) if p.name != 'test_api_explorer.mjs']
+        runtime_tests = [p for p in sorted((package / 'tests').glob('*.mjs'))
+                         if p.name not in {'test_api_explorer.mjs', 'test_docs_navigation.mjs', 'test_project_generator.mjs'}]
         subprocess.run([node, '--test', *map(str, runtime_tests)],
                        cwd=folder, check=True)
     print(f'Installed package {atlas_sentinel.__version__}: all runtime fixture suites passed; Pages explorer checked in source CI')

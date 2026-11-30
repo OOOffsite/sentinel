@@ -79,3 +79,20 @@ The Python package serves the local dashboard and API. GitHub Pages serves stati
 Diagram sources live in `docs/diagrams/mcp/` and render locally through `tools/render_mcp_diagrams.sh`. They reuse PlantUML and Graphviz, the existing [Sentinel brand palette](../brand/style-guide.md), and a shared local theme. Sequence, activity, state and class views use their corresponding UML notation; the component maps use simple responsibility boundaries inspired by C4, not a claim of formal C4 conformance. No remote diagram service, JavaScript renderer, external font or screenshot is required.
 
 Text equivalents and captions accompany each image. Full-size SVG and editable-source links support zooming, review and adaptation. The [MCP architecture](../design/mcp-architecture.md#diagram-maintenance-and-verification) records rendering and verification expectations. A source file or a local render is not proof that GitHub Pages has deployed it.
+
+
+## Project setup and independent hooks — development
+
+The [guided initializer](../guides/guided-setup.md) shares one preview/apply/verify
+engine across CLI, optional Textual TUI and a setup skill. It creates local
+configuration and optionally merges Claude Code command hooks while preserving
+existing project hooks and permission controls. OpenRig continues to own native
+agent activity hooks and lifecycle.
+
+Independent events enter a separate bounded SQLite hook buffer through a
+metadata-only runner, then become available through `sentinel-project hooks` or
+the explicitly enabled `/api/v3/hooks` read. This source has its own identity and
+limits; it does not enter the OpenRig OTLP intake, advance the native journal
+cursor, create fleet nodes or emit SSE invalidations. Read its
+[contract](../../contracts/hook-evidence.schema.json) and the illustrated
+[OpenRig foundation](../guides/openrig-foundation.md).

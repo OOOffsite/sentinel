@@ -9,10 +9,12 @@ try:
     from . import native_evidence
     from . import web_entry as entry_ui
     from . import evidence_sources
+    from . import hook_capture
 except ImportError:
     import native_evidence
     import web_entry as entry_ui
     import evidence_sources
+    import hook_capture
 ROOT=Path(__file__).resolve().parents[1]
 TOKEN=re.compile(r'^[A-Za-z0-9._:-]{1,256}$')
 DEC=re.compile(r'^(0|[1-9][0-9]{0,19})$')
@@ -446,7 +448,14 @@ def local_public_origin(value):
     if not match or not 1<=int(match[2])<=65535:raise argparse.ArgumentTypeError('public origin must be an explicit loopback HTTP origin with port (127.0.0.1, localhost or [::1])')
     number=int(match[2]);return 'http://'+match[1]+(':'+str(number) if number!=80 else '')
 
-def server(store,port,unh_overlay=False,public_origin=None,live_entry=None,evidence_coordinator=None):
+def validate_hook_directory(directory,config):
+    if directory is not None:
+        value=hook_capture.snapshot(directory,config['project_id'],config['namespace'],limit=1)
+        if value['state']=='invalid' or value['reason'] in {'not_initialized','hooks_disabled'}:
+            raise ValueError('invalid project-bound hook directory')
+
+def server(store,port,unh_overlay=False,public_origin=None,live_entry=None,evidence_coordinator=None,hook_directory=None):
+    validate_hook_directory(hook_directory,store.config)
     live_entry=live_entry or entry_ui.load_entry(ROOT/'web/live.html')
     # Pin packaged bytes so an in-place upgrade cannot mix generations under a running receiver.
     assets={}
@@ -526,6 +535,14 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None,evide
                 if p.path=='/api/v3/coverage':
                     if p.query:raise ValueError()
                     return self.send(200,store.coverage(epoch,module_version))
+                if p.path=='/api/v3/hooks':
+                    if hook_directory is None:return self.send(404,{'error':'not found'})
+                    q=parse_qs(p.query,keep_blank_values=True,strict_parsing=True,max_num_fields=2)
+                    if set(q)-{'limit'} or ('limit' in q and (len(q['limit'])!=1 or not re.fullmatch(r'[1-9][0-9]{0,2}',q['limit'][0]))):raise ValueError()
+                    limit=int(q['limit'][0]) if 'limit' in q else 100
+                    if not 1<=limit<=250:raise ValueError()
+                    value=hook_capture.snapshot(hook_directory,store.config['project_id'],store.config['namespace'],limit=limit)
+                    return self.send(503 if value['state']=='invalid' or value['reason']=='not_initialized' else 200,value)
                 if p.path in {'/api/v3/events','/api/v3/evidence'}:
                     if not store.evidence.enabled:return self.send(404,{'error':'not found'})
                     if p.path=='/api/v3/events':
@@ -584,6 +601,7 @@ def main():
     s.add_argument('--public-origin',type=local_public_origin,help='Explicit loopback HTTP origin for local port forwarding, e.g. http://127.0.0.1:8772; never trusts forwarded headers')
     s.add_argument('--web-entry',type=Path,help='Explicit project-owned HTML entry created by materialize-entry; assets remain packaged')
     s.add_argument('--evidence-config',type=Path,help='Explicit optional project-bound source configuration; absent means no source collection or v3 evidence/events (coverage remains available)')
+    s.add_argument('--hook-dir',type=Path,help='Explicit initialized .sentinel directory for read-only /api/v3/hooks; does not install hooks or collect events')
     w=sub.add_parser('materialize-entry',help='Create a project-owned live HTML entry without starting a server or enabling UNH')
     w.add_argument('--output',type=Path,required=True,help='New .html file in an existing project directory; never overwritten')
     r=sub.add_parser('inspect-recovery',help='Read explicitly configured UNH recovery evidence once; no server or service control')
@@ -622,5 +640,7 @@ def main():
         try:
             evidence_config=evidence_sources.validate_config(json.loads(a.evidence_config.read_text(),object_pairs_hook=native_evidence.strict_object),config['project_id']) if a.evidence_config else None
         except (OSError,ValueError,TypeError):p.error('invalid project-bound evidence configuration')
-        a.db.parent.mkdir(parents=True,exist_ok=True); server(Store(a.db,config,evidence_config),a.port,unh_overlay=a.unh_overlay,public_origin=a.public_origin,live_entry=live_entry)
+        try:validate_hook_directory(a.hook_dir,config)
+        except (OSError,ValueError,TypeError):p.error('invalid project-bound hook directory')
+        a.db.parent.mkdir(parents=True,exist_ok=True); server(Store(a.db,config,evidence_config),a.port,unh_overlay=a.unh_overlay,public_origin=a.public_origin,live_entry=live_entry,hook_directory=a.hook_dir)
 if __name__=='__main__': main()

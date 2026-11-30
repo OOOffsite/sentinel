@@ -11,6 +11,19 @@ import {fixtureResponse, fixtureFetch, FIXTURE_ORIGIN, SCENARIOS} from '../site/
 const root = fileURLToPath(new URL('../', import.meta.url));
 const request = (route, scenario = 'fresh', init = {}) => fixtureResponse(FIXTURE_ORIGIN + route, init, scenario, data);
 
+test('independent hook examples preserve provenance, bounds and invalid state', async () => {
+  const fresh = await request('/api/v3/hooks?limit=1').json();
+  assert.equal(fresh.source, 'claude-code.project-hooks');
+  assert.equal(fresh.events.length, 1);
+  assert.equal(fresh.claims.agent_liveness, 'unverified');
+  assert.equal((await request('/api/v3/hooks', 'stale').json()).state, 'stale');
+  assert.equal(request('/api/v3/hooks?limit=251').status, 400);
+  assert.equal(request('/api/v3/hooks?at=0').status, 400);
+  const failure = request('/api/v3/hooks', 'unavailable');
+  assert.equal(failure.status, 503);
+  assert.deepEqual((await failure.json()).events, []);
+});
+
 test('fresh, stale and replay use real projection examples and preserve uncertainty', async () => {
   const fresh = await request('/api/v2/snapshot').json();
   assert.equal(fresh.native.state, 'fresh');

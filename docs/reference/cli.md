@@ -1,6 +1,16 @@
 # CLI reference
 
-The installed package exposes two commands. The source equivalents are `python tools/sentinel.py` and `python tools/bootstrap.py`.
+Use this page to look up a command after following [guided setup](../guides/guided-setup.md) or [getting started](../guides/getting-started.md). The sticky section menu links to each command family and development workflow.
+
+## Choose a command family
+
+| Entry point | Purpose | Source equivalent | Availability |
+| --- | --- | --- | --- |
+| `sentinel-openrig` | Configure and serve the local observation receiver | `python tools/sentinel.py` | Released core; `--hook-dir` is development |
+| `sentinel-project` | Project setup and isolated fleet preparation | `python tools/bootstrap.py` | `validate`/`prepare` released; guided commands are development |
+| `sentinel-mcp` | Read an existing local receiver over MCP stdio | `python tools/mcp_server.py` | Development, optional `mcp` extra |
+
+New guided commands and independent hooks are not in the existing PyPI `0.7.0a0` wheel. `COMMAND --help` describes the version in your active environment. Examples below do not execute until you run them.
 
 ## sentinel-openrig
 
@@ -8,8 +18,56 @@ The installed package exposes two commands. The source equivalents are `python t
 | --- | --- | --- | --- |
 | `init` | `--config`, `--namespace`, `--project-id`, `--title`, `--roster` | `--ttl` (90 seconds) | Creates a new config; no overwrite. |
 | `bind` | `--config`, `--node`, `--seat` | None | Adds a unique verified identity binding. |
-| `serve` | `--config`, `--db` | `--port` (8766), `--unh-overlay`, `--public-origin`, `--web-entry`, `--evidence-config` | Starts the foreground loopback receiver and read UI; optional source collection requires explicit configuration. |
+| `serve` | `--config`, `--db` | `--port` (8766), `--unh-overlay`, `--public-origin`, `--web-entry`, `--evidence-config`, `--hook-dir` (development) | Starts the foreground loopback receiver and read UI; optional source collection requires explicit configuration. |
 | `materialize-entry` | `--output` | None | Creates a new project-owned HTML entry; no overwrite or runtime start. |
+
+### Create a receiver configuration: init
+
+```bash
+sentinel-openrig init --config runtime/config.json --project-id orbit \
+  --title 'Orbit' --namespace orbit-local --roster roster.json --ttl 90
+```
+
+Creates a new file with empty identity bindings. Supply an existing roster that
+matches the [roster contract](../../contracts/roster.schema.json). This low-level
+command differs from `sentinel-project init`, which prepares a project workflow.
+
+### Bind a verified node: bind
+
+```bash
+sentinel-openrig bind --config runtime/config.json \
+  --node VERIFIED_EXPORTED_NODE_ID --seat project.observer
+```
+
+Only use an immutable exported node ID verified through OpenRig. The roster seat
+must already exist. Duplicate/reassigned bindings are refused.
+
+### Run the local receiver: serve
+
+```bash
+sentinel-openrig serve --config runtime/config.json \
+  --db runtime/journal.sqlite3 --port 8766
+```
+
+Runs in the foreground on IPv4 loopback. Ctrl-C stops this receiver; it does not
+stop OpenRig. Configuration, journal and exporter checkpoint must stay together
+when continuing the same history. Optional source flags have separate effects:
+
+| Flag | Meaning |
+| --- | --- |
+| `--evidence-config FILE` | Explicit GitHub/desktop source collection; see configuration below |
+| `--hook-dir DIR` | Development read-only hook journal endpoint; no capture thread or SSE invalidation |
+| `--web-entry FILE` | Select a validated project-owned HTML entry |
+| `--public-origin URL` | Explicit loopback HTTP origin for forwarding; no trusted forwarded headers |
+| `--unh-overlay` | Opt in to the documented local overlay |
+
+### Create an HTML entry: materialize-entry
+
+```bash
+sentinel-openrig materialize-entry --output project-monitor.html
+```
+
+Writes one new project-owned entry and starts nothing. It refuses overwrite.
 
 TTL must be 10–600 seconds. Bindings are immutable per journal configuration; stop the receiver and plan configuration/journal migration before changing identity. `bind` refuses reused nodes or seats.
 
@@ -120,13 +178,109 @@ capture handling preserve this narrower trust model. See the
 
 ## sentinel-project
 
-| Command | Arguments | Effects |
-| --- | --- | --- |
-| `validate` | Project manifest path | Validates declarations and references. |
-| `prepare` | Manifest, `--repo`, `--output`, `--namespace` | Prints a plan. |
-| `prepare --apply` | Same required arguments | Creates isolated resources after approval. |
+### Preview or apply local initialization: init
 
-Preparation options: `--fleet pilot` (default) or `full`; `--port` overrides the manifest. Output must be new and separate from a clean Git checkout. Preparation never launches agents.
+**Development.** One engine powers this command, the terminal interface and the
+setup skill. Omit `--apply` to inspect the plan without writes.
+
+```bash
+sentinel-project init --repo /path/to/project --project-id orbit \
+  --namespace orbit-local --port 8766 --harness claude-code
+sentinel-project init --repo /path/to/project --project-id orbit \
+  --namespace orbit-local --port 8766 --harness claude-code --apply
+```
+
+| Argument | Required / default | Meaning |
+| --- | --- | --- |
+| `--repo DIR` | Current directory | Existing project directory; generated paths are project-local |
+| `--project-id ID` | Required | Lowercase letter first, then letters/digits/hyphens, at most 63 characters |
+| `--namespace NAME` | Required | Stable observation namespace; changing retained identity is refused |
+| `--title TEXT` | Project ID | Display title for a newly generated receiver configuration |
+| `--port PORT` | `8766` | Integer 1024–65535; setup does not reserve/check a listener |
+| `--harness MODE` | `none` | `none` or `claude-code`; optional independent hook metadata |
+| `--apply` | Off | Apply reviewed local files/hooks; no service or agent launch |
+
+Verified bindings and operator configuration are preserved on repeat setup.
+Edited owned integration files cause refusal. See the [full file and hook
+lifecycle](../guides/guided-setup.md) before applying.
+
+### Open the terminal workflow: tui
+
+```bash
+sentinel-project tui --repo /path/to/project
+```
+
+**Development, `tui` extra.** Configure → Preview → Apply plan → Verify. Keyboard:
+Tab/Shift-Tab moves focus, Enter activates controls, Ctrl+P previews, Ctrl+Q exits.
+The Review tab keeps the exact plan readable in a small terminal. Field changes
+invalidate a preview. No action is applied merely by opening the TUI.
+
+### Inspect configuration: doctor
+
+```bash
+sentinel-project doctor --repo /path/to/project
+```
+
+Reports installation state, owned-file drift, configuration validity, dependency
+command discovery and bounded hook evidence. It does not start a process or
+claim native exporter activity. `runtime_verified` remains false.
+
+### Read independent hook metadata: hooks
+
+```bash
+sentinel-project hooks --repo /path/to/project --limit 20
+```
+
+**Development.** Limit defaults to 100, range 1–250. Reads the local independent
+hook contract, not OpenRig seat activity. No journal is created/pruned during read.
+See [hook schema](../../contracts/hook-evidence.schema.json) and
+[HTTP equivalent](api.md#independent-hook-evidence--development).
+
+### Preview or apply removal: remove
+
+```bash
+sentinel-project remove --repo /path/to/project
+sentinel-project remove --repo /path/to/project --apply
+```
+
+Removes unchanged owned integration files and exact owned hook fragments.
+Retains journals, setup data, configuration/bindings and unrelated hook settings.
+Does not stop a service. Edited owned files require reconciliation first.
+
+### Validate an existing fleet manifest: validate
+
+```bash
+sentinel-project validate project.json
+```
+
+The development CLI requires the optional `project` extra: install reviewed
+source with `python -m pip install '.[project]'`. It validates all three canonical
+JSON Schemas before checking resource references, roster membership, policy and
+mission ordering. Missing dependencies, unknown keys and fractional integer
+settings fail before preparation writes. The published `0.7.0a0` command has older
+shape checks and no `project` extra. Preparation validity remains separate from
+runtime adoption.
+
+### Prepare isolated fleet resources: prepare
+
+```bash
+sentinel-project prepare project.json --repo /path/to/clean/repository \
+  --output /path/to/new/fleet-directory --namespace orbit-local --fleet pilot
+```
+
+The development `project` extra is required as for `validate`. `--fleet` is
+`pilot` (default) or `full`; `--port` overrides the manifest.
+Output must be new and separate from a clean Git checkout. Add `--apply` to create
+reviewed worktrees, AgentSpecs and configuration. Preparation never launches
+agents and does not share `init`'s in-place ownership/undo model. Read
+[project preparation](../guides/project-setup.md) for the full contract.
+
+## sentinel-mcp
+
+**Development, `mcp` extra.** The stdio server exposes seven bounded read tools
+and static contract resources. It does not initialize projects, install hooks,
+launch agents or forward SSE. Follow the [MCP installation guide](../guides/mcp.md)
+and [tool reference](mcp.md) for exact receiver/project/namespace arguments.
 
 ## Skill projection
 

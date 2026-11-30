@@ -1,0 +1,431 @@
+"""Project-local setup plans shared by the CLI, optional TUI, and setup skill.
+
+No command starts a service, installs a dependency, binds an agent, or changes
+global harness settings. The ownership receipt is an undo ledger, not telemetry.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shlex
+import shutil
+import stat
+import sys
+import tempfile
+
+try:
+    from . import sentinel
+except ImportError:
+    import sentinel
+
+ROOT = Path(__file__).resolve().parents[1]
+RECEIPT = '.sentinel/installation.json'
+SETTINGS = '.claude/settings.local.json'
+EVENTS = ('SessionStart', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'SessionEnd')
+DATA = {'.sentinel/setup.json', '.sentinel/config.json', '.sentinel/roster.json', '.sentinel/.gitignore'}
+OWNED = DATA | {'.sentinel/hook_capture.py'} | {
+    f'{base}/skills/{skill}/SKILL.md'
+    for base in ('.agents', '.claude') for skill in ('sentinel-setup', 'sentinel-monitor')}
+MAX_FILE = 1024 * 1024
+
+
+def packed(value):
+    return (json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + '\n').encode()
+
+
+def sha(value):
+    return None if value is None else hashlib.sha256(value).hexdigest()
+
+
+def strict_json(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            if key in result:
+                raise ValueError('duplicate JSON key')
+            result[key] = value
+        return result
+    return json.loads(raw, object_pairs_hook=pairs,
+                      parse_constant=lambda _: (_ for _ in ()).throw(ValueError('nonfinite JSON')))
+
+
+def project_root(path):
+    path = Path(path).expanduser().absolute()
+    if path.is_symlink() or not path.is_dir():
+        raise ValueError('project must be an existing directory, not a symlink')
+    return path.resolve()
+
+
+def checked(root, relative):
+    """Refuse links/special files along owned relative paths; no recursive copies."""
+    path = Path(relative)
+    if path.is_absolute() or '..' in path.parts:
+        raise ValueError('invalid managed path')
+    current = root
+    for part in path.parts:
+        current /= part
+        if current.is_symlink():
+            raise ValueError(f'symlink refused: {relative}')
+        if current.exists():
+            info = current.stat()
+            if not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
+                raise ValueError(f'special file refused: {relative}')
+            if stat.S_ISREG(info.st_mode) and (info.st_nlink != 1 or info.st_size > MAX_FILE):
+                raise ValueError(f'linked or oversized file refused: {relative}')
+    return current
+
+
+def read(root, relative):
+    path = checked(root, relative)
+    if not path.exists():
+        return None
+    with path.open('rb') as stream:
+        raw = stream.read(MAX_FILE + 1)
+    if len(raw) > MAX_FILE:
+        raise ValueError(f'oversized file: {relative}')
+    return raw
+
+
+@dataclass(frozen=True)
+class Change:
+    path: str
+    before: bytes | None
+    after: bytes | None
+
+
+@dataclass(frozen=True)
+class Plan:
+    root: Path
+    operation: str
+    changes: tuple[Change, ...]
+    checks: tuple[tuple[str, str | None], ...]
+    commands: tuple[tuple[str, ...], ...] = ()
+
+    def public(self):
+        receipt = next((c for c in self.changes if c.path == RECEIPT), None)
+        old_hooks = strict_json(receipt.before)['hooks'] if receipt and receipt.before else {}
+        new_hooks = strict_json(receipt.after)['hooks'] if receipt and receipt.after else {}
+        return {'operation': self.operation, 'project': str(self.root),
+                'changes': [{'path': c.path, 'action': 'remove' if c.after is None else
+                             'create' if c.before is None else 'update',
+                             'before_sha256': sha(c.before), 'after_sha256': sha(c.after)}
+                            for c in self.changes],
+                'hook_changes': {'add': {k: v for k, v in new_hooks.items() if old_hooks.get(k) != v},
+                                 'remove': {k: v for k, v in old_hooks.items() if new_hooks.get(k) != v}},
+                'next_commands': [shlex.join(c) for c in self.commands],
+                'starts_services': False, 'binds_agents': False,
+                'global_settings': False, 'runtime_verified': False}
+
+
+def ledger(root):
+    raw = read(root, RECEIPT)
+    if raw is None:
+        return None
+    value = strict_json(raw)
+    if (not isinstance(value, dict) or set(value) != {'schema_version', 'state', 'files', 'hooks'}
+            or value['schema_version'] != '1.0.0' or value['state'] not in {'installed', 'removed'}
+            or not isinstance(value['files'], dict) or set(value['files']) - OWNED
+            or any(not isinstance(h, str) or not re.fullmatch('[a-f0-9]{64}', h)
+                   for h in value['files'].values())
+            or not isinstance(value['hooks'], dict) or set(value['hooks']) - set(EVENTS)):
+        raise ValueError('invalid installation receipt')
+    for event, fragment in value['hooks'].items():
+        if (not isinstance(fragment, dict) or set(fragment) != {'hooks'}
+                or not isinstance(fragment['hooks'], list) or len(fragment['hooks']) != 1
+                or not isinstance(fragment['hooks'][0], dict)
+                or set(fragment['hooks'][0]) != {'type', 'command', 'timeout'}
+                or fragment['hooks'][0]['type'] != 'command'
+                or not isinstance(fragment['hooks'][0]['command'], str)
+                or fragment['hooks'][0]['timeout'] != 2):
+            raise ValueError('invalid owned hook fragment')
+    return value
+
+
+def setup_config(root):
+    raw = read(root, '.sentinel/setup.json')
+    if raw is None:
+        raise ValueError('setup configuration is missing; preview initialization first')
+    value = strict_json(raw)
+    if (not isinstance(value, dict) or value.get('schema_version') != '1.0.0'
+            or not isinstance(value.get('project_id'), str)
+            or not re.fullmatch(r'[a-z][a-z0-9-]{0,62}', value['project_id'])
+            or not isinstance(value.get('namespace'), str) or len(value['namespace']) > 128
+            or value.get('harness') not in ('none', 'claude-code')
+            or type(value.get('port')) is not int or not 1024 <= value['port'] <= 65535
+            or not isinstance(value.get('hook_token'), str)
+            or not re.fullmatch('[a-f0-9]{32}', value['hook_token'])):
+        raise ValueError('invalid setup configuration; inspect it before changing setup')
+    sentinel.token(value['namespace'])
+    return value
+
+
+def hook_settings(raw):
+    settings = {} if raw is None else strict_json(raw)
+    if not isinstance(settings, dict) or not isinstance(settings.get('hooks', {}), dict):
+        raise ValueError('settings must be a JSON object with an object hooks field')
+    if any(not isinstance(rows, list) for rows in settings.get('hooks', {}).values()):
+        raise ValueError('hook event entries must be arrays')
+    return settings
+
+
+def merge_hooks(raw, old, new):
+    settings = hook_settings(raw)
+    hooks = settings.setdefault('hooks', {})
+    for event in set(old) | set(new):
+        rows = hooks.get(event, [])
+        if not isinstance(rows, list):
+            raise ValueError(f'invalid existing hooks for {event}')
+        if event in old:
+            old_command = old[event]['hooks'][0]['command']
+            for row in rows:
+                commands = row.get('hooks', []) if isinstance(row, dict) else []
+                if (row != old[event] and isinstance(commands, list)
+                        and any(isinstance(h, dict) and h.get('command') == old_command for h in commands)):
+                    raise ValueError('owned hook was edited; reconcile before changing setup')
+            rows = [r for r in rows if r != old[event]]
+        if event in new and new[event] not in rows:
+            rows.append(new[event])
+        if rows:
+            hooks[event] = rows
+        else:
+            hooks.pop(event, None)
+    if not hooks:
+        settings.pop('hooks', None)
+    return packed(settings)
+
+
+def plan_init(repo, project_id, namespace, title=None, port=8766, harness='none'):
+    root = project_root(repo)
+    if not re.fullmatch(r'[a-z][a-z0-9-]{0,62}', project_id):
+        raise ValueError('project ID must be lowercase letters, digits and hyphens, starting with a letter')
+    sentinel.token(namespace)
+    if len(namespace) > 128 or type(port) is not int or not 1024 <= port <= 65535:
+        raise ValueError('invalid namespace or port (1024–65535)')
+    if harness not in {'none', 'claude-code'}:
+        raise ValueError('unsupported hook harness')
+    prior = ledger(root)
+    existing_setup = read(root, '.sentinel/setup.json')
+    if existing_setup and prior is None:
+        raise ValueError('unmanaged setup exists; inspect it before initialization')
+    setup = setup_config(root) if existing_setup is not None else {}
+    if setup and (setup.get('project_id'), setup.get('namespace')) != (project_id, namespace):
+        raise ValueError('project or namespace changed; migrate retained data explicitly')
+    setup.update(schema_version='1.0.0', project_id=project_id, namespace=namespace,
+                 harness=harness, port=port, hook_token=setup.get('hook_token', secrets.token_hex(16)))
+    roster = [{'seat': 'project.observer', 'team': 'project', 'runtime': 'claude-code' if harness == 'claude-code' else 'codex'}]
+    config = sentinel.validate_config({'version': '1.1.0', 'project_id': project_id,
+              'title': title or project_id, 'namespace': namespace, 'ttl_seconds': 90,
+              'bindings': {}, 'roster': roster})
+    files = {'.sentinel/setup.json': packed(setup), '.sentinel/config.json': packed(config),
+             '.sentinel/roster.json': packed(roster), '.sentinel/.gitignore': b'*\n!.gitignore\n'}
+    if prior and read(root, '.sentinel/.gitignore') is not None:
+        files['.sentinel/.gitignore'] = read(root, '.sentinel/.gitignore')
+    # Retain verified identity bindings and operator changes to these data files.
+    if prior and read(root, '.sentinel/config.json') is not None:
+        config = sentinel.validate_config(strict_json(read(root, '.sentinel/config.json')))
+        if (config['project_id'], config['namespace']) != (project_id, namespace):
+            raise ValueError('receiver configuration identity differs')
+        files['.sentinel/config.json'] = read(root, '.sentinel/config.json')
+        files['.sentinel/roster.json'] = read(root, '.sentinel/roster.json') or packed(config['roster'])
+    for base in ('.agents', '.claude') if harness == 'claude-code' else ('.agents',):
+        for skill in ('sentinel-setup', 'sentinel-monitor'):
+            content = (ROOT / f'plugin/skills/{skill}/SKILL.md').read_text()
+            files[f'{base}/skills/{skill}/SKILL.md'] = content.replace('127.0.0.1:8766', f'127.0.0.1:{port}').encode()
+    hooks = {}
+    if harness == 'claude-code':
+        files['.sentinel/hook_capture.py'] = (ROOT / 'tools/hook_capture.py').read_bytes()
+        command = shlex.join([sys.executable, str(root / '.sentinel/hook_capture.py')])
+        hooks = {e: {'hooks': [{'type': 'command', 'command': command, 'timeout': 2}]} for e in EVENTS}
+    changes = []
+    checks = {RECEIPT: sha(read(root, RECEIPT))}
+    for path in sorted(set(files) | (set(prior['files']) if prior else set())):
+        before = read(root, path)
+        checks[path] = sha(before)
+        if before is not None and prior is None:
+            raise ValueError(f'existing unmanaged file: {path}')
+        if before is not None and prior and path not in DATA and sha(before) != prior['files'].get(path):
+            raise ValueError(f'owned file was edited: {path}')
+        after = files.get(path, before if path in DATA else None)
+        if before != after:
+            changes.append(Change(path, before, after))
+    settings_before = read(root, SETTINGS)
+    checks[SETTINGS] = sha(settings_before)
+    if hooks or (prior and prior['hooks']):
+        settings_after = merge_hooks(settings_before, prior['hooks'] if prior else {}, hooks)
+        if settings_after != settings_before:
+            changes.append(Change(SETTINGS, settings_before, settings_after))
+    receipt = packed({'schema_version': '1.0.0', 'state': 'installed',
+                      'files': {k: sha(v) for k, v in files.items()}, 'hooks': hooks})
+    if read(root, RECEIPT) != receipt:
+        changes.append(Change(RECEIPT, read(root, RECEIPT), receipt))
+    serve = ['sentinel-openrig', 'serve', '--config', str(root / '.sentinel/config.json'),
+             '--db', str(root / '.sentinel/journal.sqlite3'), '--port', str(port)]
+    if hooks:
+        serve += ['--hook-dir', str(root / '.sentinel')]
+    return Plan(root, 'init', tuple(changes), tuple(checks.items()),
+                (('sentinel-project', 'doctor', '--repo', str(root)), tuple(serve)))
+
+
+def plan_remove(repo):
+    root = project_root(repo)
+    prior = ledger(root)
+    if prior is None:
+        raise ValueError('no owned installation receipt')
+    changes = []
+    checks = {RECEIPT: sha(read(root, RECEIPT))}
+    for path, expected in prior['files'].items():
+        before = read(root, path)
+        checks[path] = sha(before)
+        if path in DATA or before is None:
+            continue
+        if sha(before) != expected:
+            raise ValueError(f'owned file was edited; preserving it: {path}')
+        changes.append(Change(path, before, None))
+    before = read(root, SETTINGS)
+    checks[SETTINGS] = sha(before)
+    if prior['hooks'] and before is not None:
+        after = merge_hooks(before, prior['hooks'], {})
+        if after != before:
+            changes.append(Change(SETTINGS, before, after))
+    receipt = packed({'schema_version': '1.0.0', 'state': 'removed',
+                      'files': {k: h for k, h in prior['files'].items() if k in DATA}, 'hooks': {}})
+    if read(root, RECEIPT) != receipt:
+        changes.append(Change(RECEIPT, read(root, RECEIPT), receipt))
+    return Plan(root, 'remove', tuple(changes), tuple(checks.items()))
+
+
+def replace(root, change):
+    path = checked(root, change.path)
+    if read(root, change.path) != change.before:
+        raise ValueError(f'file changed since preview: {change.path}')
+    if change.after is None:
+        path.unlink()
+        return
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    checked(root, change.path)
+    fd, temporary = tempfile.mkstemp(prefix='.sentinel-write-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(change.after)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if read(root, change.path) != change.before:
+            raise ValueError(f'file changed during apply: {change.path}')
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def apply(plan):
+    """Apply a preview with precondition checks, a writer lock and bounded rollback.
+
+    The trusted local account remains the security boundary. This is not a
+    filesystem sandbox against a hostile process running as the same account.
+    """
+    try:
+        import fcntl
+    except ImportError:
+        raise ValueError('project setup writes currently require macOS or Linux') from None
+    directory = checked(plan.root, '.sentinel')
+    directory.mkdir(mode=0o700, exist_ok=True)
+    lock_path = checked(plan.root, '.sentinel/.setup.lock')
+    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        for path, expected in plan.checks:
+            if sha(read(plan.root, path)) != expected:
+                raise ValueError(f'file changed since preview: {path}')
+        completed = []
+        try:
+            for change in plan.changes:
+                replace(plan.root, change)
+                completed.append(change)
+        except Exception:
+            for change in reversed(completed):
+                # Preserve a concurrent operator edit instead of overwriting it.
+                if read(plan.root, change.path) == change.after:
+                    replace(plan.root, Change(change.path, change.after, change.before))
+            raise
+    finally:
+        os.close(fd)
+    return {'applied': len(plan.changes), **plan.public()}
+
+
+def doctor(repo):
+    root = project_root(repo)
+    prior = ledger(root)
+    if prior is None:
+        return {'installation': 'absent', 'runtime_verified': False}
+    setup = setup_config(root)
+    config = sentinel.validate_config(strict_json(read(root, '.sentinel/config.json')))
+    problems = [p for p, h in prior['files'].items() if p not in DATA and sha(read(root, p)) != h]
+    if (config['project_id'], config['namespace']) != (setup['project_id'], setup['namespace']):
+        problems.append('receiver identity differs')
+    settings = hook_settings(read(root, SETTINGS))
+    for event, fragment in prior['hooks'].items():
+        if fragment not in settings.get('hooks', {}).get(event, []):
+            problems.append(f'hook fragment missing: {event}')
+    try:
+        from . import hook_capture
+    except ImportError:
+        import hook_capture
+    evidence = hook_capture.snapshot(root / '.sentinel', setup['project_id'], setup['namespace'], limit=10)
+    return {'installation': prior['state'], 'configuration_valid': not problems, 'problems': problems,
+            'dependencies_on_path': {name: shutil.which(name) is not None for name in ('rig', 'node', 'claude')},
+            'dependency_versions_verified': False, 'hooks': evidence, 'runtime_verified': False,
+            'note': 'Hook receipts, native exporter activity and independently accepted work are separate evidence.'}
+
+
+def add_commands(sub):
+    init = sub.add_parser('init', help='Preview a project-local monitor and optional hooks; --apply writes')
+    init.add_argument('--repo', type=Path, default=Path.cwd())
+    init.add_argument('--project-id', required=True)
+    init.add_argument('--namespace', required=True)
+    init.add_argument('--title')
+    init.add_argument('--port', type=int, default=8766)
+    init.add_argument('--harness', choices=['none', 'claude-code'], default='none')
+    init.add_argument('--apply', action='store_true')
+    for name in ('doctor', 'remove', 'hooks', 'tui'):
+        parser = sub.add_parser(name, help={'doctor': 'Inspect configuration and bounded hook evidence',
+            'remove': 'Preview removing unchanged owned integration files; retains data',
+            'hooks': 'Read bounded independent hook metadata', 'tui': 'Open the optional guided terminal setup'}[name])
+        parser.add_argument('--repo', type=Path, default=Path.cwd())
+        if name == 'remove':
+            parser.add_argument('--apply', action='store_true')
+        if name == 'hooks':
+            parser.add_argument('--limit', type=int, default=100)
+
+
+def run(args):
+    if args.command == 'tui':
+        try:
+            from .onboarding_tui import launch
+        except ImportError:
+            try:
+                from onboarding_tui import launch
+            except ImportError:
+                raise ValueError('TUI extra missing; install sentinel-openrig[tui] from the development checkout') from None
+        launch(args.repo)
+        return
+    if args.command == 'init':
+        plan = plan_init(args.repo, args.project_id, args.namespace, args.title, args.port, args.harness)
+        result = apply(plan) if args.apply else plan.public()
+    elif args.command == 'remove':
+        plan = plan_remove(args.repo)
+        result = apply(plan) if args.apply else plan.public()
+    else:
+        result = doctor(args.repo)
+        if args.command == 'hooks':
+            try:
+                from .hook_capture import snapshot
+            except ImportError:
+                from hook_capture import snapshot
+            setup = setup_config(project_root(args.repo))
+            result = snapshot(project_root(args.repo) / '.sentinel', setup['project_id'], setup['namespace'], limit=args.limit)
+    print(json.dumps(result, indent=2))

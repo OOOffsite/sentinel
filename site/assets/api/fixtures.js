@@ -58,6 +58,12 @@ export function fixtureResponse(input, init, scenario, data) {
   }
   // The examples intentionally leave optional GitHub/Desktop sources disabled.
   if (url.pathname === '/api/v3/evidence' || url.pathname === '/api/v3/events') return json({error: 'not found'}, 404, scenario);
+  if (url.pathname === '/api/v3/hooks') {
+    if (scenario === 'unavailable') return json(copy(data.examples.hook_unavailable), 503, scenario);
+    const value = copy(data.examples[scenario === 'stale' ? 'stale' : 'fresh'][url.pathname]);
+    value.events = value.events.slice(0, Number(url.searchParams.get('limit') || 100));
+    return json(value, 200, scenario);
+  }
   if (scenario === 'unavailable' && operation.responses['503'] && url.pathname !== '/api/v1/roster') {
     return json({error: 'journal unavailable'}, 503, scenario);
   }

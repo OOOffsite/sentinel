@@ -1,0 +1,18 @@
+[
+  {
+    "team": "delivery",
+    "seat": "builder",
+    "runtime": "claude-code",
+    "cell": "implementation",
+    "scope": "src/",
+    "role": "Implement only the approved mission and record test evidence."
+  },
+  {
+    "team": "delivery",
+    "seat": "reviewer",
+    "runtime": "codex",
+    "cell": "assurance",
+    "scope": "src/, tests/",
+    "role": "Independently review the mission against its acceptance criteria."
+  }
+]

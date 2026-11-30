@@ -1,0 +1,40 @@
+@startuml
+!include ../mcp/theme.puml
+title SENTINEL / Coverage inside OpenRig's terminal
+caption UML sequence · optional source patch · local rig Overview only
+hide footbox
+actor Operator as person
+participant "OpenRig TUI\nrig Overview" as tui
+participant "OpenRig daemon\ncompanion route" as daemon
+participant "Sentinel\ncoverage API" as sentinel
+person -> tui : Select local rig / refresh
+tui -> tui : Resolve exact rig and local host IDs
+alt Selection is local and known
+  tui -> daemon : GET rig coverage (cancellable)
+  daemon -> daemon : Check explicit association
+  alt Companion enabled for this rig
+    daemon -> sentinel : Bounded GET /api/v3/coverage
+    sentinel --> daemon : Project + namespace + evidence revision
+    daemon -> daemon : Validate schema and exact scope
+    daemon --> tui : Selected-scope coverage frame
+    tui -> tui : Validate scope, show receipt time
+    note right of tui
+      Native nodes, configured bindings and
+      retained identities remain separate counts.
+      A receipt is not agent activity or success.
+    end note
+    ... Frame expires while screen is idle ...
+    tui -> tui : Redraw as unavailable; no network read
+    person -> tui : Explicit refresh to read again
+  else Disabled, unassociated or unsupported
+    daemon --> tui : 404 / no companion
+  end
+else Remote or unknown selection
+  tui -> tui : No companion request
+end
+note over tui,daemon
+  Navigation cancels the old page read.
+  Failed reads never revive an earlier successful frame.
+  Native SSE is not a Sentinel evidence subscription.
+end note
+@enduml

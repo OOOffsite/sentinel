@@ -2,6 +2,11 @@
 
 Initialize an intentionally empty observation journal. Real observations require a separately verified OpenRig/exporter setup.
 
+New to the dependency model? Start with [Sentinel and OpenRig](openrig-foundation.md).
+For the development initializer, terminal wizard and project-local skill workflow,
+follow [guided setup](guided-setup.md). The manual steps below also work with the
+published `0.7.0a0` package.
+
 ## Requirements
 
 Python 3.11 or newer; Git for project preparation. Actual telemetry additionally requires separately installed OpenRig and Node.js 22/24. Sentinel has no third-party Python runtime dependencies. It is a Python package, not npm.

@@ -1,0 +1,733 @@
+diff --git a/docs/reference/sentinel-companion.md b/docs/reference/sentinel-companion.md
+index 0ba8a32..65a0fd4 100644
+--- a/docs/reference/sentinel-companion.md
++++ b/docs/reference/sentinel-companion.md
+@@ -73,3 +73,62 @@ The capture helper uses a fresh temporary Chrome profile under the artifact dire
+ The wider native regression suites require the repository's normal local native SQLite dependency build. The fixture companion tests themselves need no running OpenRig daemon, native session, real Sentinel database or credentials.
+ 
+ Rollback is to omit the config variable on the next operator-managed daemon start, or revert this isolated source patch and rebuild. It creates no database rows or native nodes and needs no migration. Existing Sentinel v1/native APIs and all existing OpenRig native APIs remain unchanged. Production acceptance still requires an explicitly bound real Sentinel/OpenRig test; fixture success does not claim deployment or live observation.
++
++## Native terminal companion (source-development increment)
++
++The additive native-TUI patch uses this same guarded companion route. On the
++patched OpenRig distribution, open its normal `rig tui`, select a **local rig**
++and choose **Overview**. The existing command bar accepts `rig <name>`, then
++`tab overview`. A separately labelled `SENTINEL // coverage` section appears
++only when the companion is configured for that persisted rig and this daemon's
++exact self-host ID. The default-off/404 response adds no section. There is no new
++command grammar, section registry, topology node or plugin-registration API.
++
++The section reuses OpenRig's native detail components, explorer navigation,
++terminal-width handling and semantic color fallbacks. It displays:
++
++- Explicit Sentinel project and namespace, plus local receipt time.
++- Registered nodes in the selected OpenRig rig, configured Sentinel namespace
++  bindings, and retained metadata identities as three different counts.
++- The independent evidence revision and **last-reported** GitHub/Desktop states.
++- The existing `refresh` command when another read is needed.
++
++This is a one-shot coverage read on the existing selected-page refresh lifecycle.
++Native SSE activity may cause that lifecycle to read again, but it does not
++promise delivery of Sentinel source changes. The client response frame expires
++30 seconds after receipt. The existing redraw timer checks the frame clock at
++most every five seconds, without a network request; at expiry or a backward
++clock reading the section says unavailable and hides the prior counts. That
++receipt stays unavailable even if wall time later retreats into its former
++freshness window; only a new read can replace it. The
++source's own states and TTL are not recomputed from the local receipt clock.
++
++The TUI reads only on a local rig's Overview, resolves its immutable ID from a
++unique native summary, validates the exact returned rig and self-host association,
++and renders no Sentinel information in a previous-page placeholder. A page change
++aborts the old read. Its optional request path bypasses the ordinary page reader's
++successful-body retention, so failure cannot resurrect an earlier success.
++The client enforces a three-second whole-read deadline and 64 KiB body bound,
++rejects redirects, compressed/non-JSON/duplicate-key responses and opaque fields,
++and reports fixed unavailable state without source error text. It adds no
++background collector, daemon control, binding change or native activity claim.
++
++This is a Sentinel-owned, version-pinned source increment, not an official
++OpenRig extension or an installed runtime. Apply the web/daemon companion patch
++first; the increment then adds the native view without modifying that earlier
++patch's controls or HTTP contract. A fixture pass proves the renderer and read
++boundary; it does not establish live fleet observation.
++
++Focused native validation and visual fixture capture, from the candidate root:
++
++```sh
++npm run build -w packages/daemon -w packages/tui
++npm run test -w packages/tui -- test/sentinel-companion.test.ts
++npm run test -w packages/tui
++node test/capture-sentinel-tui.mjs /absolute/path/to/review-artifacts
++```
++
++The capture uses the actual pure renderer and semantic color layer with explicitly
++fictional data at 84, 120 and 160 columns, plus an expired-frame example. It opens
++no terminal, socket, daemon or native agent session. Normal renderer scrolling
++keeps the longer coverage section accessible at narrow terminal sizes.
+diff --git a/packages/tui/src/daemon-client.ts b/packages/tui/src/daemon-client.ts
+index bea3228..473d1c5 100644
+--- a/packages/tui/src/daemon-client.ts
++++ b/packages/tui/src/daemon-client.ts
+@@ -1,3 +1,5 @@
++import { parseDocument } from "yaml";
++import { validateCompanionCoverage, type SentinelFrame } from "./sentinel-coverage.js";
+ import type { PageRead } from "./page-read.js";
+ import type { ProjectSelection } from "./types.js";
+ // The TUI's ONLY daemon surface — thin typed fetch wrappers over the §4.A
+@@ -79,6 +81,7 @@ export class DaemonClient {
+   readonly baseUrl: string;
+   private readonly fetchImpl: typeof fetch;
+   private optionalFetchImpl: typeof fetch;
++  private pageSignal?: AbortSignal;
+   private readonly headerSource: Record<string, string> | (() => Record<string, string>);
+   private readonly actionHeaderSource: Record<string, string> | (() => Record<string, string>) | undefined;
+ 
+@@ -94,6 +97,7 @@ export class DaemonClient {
+     const client = new DaemonClient({ baseUrl: this.baseUrl, headers: this.headerSource, actionHeaders: this.actionHeaderSource,
+       fetchImpl: page.fetch(this.fetchImpl, signal) });
+     client.optionalFetchImpl = page.fetch(this.fetchImpl, signal, true);
++    client.pageSignal = signal;
+     return client;
+   }
+ 
+@@ -315,6 +319,66 @@ export class DaemonClient {
+   rigNodes(rigId: string, host?: string) {
+     return this.get(`/api/rigs/${encodeURIComponent(rigId)}/nodes${host ? `?host=${encodeURIComponent(host)}` : ""}`);
+   }
++  /** Optional rig-local observation companion. Never use PageRead's successful
++   * body fallback: a failed new read must replace the previous frame. */
++  async sentinelCoverage(rigId: string, hostSelfId: string): Promise<SentinelFrame | null> {
++    const token = /^[A-Za-z0-9._:-]{1,256}$/;
++    if (!token.test(rigId) || !token.test(hostSelfId) || /\s/.test(rigId + hostSelfId) || hostSelfId === "local") return null;
++    const controller = new AbortController();
++    const timeout = setTimeout(() => controller.abort(), 3_000);
++    timeout.unref?.();
++    const signal = this.pageSignal ? AbortSignal.any([this.pageSignal, controller.signal]) : controller.signal;
++    let response: Response | undefined;
++    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
++    let stop: (() => void) | undefined;
++    const aborted = new Promise<never>((_, reject) => {
++      stop = () => reject(new Error("Companion read aborted"));
++      signal.addEventListener("abort", stop, { once: true });
++    });
++    try {
++      signal.throwIfAborted();
++      response = await Promise.race([this.optionalFetchImpl(`${this.baseUrl}/api/sentinel/rigs/${encodeURIComponent(rigId)}/coverage`, {
++        headers: { ...this.headers, accept: "application/json" }, signal,
++        redirect: "error", credentials: "omit",
++      }).then(result => {
++        // A transport can resolve after its page was abandoned. Release that
++        // late body too, even if the abort already won the outer race.
++        if (signal.aborted) { void result.body?.cancel().catch(() => {}); signal.throwIfAborted(); }
++        return result;
++      }), aborted]);
++      signal.throwIfAborted();
++      if (response.status === 404) return null; // Older, disabled or unassociated daemon.
++      if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get("content-type") ?? "") ||
++          ![null, "identity"].includes(response.headers.get("content-encoding"))) throw new Error("Invalid companion response");
++      const length = response.headers.get("content-length");
++      if (length !== null && (!/^[0-9]+$/.test(length) || Number(length) > 65_536)) throw new Error("Oversized companion response");
++      reader = response.body?.getReader();
++      if (!reader) throw new Error("Empty companion response");
++      const chunks: Uint8Array[] = [];
++      let size = 0;
++      while (true) {
++        const next = await Promise.race([reader.read(), aborted]);
++        signal.throwIfAborted();
++        if (next.done) break;
++        size += next.value.byteLength;
++        if (size > 65_536) throw new Error("Oversized companion response");
++        chunks.push(next.value);
++      }
++      const raw = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
++      const value: unknown = JSON.parse(raw);
++      if (parseDocument(raw, { uniqueKeys: true }).errors.length) throw new Error("Invalid companion JSON");
++      const coverage = validateCompanionCoverage(value, rigId, hostSelfId);
++      return { rigId, hostSelfId, receivedAtMs: Date.now(), state: "available", coverage };
++    } catch {
++      return { rigId, hostSelfId, receivedAtMs: Date.now(), state: "unavailable", reason: "read_failed" };
++    } finally {
++      clearTimeout(timeout);
++      if (stop) signal.removeEventListener("abort", stop);
++      if (reader) void reader.cancel().catch(() => {});
++      else if (response) void response.body?.cancel().catch(() => {});
++    }
++  }
++
+   /** The existing per-seat effort report: requested, saved, emitted and observed.
+    * A refusal is an answer, so the page reader doesn't count it as a failed read. */
+   async seatEffort(seatRef: string): Promise<unknown> {
+diff --git a/packages/tui/src/hydrate.ts b/packages/tui/src/hydrate.ts
+index 028833e..34ee347 100644
+--- a/packages/tui/src/hydrate.ts
++++ b/packages/tui/src/hydrate.ts
+@@ -29,6 +29,7 @@ import { connectedAssistantsOf } from "./connected-assistants.js";
+ // Narrow read-shapes: just the served fields this module consumes (names match
+ // the daemon's serialized output — see the Phase-2 endpoint-shape survey).
+ interface RigSummaryRead {
++  remoteHost?: string | null;
+   id: string;
+   name: string;
+   lifecycleState?: string;
+@@ -592,6 +593,14 @@ export async function hydrateSnapshot(
+   // A drilled-into host that isn't this one: its pages read none of this host's seats or queue changes.
+   const drilledHost = viewContext?.section === "topology" ? viewContext.drill.find((segment) => segment.kind === "host")?.name : undefined;
+   const remoteDrill = !!drilledHost && drilledHost !== (instanceHealth?.selfHostId?.trim() || "local");
++  // Native SSE does not carry Sentinel revisions. Read this optional projection
++  // once with the existing page refresh; no collector or native identity join.
++  const selfHostId = instanceHealth?.selfHostId;
++  const selectedRigs = (summaries ?? []).filter(rig => rig.name === topologyLeaf?.name);
++  const sentinelCoverage = viewContext?.section === "topology" && viewContext.viewTab === "overview"
++    && topologyLeaf?.kind === "rig" && typeof selfHostId === "string" && drilledHost === selfHostId
++    && !remoteDrill && selectedRigs.length === 1 && selectedRigs[0]!.remoteHost == null
++    ? await client.sentinelCoverage(selectedRigs[0]!.id, selfHostId) : null;
+   // Optional, like the Slack manifest: a failed read isn't a page failure. But it isn't an empty list either, so the seat
+   // tables say check-in is unavailable, as `rig ps` does. Read only for the instance and rig tables that list them, and
+   // only this daemon's, never a remote host's.
+@@ -887,6 +896,7 @@ export async function hydrateSnapshot(
+   const execution = (executionRead?.rows?.[0] ?? null) as FleetSnapshot["execution"];
+ 
+   return {
++    sentinelCoverage,
+     connections: connectionsRead,
+     // Keep the address even when the read failed: the detail page then says the
+     // report was not read instead of silently omitting the effort section.
+diff --git a/packages/tui/src/main.ts b/packages/tui/src/main.ts
+index 475b886..c6685ae 100644
+--- a/packages/tui/src/main.ts
++++ b/packages/tui/src/main.ts
+@@ -1,6 +1,7 @@
+ #!/usr/bin/env node
+ import { DAEMON_START_COMMAND_TIMEOUT_MS } from "@openrig/daemon/daemon-shutdown";
+ import { pageReadKey } from "./page-read.js";
++import { createSentinelClock, sentinelRedrawDelay } from "./sentinel-coverage.js";
+ import { completeCommand } from "./commands/completion.js";
+ import { resolveTimeZone } from "./time.js";
+ // Entry: wires the four input adapters (command bar / keyboard / mouse /
+@@ -140,6 +141,7 @@ async function run(): Promise<void> {
+     ? createLiveRefresh({ scopeKey: () => pageReadKey(view.get()), hydrate: (page, signal) => hydrateSnapshot(client.forPage(page, signal), reviewCache, view.get().scopesMission, selectedSliceDirectory(), selectedRigName(), view.get()), onFrame: () => draw(), now: () => Date.now() })
+     : null;
+   let motionTimer: NodeJS.Timeout | null = null;
++  const checkSentinelClock = createSentinelClock();
+   // S19 AM-R18 — the open view updates ITSELF: oracle pushes drive the refresh owner.
+   // Notification-only; the refresh rehydrates the same ps projection through the
+   // daemon client (one oracle, with the owner's bounded quiet fallback; HTTP stays
+@@ -222,6 +224,7 @@ async function run(): Promise<void> {
+     if (live) snapshot = { ...live.snapshot(),
+       ...(!liveEnabled ? { readErrors: [`Live data not loaded · connection ${startup?.state.connection ?? "probing"} · L Local reading · S Startup`] } : {}),
+       launchingCli: process.env["OPENRIG_TUI_CLI_IDENTITY"]?.replace(/[\x00-\x1f\x7f]/g, " ").slice(0, 180) };
++    snapshot = checkSentinelClock(snapshot, nowMs);
+     if (resolvePendingAddress(view, liveEnabled && live ? live.load() : null)) refreshFromActivity();
+     const opts = { cols, rows, nowMs, completion, controlSocketPath, ...(controlSocketFailure !== null ? { controlSocketUnavailable: true } : {}), colorMode: style.mode, commandContext: commandContext(), ...crashCartOpts, ...(startup?.state.open && !view.get().palette ? { startup: startup.state } : {}), restoreScroll: restoreScrollOffset, ...(liveEnabled && live ? { load: live.load(), rowFlashes: live.flashes() } : {}) };
+     if (liveEnabled && live?.load().settled) previousPage = { state: { ...view.get() }, snapshot };
+@@ -239,7 +242,9 @@ async function run(): Promise<void> {
+     // padded row and scroll the entire frame; restore normal wrapping after paint.
+     process.stdout.write("\x1b[?7l\x1b[H" + stylizeLines(lastScreen, style).map((l) => "\x1b[2K" + l).join("\r\n") + "\x1b[?7h");
+     if (motionTimer) clearTimeout(motionTimer);
+-    motionTimer = lastScreen.motionActive || lastScreen.commandMotionActive ? setTimeout(draw, MOTION_FRAME_MS) : null;
++    const sentinelDelay = sentinelRedrawDelay(view.get(), snapshot, nowMs);
++    const redrawDelay = lastScreen.motionActive || lastScreen.commandMotionActive ? MOTION_FRAME_MS : sentinelDelay;
++    motionTimer = redrawDelay === null ? null : setTimeout(draw, redrawDelay);
+   }
+ 
+   // 5.2 crash-cart: probe the daemon-down verdict via the shipped `rig crash-cart --json` verb (its
+diff --git a/packages/tui/src/render.ts b/packages/tui/src/render.ts
+index c1ef8ca..7c80a9a 100644
+--- a/packages/tui/src/render.ts
++++ b/packages/tui/src/render.ts
+@@ -1,3 +1,4 @@
++import { sentinelCoverageLines } from "./sentinel-coverage.js";
+ import { helpScreen } from "./commands/help.js";
+ import { commandFocusVisible } from "./motion.js";
+ import { attentionLines } from "./attention/attention-model.js";
+@@ -726,6 +727,7 @@ function fieldWrapped(label: string, values: string[]): ContentLine[] {
+  * state the spinner may ride; settled absence (proven-empty or a NAMED read
+  * failure) renders static honest text, never a fabricated pending claim. */
+ interface MotionCtx {
++  nowMs: number;
+   frame: string;
+   reduced: boolean;
+   used: boolean;
+@@ -1148,6 +1150,7 @@ function contentLines(state: ViewState, snap: FleetSnapshot, contentWidth: numbe
+           },
+         ]),
+       );
++      if (leaf?.kind === "rig") lines.push(...sentinelCoverageLines(state, snap, contentWidth, motion.nowMs));
+       return lines;
+     }
+     const agentCols = agentColumns(contentWidth);
+@@ -2014,6 +2017,7 @@ function renderBody(state: ViewState, snap: FleetSnapshot, options: RenderOption
+   const reduced = reducedMotion();
+   const load = options.load ?? { inFlight: false, settled: true };
+   const motion: MotionCtx = {
++    nowMs,
+     frame: spinnerFrame(Math.floor(nowMs / MOTION_FRAME_MS), options.colorMode ?? "truecolor", reduced),
+     reduced,
+     used: false,
+@@ -2051,7 +2055,7 @@ function renderBody(state: ViewState, snap: FleetSnapshot, options: RenderOption
+     : previous
+     ? [...wrapDetailLines([{ text: `Previous: ${previous.state.section} · ${previous.state.file ? `${previous.state.file.root}/${previous.state.file.path}` : previous.state.drill.map(d => d.name).join(" / ") || [previous.state.project?.id, previous.state.scopesMission, previous.state.terminalView].filter(Boolean).join(" / ") || "overview"}` }], contentWidth),
+        { text: `Opening ${sectionTitle.toLowerCase()}… · Explorer remains available` },
+-       ...contentLines(previous.state, previous.snapshot, contentWidth, { ...motion, loading: false }).map(line => ({ text: line.text }))]
++       ...contentLines(previous.state, { ...previous.snapshot, sentinelCoverage: null }, contentWidth, { ...motion, loading: false }).map(line => ({ text: line.text }))]
+     : !load.settled && !state.externalUrl
+       ? [{ text: `${sectionTitle} · choose a location in Explorer` }, { text: `${motion.frame} ${sectionTitle.toLowerCase()} read pending…` }]
+       : contentLines(state, snap, contentWidth, motion);
+diff --git a/packages/tui/src/sentinel-coverage.ts b/packages/tui/src/sentinel-coverage.ts
+new file mode 100644
+index 0000000..f40009c
+--- /dev/null
++++ b/packages/tui/src/sentinel-coverage.ts
+@@ -0,0 +1,138 @@
++/** The same closed coverage-v3 envelope as the web companion; kept in the TUI
++ * package so the native renderer does not depend on React or private daemon I/O.
++ * Fixture parity is checked against the companion's existing web fixture. */
++import { fieldLine, sectionRule, wrapDetailLines, type ContentLine } from "./detail.js";
++import { displayTime } from "./time.js";
++import type { FleetSnapshot, ViewState } from "./types.js";
++
++export const SENTINEL_FRAME_TTL_MS = 30_000;
++type UnavailableReason = "read_failed" | "expired" | "clock_regression";
++export type SentinelFrame = { rigId: string; hostSelfId: string; receivedAtMs: number } & (
++  { state: "available"; coverage: CompanionCoverage } | { state: "unavailable"; reason: UnavailableReason }
++);
++export interface CompanionCoverage {
++  schema_version: "1.0.0";
++  state: "available";
++  selected_scope: { host_id: "local"; host_self_id: string; rig_id: string };
++  native: { registered_node_count: number; basis: "openrig_registry" };
++  mapping_basis: "configured_association";
++  coverage: {
++    schema_version: "1.0.0"; receiver_epoch: string; module_version: string;
++    project_id: string; namespace: string; captured_ns: string; ttl_seconds: number;
++    configured_roster_count: number; configured_binding_count: number;
++    retained_observation_count: number; observed_identity_count: number;
++    bound_observed_identity_count: number; observation_cursor: number;
++    native_sample_id: number | null; last_received_ns: string | null;
++    evidence_revision: number;
++    domains: Array<{ id: "github" | "desktop"; state: string; reason_code: string | null;
++      revision: number | null; last_observed_ns: string | null; last_received_ns: string | null }>;
++  };
++}
++const token = (v: unknown): v is string => typeof v === "string" && v.length >= 1 && v.length <= 256 && !/[^A-Za-z0-9._:-]/.test(v);
++const count = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
++const nano = (v: unknown): boolean => v === null || typeof v === "string" && /^(0|[1-9][0-9]{0,19})$/.test(v) && !/\s/.test(v);
++const exact = (v: unknown, keys: string[]): v is Record<string, unknown> =>
++  typeof v === "object" && v !== null && !Array.isArray(v) && Object.keys(v).length === keys.length && keys.every(key => Object.hasOwn(v, key));
++
++export function validateCompanionCoverage(v: unknown, rigId: string, hostSelfId: string): CompanionCoverage {
++  const invalid = () => { throw new Error("Companion coverage unavailable"); };
++  if (!exact(v, ["schema_version", "state", "selected_scope", "native", "mapping_basis", "coverage"]) ||
++      v.schema_version !== "1.0.0" || v.state !== "available" || v.mapping_basis !== "configured_association" ||
++      !exact(v.selected_scope, ["host_id", "host_self_id", "rig_id"]) || v.selected_scope.host_id !== "local" ||
++      !token(v.selected_scope.host_self_id) || v.selected_scope.host_self_id === "local" || v.selected_scope.host_self_id !== hostSelfId || v.selected_scope.rig_id !== rigId ||
++      !exact(v.native, ["registered_node_count", "basis"]) || v.native.basis !== "openrig_registry" || !count(v.native.registered_node_count)) return invalid();
++  const c = v.coverage;
++  const counts = ["ttl_seconds", "configured_roster_count", "configured_binding_count", "retained_observation_count", "observed_identity_count", "bound_observed_identity_count", "observation_cursor", "evidence_revision"];
++  if (!exact(c, ["schema_version", "receiver_epoch", "module_version", "project_id", "namespace", "captured_ns", ...counts, "native_sample_id", "last_received_ns", "domains"]) ||
++      c.schema_version !== "1.0.0" || !token(c.receiver_epoch) || !token(c.module_version) || !token(c.namespace) ||
++      typeof c.project_id !== "string" || !/^[a-z][a-z0-9-]{0,62}$/.test(c.project_id) || /\s/.test(c.project_id) ||
++      c.captured_ns === null || !nano(c.captured_ns) || !counts.every(k => count(c[k])) ||
++      !(c.native_sample_id === null || count(c.native_sample_id)) || !nano(c.last_received_ns) ||
++      !Array.isArray(c.domains) || c.domains.length !== 2 ||
++      Number(c.bound_observed_identity_count) > Number(c.observed_identity_count) ||
++      Number(c.bound_observed_identity_count) > Number(c.configured_binding_count)) return invalid();
++  for (const [index, d] of c.domains.entries()) {
++    if (!exact(d, ["id", "state", "reason_code", "revision", "last_observed_ns", "last_received_ns"]) ||
++        d.id !== ["github", "desktop"][index] ||
++        typeof d.state !== "string" || !["current", "disabled", "partial", "stale", "unavailable", "unknown", "waiting"].includes(d.state) ||
++        !(d.reason_code === null || typeof d.reason_code === "string" && ["awaiting_sample", "clock_regression", "future_clock", "not_configured", "partial_coverage", "source_invalid", "source_unavailable", "stale"].includes(d.reason_code)) ||
++        !(d.revision === null || count(d.revision)) || !nano(d.last_observed_ns) || !nano(d.last_received_ns)) return invalid();
++  }
++  return v as unknown as CompanionCoverage;
++}
++
++/** The frame belongs to this exact local, persisted rig, not its display name. */
++export function selectedSentinelFrame(state: ViewState, snap: FleetSnapshot): SentinelFrame | null {
++  const frame = snap.sentinelCoverage;
++  if (!frame || state.section !== "topology" || state.viewTab !== "overview" || state.drill.at(-1)?.kind !== "rig") return null;
++  const hostName = state.drill.find(segment => segment.kind === "host")?.name;
++  const rigName = state.drill.at(-1)?.name;
++  const hosts = snap.hosts.filter(host => host.id === "local" && host.name === hostName && host.name === frame.hostSelfId);
++  if (hosts.length !== 1) return null;
++  const rigs = hosts[0]!.rigs.filter(rig => rig.name === rigName && rig.id === frame.rigId && !rig.remoteHost);
++  return rigs.length === 1 ? frame : null;
++}
++
++/** Client receipt freshness only. Never modifies the source's own state or TTL. */
++export function sentinelFrameFresh(frame: SentinelFrame, nowMs: number): boolean {
++  const age = nowMs - frame.receivedAtMs;
++  return frame.state === "available" && Number.isFinite(age) && age >= 0 && age < SENTINEL_FRAME_TTL_MS;
++}
++
++/** One instance-local presentation clock. Retire a response permanently when
++ * its receipt expires or this clock moves backward; only a newly read response
++ * object can recover. Weak keys bound lifetime to the existing page snapshots.
++ * The retained snapshot and source state are never mutated. */
++export function createSentinelClock(): (snap: FleetSnapshot, nowMs: number) => FleetSnapshot {
++  const receipts = new WeakMap<SentinelFrame, { checkedAt: number; retired?: UnavailableReason }>();
++  return (snap, nowMs) => {
++    const frame = snap.sentinelCoverage;
++    if (!frame || frame.state !== "available") return snap;
++    const previous = receipts.get(frame);
++    const retired = previous?.retired ?? (
++      !Number.isFinite(nowMs) || nowMs < (previous?.checkedAt ?? frame.receivedAtMs) || nowMs < frame.receivedAtMs
++        ? "clock_regression" : nowMs - frame.receivedAtMs >= SENTINEL_FRAME_TTL_MS ? "expired" : undefined
++    );
++    receipts.set(frame, { checkedAt: nowMs, retired });
++    return retired ? { ...snap, sentinelCoverage: {
++      rigId: frame.rigId, hostSelfId: frame.hostSelfId, receivedAtMs: frame.receivedAtMs,
++      state: "unavailable", reason: retired,
++    } } : snap;
++  };
++}
++
++/** Reuse the terminal's redraw timer. This clock check performs no I/O; it stops
++ * when the frame expires, the page changes, or a read becomes unavailable. */
++export function sentinelRedrawDelay(state: ViewState, snap: FleetSnapshot, nowMs: number): number | null {
++  const frame = selectedSentinelFrame(state, snap);
++  return frame && sentinelFrameFresh(frame, nowMs) ? Math.min(5_000, SENTINEL_FRAME_TTL_MS - (nowMs - frame.receivedAtMs)) : null;
++}
++
++export function sentinelCoverageLines(state: ViewState, snap: FleetSnapshot, width: number, nowMs: number): ContentLine[] {
++  const frame = selectedSentinelFrame(state, snap);
++  if (!frame) return [];
++  const lines: ContentLine[] = [{ text: "" }, sectionRule("SENTINEL // coverage", width)];
++  if (frame.state !== "available" || !sentinelFrameFresh(frame, nowMs)) {
++    const reason = frame.state !== "available"
++      ? { read_failed: "read failed", expired: "receipt expired", clock_regression: "local clock moved backward" }[frame.reason]
++      : nowMs < frame.receivedAtMs ? "local clock moved backward" : "receipt expired";
++    lines.push(fieldLine({ label: "frame", value: `Unavailable · ${reason}` }), { text: "  refresh to read again · no retained response shown" });
++  } else {
++    const response = frame.coverage;
++    const c = response.coverage;
++    lines.push(
++      fieldLine({ label: "project", value: c.project_id }),
++      fieldLine({ label: "namespace", value: c.namespace }),
++      fieldLine({ label: "received", value: displayTime(new Date(frame.receivedAtMs).toISOString(), state.timeZone) }),
++      fieldLine({ label: "basis", value: "Configured association · one-shot read" }),
++      fieldLine({ label: "OpenRig", value: `${response.native.registered_node_count} registered nodes in this rig` }),
++      fieldLine({ label: "Sentinel", value: `${c.configured_binding_count} configured namespace bindings` }),
++      fieldLine({ label: "retained", value: `${c.observed_identity_count} metadata identities in this namespace` }),
++      fieldLine({ label: "evidence", value: `Revision ${c.evidence_revision} · last-reported source states` }),
++      ...c.domains.map(domain => fieldLine({ label: domain.id, value: `${domain.state}${domain.reason_code && domain.reason_code !== domain.state ? ` · ${domain.reason_code.replaceAll("_", " ")}` : ""}` })),
++      { text: "  Different scopes; counts do not imply activity or success." },
++      { text: "  refresh to read again · receipt expires after 30s" },
++    );
++  }
++  return wrapDetailLines(lines, width);
++}
+diff --git a/packages/tui/src/types.ts b/packages/tui/src/types.ts
+index d2208bf..a57443e 100644
+--- a/packages/tui/src/types.ts
++++ b/packages/tui/src/types.ts
+@@ -412,6 +412,8 @@ export interface SeatEffortRead {
+ }
+ 
+ export interface FleetSnapshot {
++  /** Optional independent receipt for the selected local rig Overview only. */
++  sentinelCoverage?: import("./sentinel-coverage.js").SentinelFrame | null;
+   attentionRead?: import("@openrig/daemon/attention").AttentionRead | null;
+   /** Present only while an agent detail page is open; fetched from the existing
+    *  seat-effort route. A null report = the read did not answer; never a claim that
+diff --git a/packages/tui/test/sentinel-companion.test.ts b/packages/tui/test/sentinel-companion.test.ts
+new file mode 100644
+index 0000000..bbc88bd
+--- /dev/null
++++ b/packages/tui/test/sentinel-companion.test.ts
+@@ -0,0 +1,238 @@
++import { afterEach, describe, expect, it, vi } from "vitest";
++import stringWidth from "string-width";
++import { DaemonClient } from "../src/daemon-client.js";
++import { hydrateSnapshot } from "../src/hydrate.js";
++import { createLiveRefresh } from "../src/live.js";
++import { PageRead, pageReadKey } from "../src/page-read.js";
++import { renderScreen } from "../src/render.js";
++import { createViewState, emptySnapshot } from "../src/state.js";
++import { createSentinelClock, sentinelCoverageLines, sentinelRedrawDelay, validateCompanionCoverage, type CompanionCoverage } from "../src/sentinel-coverage.js";
++import { sentinelFixture } from "../../ui/twin/sentinel-fixture.js";
++
++const HOST = "host-fictional";
++const ROUTE = "/api/sentinel/rigs/rig_alpha/coverage";
++const fixture = (): CompanionCoverage => structuredClone(sentinelFixture);
++const response = (value: unknown = fixture(), status = 200) => new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json" } });
++const makeClient = (read: (input: string, init?: RequestInit) => Response | Promise<Response>) => new DaemonClient({
++  baseUrl: "http://fixture", fetchImpl: ((input, init) => Promise.resolve(read(String(input), init))) as typeof fetch,
++});
++const context = (host = HOST, rig = "alpha", tab: "overview" | "table" | "graph" = "overview") => ({
++  section: "topology" as const, viewTab: tab, drill: [{ kind: "host" as const, name: host }, { kind: "rig" as const, name: rig }],
++});
++function localClient(options: { host?: string | null; duplicate?: boolean; remoteHost?: string; coverage?: (route: string, init?: RequestInit) => Response | Promise<Response> } = {}, calls: string[] = []) {
++  return makeClient((input, init) => {
++    const route = new URL(input).pathname;
++    calls.push(route);
++    if (route.startsWith("/api/sentinel/")) return options.coverage?.(route, init) ?? response();
++    if (route === "/healthz") return response({ selfHostId: options.host === undefined ? HOST : options.host });
++    if (route === "/api/health") return response({ records: [], total: 0, truncated: false });
++    if (route === "/api/hosts") return response({ hosts: [{ id: "remote-fictional" }] });
++    if (route === "/api/rigs/summary") return response([
++      { id: "rig_alpha", name: "alpha", ...(options.remoteHost ? { remoteHost: options.remoteHost } : {}) }, { id: "rig_beta", name: "beta" },
++      ...(options.duplicate ? [{ id: "rig_other", name: "alpha" }] : []),
++    ]);
++    return response([]);
++  });
++}
++function page() {
++  const snap = emptySnapshot();
++  snap.hosts = [{ id: "local", name: HOST, reachable: true, rigs: [{ id: "rig_alpha", name: "alpha", pods: [] }, { id: "rig_beta", name: "beta", pods: [] }] }];
++  snap.sentinelCoverage = { rigId: "rig_alpha", hostSelfId: HOST, receivedAtMs: 1_800_000_000_000, state: "available", coverage: fixture() };
++  const view = createViewState({ instanceId: "sentinel-fixture", getSnapshot: () => snap });
++  view.dispatch({ type: "drill", resource: "rig", name: "alpha" });
++  view.dispatch({ type: "tab", tab: "overview" });
++  return { snap, view, now: snap.sentinelCoverage.receivedAtMs };
++}
++afterEach(() => vi.useRealTimers());
++
++describe("optional native Sentinel reader", () => {
++  it("uses the existing daemon endpoint and closed web companion fixture", async () => {
++    let request: { input: string; init?: RequestInit } | undefined;
++    const client = makeClient((input, init) => { request = { input, init }; return response(); });
++    expect(await client.sentinelCoverage("rig_alpha", HOST)).toMatchObject({ state: "available", rigId: "rig_alpha", hostSelfId: HOST, coverage: fixture() });
++    expect(request?.input).toBe(`http://fixture${ROUTE}`);
++    expect(request?.init).toMatchObject({ redirect: "error", credentials: "omit", headers: { accept: "application/json" } });
++    expect(request?.init?.method).toBeUndefined();
++  });
++  it.each(["", "local", "other host", "host\n"])("does not request an invalid self identity %j", async host => {
++    const read = vi.fn(() => response());
++    expect(await makeClient(read).sentinelCoverage("rig_alpha", host)).toBeNull();
++    expect(read).not.toHaveBeenCalled();
++  });
++  it("omits an absent/disabled companion and cancels its body", async () => {
++    let cancelled = false;
++    const body = new ReadableStream({ cancel() { cancelled = true; } });
++    expect(await makeClient(() => new Response(body, { status: 404 })).sentinelCoverage("rig_alpha", HOST)).toBeNull();
++    expect(cancelled).toBe(true);
++  });
++  it.each([301, 401, 500, 503])("shows unavailable for HTTP %i without displaying response text", async status => {
++    const frame = await makeClient(() => response({ error: "private upstream detail" }, status)).sentinelCoverage("rig_alpha", HOST);
++    expect(frame).toMatchObject({ state: "unavailable" });
++    expect(JSON.stringify(frame)).not.toContain("private");
++    expect(frame).not.toHaveProperty("coverage");
++  });
++  it.each([
++    ["other rig", (c: CompanionCoverage) => { c.selected_scope.rig_id = "rig_beta"; }],
++    ["other host", (c: CompanionCoverage) => { c.selected_scope.host_self_id = "host-other"; }],
++    ["remote scope", (c: CompanionCoverage) => { (c.selected_scope as { host_id: string }).host_id = "remote"; }],
++    ["unknown field", (c: CompanionCoverage) => { Object.assign(c.coverage, { transcript: "not allowed" }); }],
++    ["unsafe count", (c: CompanionCoverage) => { c.native.registered_node_count = Number.MAX_SAFE_INTEGER + 1; }],
++    ["false join", (c: CompanionCoverage) => { c.coverage.bound_observed_identity_count = 999; }],
++    ["source enum", (c: CompanionCoverage) => { c.coverage.domains[0]!.state = "success"; }],
++    ["terminal escape", (c: CompanionCoverage) => { c.coverage.namespace = "review\x1b[2J"; }],
++    ["terminal newline", (c: CompanionCoverage) => { c.coverage.namespace = "review\n"; }],
++  ])("fails closed on %s", async (_name, mutate) => {
++    const value = fixture(); mutate(value);
++    expect(() => validateCompanionCoverage(value, "rig_alpha", HOST)).toThrow();
++    expect(await makeClient(() => response(value)).sentinelCoverage("rig_alpha", HOST)).toMatchObject({ state: "unavailable" });
++  });
++  it.each([
++    ["non-JSON", "<html>no</html>", { "content-type": "text/html" }],
++    ["duplicate field", JSON.stringify(fixture()).replace('"state":"available"', '"state":"available","state":"available"'), { "content-type": "application/json" }],
++    ["declared oversized", "{}", { "content-type": "application/json", "content-length": "65537" }],
++    ["stream oversized", " ".repeat(65537), { "content-type": "application/json" }],
++    ["compressed", "{}", { "content-type": "application/json", "content-encoding": "gzip" }],
++  ])("bounds and rejects %s", async (_name, body, headers) => {
++    expect(await makeClient(() => new Response(body, { headers })).sentinelCoverage("rig_alpha", HOST)).toMatchObject({ state: "unavailable" });
++  });
++  it("times out a never-ending body under the same whole-read deadline", async () => {
++    vi.useFakeTimers();
++    let cancelled = false;
++    const body = new ReadableStream({ cancel() { cancelled = true; } });
++    const pending = makeClient(() => new Response(body, { headers: { "content-type": "application/json" } })).sentinelCoverage("rig_alpha", HOST);
++    await vi.advanceTimersByTimeAsync(3_000);
++    expect(await pending).toMatchObject({ state: "unavailable" });
++    expect(cancelled).toBe(true);
++  });
++  it("cancels a selected-page body when navigation aborts", async () => {
++    const controller = new AbortController();
++    let cancelled = false;
++    let ready!: () => void;
++    const opened = new Promise<void>(resolve => { ready = resolve; });
++    const client = makeClient(() => { ready(); return new Response(new ReadableStream({ cancel() { cancelled = true; } }), { headers: { "content-type": "application/json" } }); });
++    const pending = client.forPage(new PageRead(() => 0), controller.signal).sentinelCoverage("rig_alpha", HOST);
++    await opened;
++    controller.abort();
++    expect(await pending).toMatchObject({ state: "unavailable" });
++    expect(cancelled).toBe(true);
++  });
++  it("does not resurrect a successful companion from the ordinary page cache", async () => {
++    let fail = false;
++    const page = new PageRead(() => 0);
++    const client = makeClient(() => fail ? response({}, 503) : response()).forPage(page, new AbortController().signal);
++    page.begin();
++    expect(await client.sentinelCoverage("rig_alpha", HOST)).toMatchObject({ state: "available" });
++    page.end(); fail = true; page.begin();
++    expect(await client.sentinelCoverage("rig_alpha", HOST)).toMatchObject({ state: "unavailable" });
++    expect(page.has(`http://fixture${ROUTE}`)).toBe(false);
++  });
++});
++
++describe("local rig Overview hydration", () => {
++  it("reads the immutable rig ID and keeps the independent projection out of topology", async () => {
++    const calls: string[] = [];
++    const snap = await hydrateSnapshot(localClient({}, calls), undefined, null, null, "alpha", context());
++    expect(calls.filter(p => p.startsWith("/api/sentinel/"))).toEqual([ROUTE]);
++    expect(snap.sentinelCoverage).toMatchObject({ state: "available" });
++    expect(snap.hosts[0]!.rigs[0]!.pods).toEqual([]);
++    expect(snap.seatActivity).toEqual([]);
++  });
++  it.each([
++    ["remote host", context("remote-fictional"), {}],
++    ["unknown self ID", context(), { host: null }],
++    ["local routing token", context("local"), { host: "local" }],
++    ["ambiguous name", context(), { duplicate: true }],
++    ["remote-marked summary", context(), { remoteHost: "remote-fictional" }],
++    ["other tab", context(HOST, "alpha", "table"), {}],
++    ["graph tab", context(HOST, "alpha", "graph"), {}],
++    ["pod detail", { ...context(), drill: [...context().drill, { kind: "pod" as const, name: "build" }] }, {}],
++  ])("does not read Sentinel for %s", async (_label, ctx, options) => {
++    const calls: string[] = [];
++    const snap = await hydrateSnapshot(localClient(options, calls), undefined, null, null, "alpha", ctx);
++    expect(snap.sentinelCoverage).toBeNull();
++    expect(calls.filter(p => p.startsWith("/api/sentinel/"))).toEqual([]);
++  });
++  it("late old-rig data cannot commit through the real refresh owner", async () => {
++    let ctx = context();
++    let oldReady!: () => void;
++    const requested = new Promise<void>(resolve => { oldReady = resolve; });
++    let release!: (value: Response) => void;
++    const delayed = new Promise<Response>(resolve => { release = resolve; });
++    const client = localClient({ coverage: route => {
++      if (route === ROUTE) { oldReady(); return delayed; }
++      const value = fixture(); value.selected_scope.rig_id = "rig_beta"; value.coverage.namespace = "beta-only"; return response(value);
++    } });
++    const live = createLiveRefresh({ scopeKey: () => JSON.stringify(ctx), now: () => 0, onFrame: () => {},
++      hydrate: (page, signal) => hydrateSnapshot(client.forPage(page, signal), undefined, null, null, ctx.drill[1]!.name, ctx) });
++    try {
++      const old = live.refresh(); await requested;
++      ctx = context(HOST, "beta");
++      await live.refresh();
++      release(response()); await old;
++      expect(live.snapshot().sentinelCoverage).toMatchObject({ rigId: "rig_beta", state: "available", coverage: { coverage: { namespace: "beta-only" } } });
++    } finally { live.close(); }
++  });
++});
++
++describe("native companion presentation and expiry", () => {
++  it.each([84, 120, 160])("uses the native Overview frame without overflow at %i columns", cols => {
++    const { snap, view, now } = page();
++    const screen = renderScreen(view.get(), snap, { cols, rows: 50, nowMs: now });
++    const body = screen.lines.join("\n");
++    expect(body).toContain("SENTINEL // coverage");
++    expect(body).toContain("11 registered nodes");
++    expect(body).toContain("8 configured namespace bindings");
++    expect(body).toContain("6 metadata identities");
++    expect(body).toContain("stale");
++    expect(body).toContain("Different scopes;");
++    expect(screen.lines.every(line => stringWidth(line) <= cols)).toBe(true);
++  });
++  it("expires on a real pure-renderer frame, independently of native SSE", () => {
++    const { snap, view, now } = page();
++    expect(sentinelRedrawDelay(view.get(), snap, now)).toBe(5_000);
++    expect(sentinelRedrawDelay(view.get(), snap, now + 29_999)).toBe(1);
++    const text = renderScreen(view.get(), snap, { cols: 120, rows: 42, nowMs: now + 30_000 }).lines.join("\n");
++    expect(text).toContain("Unavailable · receipt expired");
++    expect(text).not.toContain("registered nodes");
++    expect(sentinelRedrawDelay(view.get(), snap, now + 30_000)).toBeNull();
++  });
++  it.each(["expired", "clock_regression"])("never revives a %s receipt without a new read", reason => {
++    const { snap, view, now } = page();
++    const checkClock = createSentinelClock();
++    expect(checkClock(snap, now + 1_000)).toBe(snap);
++    const invalidAt = reason === "expired" ? now + 30_000 : now + 500;
++    const retired = checkClock(snap, invalidAt);
++    expect(retired.sentinelCoverage).toMatchObject({ state: "unavailable", reason });
++    const backwards = checkClock(snap, now + 15_000);
++    const body = renderScreen(view.get(), backwards, { cols: 120, rows: 42, nowMs: now + 15_000 }).lines.join("\n");
++    expect(body).toContain("Unavailable");
++    expect(body).not.toContain("registered nodes");
++    expect(sentinelRedrawDelay(view.get(), backwards, now + 15_000)).toBeNull();
++    expect(snap.sentinelCoverage?.state).toBe("available"); // retained source was not mutated
++    const next = { ...snap, sentinelCoverage: { ...snap.sentinelCoverage!, receivedAtMs: now + 15_000 } };
++    expect(checkClock(next, now + 15_000).sentinelCoverage?.state).toBe("available");
++  });
++  it("makes a backwards local clock unavailable", () => {
++    const { snap, view, now } = page();
++    const body = sentinelCoverageLines(view.get(), snap, 100, now - 1).map(line => line.text).join("\n");
++    expect(body).toContain("local clock moved backward");
++    expect(body).not.toContain("registered nodes");
++    expect(sentinelRedrawDelay(view.get(), snap, now - 1)).toBeNull();
++  });
++  it("drops both the companion and expiry scheduling when the selected scope changes", () => {
++    const { snap, view, now } = page();
++    view.dispatch({ type: "drill", resource: "rig", name: "beta" });
++    view.dispatch({ type: "tab", tab: "overview" });
++    expect(sentinelCoverageLines(view.get(), snap, 100, now)).toEqual([]);
++    expect(sentinelRedrawDelay(view.get(), snap, now)).toBeNull();
++  });
++  it("does not display a previous rig's companion during pending navigation", () => {
++    const { snap, view, now } = page();
++    const old = { ...view.get() };
++    view.dispatch({ type: "drill", resource: "rig", name: "beta" });
++    const body = renderScreen(view.get(), snap, { cols: 120, rows: 42, nowMs: now, load: { inFlight: true, settled: false }, previousPage: { state: old, snapshot: snap } }).lines.join("\n");
++    expect(body).not.toContain("SENTINEL // coverage");
++    expect(body).not.toContain("review-fixture");
++    expect(pageReadKey(view.get())).not.toBe(pageReadKey(old));
++  });
++});
+diff --git a/test/capture-sentinel-tui.mjs b/test/capture-sentinel-tui.mjs
+new file mode 100644
+index 0000000..b7b4933
+--- /dev/null
++++ b/test/capture-sentinel-tui.mjs
+@@ -0,0 +1,50 @@
++/** Render the real native TUI against fictional coverage, without terminal I/O,
++ * daemon connections, sockets or native sessions. Run after the TUI build. */
++import { mkdir, writeFile } from 'node:fs/promises';
++import { resolve } from 'node:path';
++import { createViewState, emptySnapshot } from '../packages/tui/dist/state.js';
++import { renderScreen } from '../packages/tui/dist/render.js';
++import { stylizeLines } from '../packages/tui/dist/stylize.js';
++import { createStyle } from '../packages/tui/dist/theme.js';
++import stringWidth from 'string-width';
++
++const destination = process.argv[2];
++if (!destination) throw new Error('Provide an artifact directory');
++await mkdir(destination, { recursive: true });
++const snap = emptySnapshot();
++const now = 1_800_000_000_000;
++snap.hosts = [{ id: 'local', name: 'host-fictional', displayName: 'Review fixture', reachable: true, rigs: [{ id: 'rig_alpha', name: 'example', pods: [] }] }];
++snap.sentinelCoverage = {
++  state: 'available', rigId: 'rig_alpha', hostSelfId: 'host-fictional', receivedAtMs: now,
++  coverage: {
++    schema_version: '1.0.0', state: 'available', selected_scope: { host_id: 'local', host_self_id: 'host-fictional', rig_id: 'rig_alpha' },
++    native: { registered_node_count: 11, basis: 'openrig_registry' }, mapping_basis: 'configured_association',
++    coverage: { schema_version: '1.0.0', receiver_epoch: 'epoch-fictional', module_version: '0.7.0a0', project_id: 'acme-example', namespace: 'review-fixture',
++      captured_ns: '1800000000000000000', ttl_seconds: 60, configured_roster_count: 2, configured_binding_count: 8,
++      retained_observation_count: 17, observed_identity_count: 6, bound_observed_identity_count: 4, observation_cursor: 17,
++      native_sample_id: null, last_received_ns: '1800000000000000000', evidence_revision: 12,
++      domains: [
++        { id: 'github', state: 'current', reason_code: null, revision: 12, last_observed_ns: '1800000000000000000', last_received_ns: '1800000000000000000' },
++        { id: 'desktop', state: 'stale', reason_code: 'stale', revision: 11, last_observed_ns: '1799999900000000000', last_received_ns: '1799999900000000000' },
++      ],
++    },
++  },
++};
++const view = createViewState({ instanceId: 'fictional-review', getSnapshot: () => snap });
++view.dispatch({ type: 'drill', resource: 'rig', name: 'example' });
++view.dispatch({ type: 'tab', tab: 'overview' });
++const receipts = [];
++for (const [cols, rows, requestedOffset, label, clock] of [
++  [84, 28, 10, 'narrow', now], [120, 42, 0, 'wide', now], [160, 42, 0, 'large', now], [120, 32, 0, 'expired', now + 30_000],
++]) {
++  const first = renderScreen(view.get(), snap, { cols, rows, nowMs: clock, colorMode: 'truecolor' });
++  const offset = Math.min(requestedOffset, first.contentMaxOffset);
++  const state = { ...view.get(), contentOffset: offset };
++  const frame = renderScreen(state, snap, { cols, rows, nowMs: clock, colorMode: 'truecolor' });
++  const stem = resolve(destination, `sentinel-tui-${label}`);
++  await writeFile(`${stem}.txt`, frame.lines.join('\n') + '\n');
++  await writeFile(`${stem}.ansi`, stylizeLines(frame, createStyle('truecolor')).join('\n') + '\n');
++  receipts.push({ label, cols, rows, contentOffset: offset, contentMaxOffset: frame.contentMaxOffset, maxColumns: Math.max(...frame.lines.map(stringWidth)), fictional: true, source: 'renderScreen + stylizeLines', liveConnection: false });
++}
++await writeFile(resolve(destination, 'receipt.json'), JSON.stringify(receipts, null, 2) + '\n');
++console.log('Rendered four fictional native TUI frames; no daemon or terminal was opened.');

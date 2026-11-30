@@ -38,6 +38,8 @@ sentinel-mcp = "atlas_sentinel.tools.mcp_server:main"
 
 [project.optional-dependencies]
 mcp = ["mcp==2.3.0", "jsonschema>=4.23,<5"]
+tui = ["textual==8.2.8"]
+project = ["jsonschema>=4.23,<5"]
 
 [tool.setuptools]
 packages = ["atlas_sentinel", "atlas_sentinel.tools"]
@@ -50,6 +52,12 @@ atlas_sentinel = [
   "plugin/plugin.json", "plugin/.claude-plugin/*.json", "plugin/.codex-plugin/*.json",
   "plugin/skills/*/*.md", "docs/*.md", "docs/guides/*.md", "docs/wiki/*.md",
   "docs/reference/*.md", "docs/research/*.md", "docs/research/**/*.md", "docs/design/*.md", "docs/brand/*.md", "docs/brand/*.json",
-  "docs/diagrams/mcp/*.puml", "site/assets/diagrams/mcp-*.svg", "site/assets/product-preview*", "site/fixtures/*.json",
+  "docs/diagrams/mcp/*.puml", "site/assets/diagrams/mcp-*.svg",
+  "docs/diagrams/onboarding/*.puml", "site/assets/diagrams/onboarding-*.svg",
+  "site/assets/product-preview*", "site/fixtures/*.json",
+  "site/assets/integration/onboarding-*.png",
+  "site/assets/integration/openrig-tui-*.png",
+  "site/assets/project-generator/*.js", "site/assets/project-generator/*.css", "site/assets/project-generator/*.json",
   "examples/*.json", "README.pypi.md", "CHANGELOG.md",
+  "examples/project/*.json", "examples/project/*.md", "examples/project/briefs/*.md", "examples/project/context/*.md",
 ]
