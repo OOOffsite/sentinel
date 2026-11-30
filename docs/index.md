@@ -10,6 +10,7 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 | [Project preparation](guides/project-setup.md) | Validate declarations and review isolated rig preparation. |
 | [Optional shared UNH overlay](guides/unh-overlay.md) | Enable the existing local overlay and explicit loopback publication. |
 | [Project-owned web entry](guides/project-web-entry.md) | Serve inspectable project HTML while reusing packaged assets and the existing monitor. |
+| [Optional OpenRig coverage card](guides/openrig-companion.md) | Review the pinned, default-off upstream source patch and its separate activation. |
 | [Operations](guides/operations.md) | Connect the exporter, bind identities, preserve history, and troubleshoot. |
 | [GitHub Pages](guides/github-pages.md) | Build and publish the static knowledge site. |
 | [Release preparation](guides/releasing.md) | Build and validate distributions for GitHub and PyPI. |

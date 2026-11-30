@@ -1,0 +1,26 @@
+{
+  "upstream": "https://github.com/mvschwarz/openrig",
+  "upstream_tag": "v0.7.21",
+  "base_commit": "255fa70888fbcb8f62df3b31c7d3b5e81e2447dc",
+  "sentinel_contract": "0.7.0a0 coverage-v3 schema_version 1.0.0",
+  "files": [
+    "packages/daemon/src/server.ts",
+    "packages/daemon/src/startup.ts",
+    "packages/ui/src/components/topology/ScopePages.tsx",
+    "packages/ui/twin/fetch-stub.ts",
+    "docs/reference/sentinel-companion.md",
+    "packages/daemon/src/domain/sentinel-companion.ts",
+    "packages/daemon/src/routes/sentinel-companion.ts",
+    "packages/daemon/test/sentinel-companion.test.ts",
+    "packages/ui/src/components/topology/SentinelCoverageCard.tsx",
+    "packages/ui/src/hooks/useSentinelCoverage.ts",
+    "packages/ui/src/lib/sentinel-coverage.ts",
+    "packages/ui/test/sentinel-coverage.test.tsx",
+    "packages/ui/twin/sentinel-fixture.ts",
+    "test/capture-sentinel-companion.mjs"
+  ],
+  "patch_bytes": 63514,
+  "patch_sha256": "06175503a7762271464dfe45471e4bcd394308b92966a0b782151ff12216f0c6",
+  "applies_to_clean_base": true,
+  "installed_or_activated": false
+}

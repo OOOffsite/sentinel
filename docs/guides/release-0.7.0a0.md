@@ -1,12 +1,10 @@
-# Sentinel 0.7.0a0 prerelease preparation
+# Sentinel 0.7.0a0 prerelease acceptance
 
-**Status: draft for the 0.7.0a0 target; not a publication or acceptance record.**
+**Status: implemented candidate with bounded acceptance; publication pending.**
 This follow-on adds explicitly selected GitHub Actions and desktop evidence as
-independent sources. GitHub/desktop adapter and UI code is implemented; final
-receiver, revision-storage, browser and coverage integration is being verified.
-A source module or a passing isolated fixture does not establish
-the complete installed feature. Final package, CI, source-to-browser and consumer
-acceptance results remain pending.
+independent sources. Receiver persistence, source adapters, browser views and
+coverage integration have passed the checks below. Final artifacts and their
+checks remain pending; no live consumer adoption is claimed.
 
 The [v3 source contract](../design/evidence-sources-v3.md) governs the new domain.
 The existing OpenRig exporter, checkpoint transaction, observation/configuration
@@ -75,7 +73,14 @@ The desktop domain reads an explicitly bound local snapshot produced from the
 desktop host observation interface. Binding includes the receiver project, host,
 source epoch, policy digest and selected thread IDs. The repaired reader checks
 the source contract, integrity and filesystem traversal before returning bounded
-metadata; the integrated configuration and failure paths still require acceptance.
+metadata. Tests cover the integrated configuration and failure paths; a real
+desktop publisher remains unqualified.
+
+Use an absolute source path with real directory ancestors. Symlink components
+are intentionally refused, including macOS `/tmp` and `/var` aliases. When
+preparing the trusted configuration, resolve and review the intended path first
+(for example, use `/private/tmp` rather than `/tmp`); the receiver does not follow
+symlink ancestors automatically.
 
 The separately trusted publisher supplies the strict
 `sentinel.desktop-evidence-source/1` input file. Sentinel does not invoke the
@@ -123,24 +128,36 @@ capacity, pings and rotation with v2. Notifications trigger readback; they conta
 no complete history, and `Last-Event-ID` does not replay missed notices. Existing
 v2 notices retain their original strict schema.
 
-## Acceptance still to record
+## Acceptance record and remaining checks
 
-| Boundary | Status for this prerelease guide |
+| Boundary | Measured scope and remaining limits |
 | --- | --- |
-| Isolated GitHub collector | Implemented with injected tests and a bounded public metadata collection; this does not qualify private credentials or end-to-end integration. |
-| Source selection, persistence and clock/replay rules | Code implemented; final integration and independent acceptance pending. |
-| Desktop source and identity/privacy controls | Reader/domain and UI code implemented; final installed and rendered acceptance pending. |
-| Browser source views and coverage | Code implemented for independent current-source labeling, validation, failure recovery and source-only updates; final integration/rendered verification pending. |
-| Isolated OpenRig UI patch | Separate patch work, pending acceptance; not an installed upstream change or proof of consumer adoption. |
-| Packaging and release | Final versioned artifacts, installed resources, CI matrix, publication and registry verification pending. |
+| Source tests | 153 Python and 117 Node tests pass with no skips, including eight independent runtime tests covering actual HTTP/SSE, restart, clock quarantine, selection changes, replay and default-off behavior. |
+| Installed candidate and CI | The installed candidate passed the complete 145-Python/116-Node suites before the final QA additions and UI fixes. The [source CI matrix](https://github.com/OOOffsite/sentinel/actions/runs/46397186285) passed Python 3.11–3.14. Final rebuilt artifacts, installed checks and release CI are pending. |
+| GitHub and desktop inputs | A bounded collection from an actual historical public GitHub run was used in the installed fixture. Desktop reports were explicitly synthetic. Neither qualifies private GitHub credentials, a real desktop publisher or live consumers. |
+| Independent browser QA | Direct headless Chrome checks passed source-only refresh, current-source labeling during legacy replay, simulated visibility recovery, default-off v2 fallback and collector failure. Adapter checks accepted real-store waiting/current/stale/error/future/regressing responses and kept only current success green. This is fixture acceptance, not real tab hiding or cross-browser qualification. |
+| Installed-wheel appearance | Saved screenshots show the selected GitHub build card and qualified reported desktop turns. Native Playwright calls had hook JSON validation errors; their dynamic transition, Pause/Follow, console and visibility results are unverified. Screenshot review establishes bounded appearance only and predates the final UI corrections. |
+| Isolated OpenRig UI patch | 104 tests, production builds, typecheck and actual 1440/500-pixel fixture renders passed with no horizontal overflow. This qualifies the isolated patch against the exact upstream base, not an installed Sentinel/OpenRig pair. |
+| Publication | Final artifact hashes, GitHub/PyPI publication and registry verification are pending. |
+
+The [OpenRig companion guide](openrig-companion.md) describes the separately
+reviewable patch against OpenRig 0.7.21 commit
+`255fa70888fbcb8f62df3b31c7d3b5e81e2447dc`. Its SHA-256 is
+`06175503a7762271464dfe45471e4bcd394308b92966a0b782151ff12216f0c6`.
+Installing Sentinel does not install or activate that patch.
+
+Real tab hiding, Safari, Firefox, the optional overlay, load, live source
+publishers and consumer adoption remain unqualified. Earlier native browser
+sessions affected by the same hook errors do not establish dynamic acceptance;
+the independent Python, Node and direct headless QA checks are separate evidence.
 
 Keep the prior receiver environment, configuration and a consistent journal
 backup for the eventual owner-coordinated switch. Disabling optional source
 collection must preserve the legacy monitor and retained source history; verify
 feature-off compatibility and source-selection changes before declaring rollback
 accepted. Do not reset a checkpoint, drop new history or alter identities to make
-an upgrade pass. This draft performs no installation, source activation or
-service restart.
+an upgrade pass. Package publication does not install a consumer, activate a
+source or restart a service.
 
 ## Carry forward the measured performance limits
 

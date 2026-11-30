@@ -1,0 +1,860 @@
+diff --git a/docs/reference/sentinel-companion.md b/docs/reference/sentinel-companion.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..0ba8a3201fc2be28e731cb60ad65fe4049c62fcb
+--- /dev/null
++++ b/docs/reference/sentinel-companion.md
+@@ -0,0 +1,75 @@
++# Sentinel coverage companion (isolated candidate)
++
++This optional source patch adds a read-only coverage card to the existing OpenRig rig page. It is based on upstream OpenRig `v0.7.21`, commit `255fa70888fbcb8f62df3b31c7d3b5e81e2447dc`, and the Sentinel `0.7.0a0` coverage contract. It is not an official OpenRig plugin: that version has no public UI extension registration seam. Installing Sentinel alone does not install this patch or activate the companion.
++
++The card leaves topology, native rig and node IDs, controls, routes, native event delivery and query invalidation unchanged. It does not register desktop sessions as nodes. It distinguishes three counts with different scopes: nodes registered in the selected OpenRig rig, bindings configured in the associated Sentinel namespace, and metadata identities retained by Sentinel. No percentage, execution activity, message custody, or build-success claim is derived from those counts.
++
++## Reproduce the isolated source patch
++
++Use a new checkout, leaving the installed CLI and daemon untouched:
++
++```sh
++git clone --depth 1 --branch v0.7.21 https://github.com/mvschwarz/openrig.git openrig-sentinel-review
++git -C openrig-sentinel-review rev-parse HEAD
++```
++
++Verify the result is exactly `255fa70888fbcb8f62df3b31c7d3b5e81e2447dc`, then check and apply the downloaded patch:
++
++```sh
++git -C openrig-sentinel-review apply --check /absolute/path/to/openrig-0.7.21-sentinel-0.7.0a0.patch
++git -C openrig-sentinel-review apply /absolute/path/to/openrig-0.7.21-sentinel-0.7.0a0.patch
++```
++
++The source checkout retains OpenRig's Apache-2.0 license. No package version or global installation is changed by these steps.
++
++## Explicit activation
++
++The companion is disabled unless the daemon is started with `OPENRIG_SENTINEL_COMPANION_CONFIG` naming an absolute local JSON file. The regular file is read once, before daemon initialization. Maximum size is 16 KiB; symlinks and duplicate keys are rejected. Invalid configuration fails startup with the fixed error `invalid_config`; it never silently selects a different target. There is no config discovery, hot reload, global setting write or credential field.
++
++Example configuration using fictional values:
++
++```json
++{
++  "schema_version": "1.0.0",
++  "origin": "http://127.0.0.1:43199",
++  "host_self_id": "host-fictional",
++  "project_id": "acme-example",
++  "namespace": "review-fixture",
++  "rig_ids": ["rig_alpha"]
++}
++```
++
++The operator must use the real durable OpenRig self-host ID, exact persisted rig IDs, and Sentinel's explicit project/namespace. `local` is a positional routing token and is rejected as `host_self_id`. Names, paths, process recency, listener presence and desktop metadata do not establish these identities. This config records a trusted association, not an identity join between the two systems. It is a trusted local operator file, not a multi-tenant path authorization mechanism.
++
++After separately reviewing, building and selecting the patched distribution, an operator can pass this variable to that distribution's normal `rig daemon start` command for the intended isolated daemon. A source patch alone does not affect a globally installed `rig`; select the patched executable explicitly. The CLI's existing `buildDaemonEnv` preserves this variable. The patched `createDaemon` loads it; no programmatic-only injection is needed. This document does not launch, restart or change an installed daemon. Apply to a live installation only under the operator's deployment procedure and explicit scope.
++
++## Request and failure contract
++
++The browser requests only the same-origin `GET /api/sentinel/rigs/:rigId/coverage`. Existing `browserBoundary` and `hostReadThrough` remain ahead of the route. Non-GET requests, including the framework's HEAD fallback, cannot trigger a companion read. Query parameters, remote-host forwarding and arbitrary endpoint selection are refused. Unset config, an unknown or mismatched self-host ID, an unlisted rig, or a missing native rig produce no Sentinel request. The UI also suppresses the card until host selection is known and local. Rig-keyed queries consume cancellation signals and never reuse another rig's data.
++
++For an authorized local rig the daemon requests exactly `/api/v3/coverage` from the configured `http://127.0.0.1:PORT` origin. No DNS, redirects, credentials, browser Origin, cookies or arbitrary headers are forwarded. The read has a 2-second absolute deadline, 8 KiB header limit and 64 KiB body limit. Only an uncompressed JSON response is admitted. Duplicate keys, opaque fields, unsafe numbers, invalid enums and project/namespace mismatches fail closed with fixed reason codes. Concurrent requests share one in-flight read; there is no background collection job or persisted companion cache.
++
++Successful responses contain an exact selected-scope envelope, native registered-node count, `mapping_basis: configured_association`, and the closed Sentinel coverage projection. Responses carry `Cache-Control: no-store`. Failures contain only fixed codes; source errors, local paths and credentials are never reflected. The route never invokes native controls or emits native events.
++
++The Sentinel projection has its own `evidence_revision`, independent of `observation_cursor` and `native_sample_id`, so source-only commits remain visible. `captured_ns` describes the projection read, not original source capture or execution. The card displays last-reported source states (including stale, unknown, waiting, partial and unavailable), with no build outcome. Detailed evidence remains in Sentinel. Visible cards poll every 10 seconds; background polling is disabled. The browser response frame expires after 30 seconds, checked every 5 seconds and on focus/visibility changes, independently of Sentinel's observation TTL. The displayed receipt age is browser-local, not native capture age. A failed read, expired frame or backward client-clock jump replaces the prior frame with unavailable. A disabled or unassociated companion has no card.
++
++## Review and rollback
++
++Tests use fictional loopback HTTP fixtures and the existing browser boundary/read-through middleware. They cover default-off behavior, exact host/rig/project binding, redirect refusal, timeout and byte limits, schema rejection, independent evidence revisions, remote/unknown host suppression, delayed old-rig cancellation and unavailable states. The existing digital twin renders the real rig page with a fictional companion fixture; its data is not live observation.
++
++Reproduce the focused checks from this checkout with Node 22 or 24:
++
++```sh
++npm ci --ignore-scripts
++npm run test -w packages/daemon -- test/sentinel-companion.test.ts
++npm run test -w packages/ui -- test/sentinel-coverage.test.tsx
++npm run build -w packages/daemon -w packages/ui
++TWIN_ROUTE=/topology/rig/rig_alpha TWIN_THEME=dark npm run twin:build -w packages/ui
++node test/capture-sentinel-companion.mjs /absolute/path/to/review-artifacts
++```
++
++The capture helper uses a fresh temporary Chrome profile under the artifact directory and a copy of the static twin with the coverage disclosure expanded and a fictional-data banner. It records the measured viewport width and overflow. On macOS headless Chrome the narrow capture uses 500 px, its minimum layout viewport; it does not claim a 390 px device test. Set `OPENRIG_TEST_CHROME` to the local Chrome executable if needed. If the system temporary volume is full, supply a short writable `TMPDIR` on the test volume separately from the profile; long paths can exceed Unix-socket limits. The normal production card starts collapsed.
++
++The wider native regression suites require the repository's normal local native SQLite dependency build. The fixture companion tests themselves need no running OpenRig daemon, native session, real Sentinel database or credentials.
++
++Rollback is to omit the config variable on the next operator-managed daemon start, or revert this isolated source patch and rebuild. It creates no database rows or native nodes and needs no migration. Existing Sentinel v1/native APIs and all existing OpenRig native APIs remain unchanged. Production acceptance still requires an explicitly bound real Sentinel/OpenRig test; fixture success does not claim deployment or live observation.
+diff --git a/packages/daemon/src/domain/sentinel-companion.ts b/packages/daemon/src/domain/sentinel-companion.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..380c46a0aa394daff46bf7f87872afba35eb283b
+--- /dev/null
++++ b/packages/daemon/src/domain/sentinel-companion.ts
+@@ -0,0 +1,178 @@
++/** Optional, local read-only companion. No discovery, credentials or work control. */
++import * as fs from "node:fs";
++import * as path from "node:path";
++import * as http from "node:http";
++import { parseDocument } from "yaml";
++
++const CONFIG_BYTES = 16_384;
++export const COVERAGE_BYTES = 65_536;
++export const COMPANION_TIMEOUT_MS = 2_000;
++const TOKEN = /^[A-Za-z0-9._:-]{1,256}$/;
++const PROJECT = /^[a-z][a-z0-9-]{0,62}$/;
++const NS = /^(0|[1-9][0-9]{0,19})$/;
++const STATES = ["current", "disabled", "partial", "stale", "unavailable", "unknown", "waiting"];
++const REASONS = ["awaiting_sample", "clock_regression", "future_clock", "not_configured", "partial_coverage", "source_invalid", "source_unavailable", "stale"];
++
++export interface SentinelCompanionConfig {
++  schema_version: "1.0.0";
++  origin: string;
++  host_self_id: string;
++  project_id: string;
++  namespace: string;
++  rig_ids: readonly string[];
++}
++
++export interface SentinelDomainCoverage {
++  id: "github" | "desktop";
++  state: string;
++  reason_code: string | null;
++  revision: number | null;
++  last_observed_ns: string | null;
++  last_received_ns: string | null;
++}
++
++export interface SentinelCoverage {
++  schema_version: "1.0.0";
++  receiver_epoch: string;
++  module_version: string;
++  project_id: string;
++  namespace: string;
++  captured_ns: string;
++  ttl_seconds: number;
++  configured_roster_count: number;
++  configured_binding_count: number;
++  retained_observation_count: number;
++  observed_identity_count: number;
++  bound_observed_identity_count: number;
++  observation_cursor: number;
++  native_sample_id: number | null;
++  last_received_ns: string | null;
++  evidence_revision: number;
++  domains: SentinelDomainCoverage[];
++}
++
++export class SentinelCompanionError extends Error {
++  constructor(public readonly code: "invalid_config" | "source_unavailable" | "source_invalid" | "binding_mismatch") {
++    super(code);
++  }
++}
++
++function object(value: unknown): value is Record<string, unknown> {
++  return typeof value === "object" && value !== null && !Array.isArray(value);
++}
++function exact(value: unknown, keys: string[]): value is Record<string, unknown> {
++  return object(value) && Object.keys(value).sort().join() === [...keys].sort().join();
++}
++function text(value: unknown, pattern = TOKEN): value is string {
++  return typeof value === "string" && pattern.test(value);
++}
++function count(value: unknown): value is number {
++  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
++}
++function nano(value: unknown): boolean { return value === null || text(value, NS); }
++
++/** JSON only; YAML's existing duplicate-key check supplements JSON.parse. */
++function json(raw: string): unknown {
++  const value: unknown = JSON.parse(raw);
++  const doc = parseDocument(raw, { uniqueKeys: true });
++  if (doc.errors.length) throw new Error("duplicate or invalid object");
++  return value;
++}
++
++export function validateSentinelConfig(value: unknown): SentinelCompanionConfig {
++  if (!exact(value, ["schema_version", "origin", "host_self_id", "project_id", "namespace", "rig_ids"]) ||
++      value.schema_version !== "1.0.0" || !text(value.host_self_id) || value.host_self_id === "local" ||
++      !text(value.project_id, PROJECT) || !text(value.namespace) || typeof value.origin !== "string" ||
++      !/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(value.origin) ||
++      Number(value.origin.slice(value.origin.lastIndexOf(":") + 1)) > 65535 ||
++      !Array.isArray(value.rig_ids) || value.rig_ids.length < 1 || value.rig_ids.length > 32 ||
++      !value.rig_ids.every(id => text(id)) || new Set(value.rig_ids).size !== value.rig_ids.length) {
++    throw new SentinelCompanionError("invalid_config");
++  }
++  return Object.freeze({ ...value, rig_ids: Object.freeze([...value.rig_ids]) }) as unknown as SentinelCompanionConfig;
++}
++
++/** No path means no filesystem read and no activation. Read once at daemon boot. */
++export function loadSentinelCompanionConfig(file: string | undefined): SentinelCompanionConfig | null {
++  if (file === undefined) return null;
++  let fd: number | undefined;
++  try {
++    if (!path.isAbsolute(file)) throw new Error("absolute path required");
++    // Config belongs to the trusted operator, not request data. Reject links at boot.
++    if (fs.realpathSync(path.dirname(file)) !== path.dirname(file)) throw new Error("linked parent");
++    fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
++    const before = fs.fstatSync(fd);
++    if (!before.isFile() || before.size > CONFIG_BYTES) throw new Error("invalid file");
++    const bytes = Buffer.alloc(CONFIG_BYTES + 1);
++    const length = fs.readSync(fd, bytes, 0, bytes.length, 0);
++    const after = fs.fstatSync(fd);
++    if (length > CONFIG_BYTES || before.size !== length || before.size !== after.size || before.mtimeMs !== after.mtimeMs) throw new Error("changed file");
++    return validateSentinelConfig(json(bytes.subarray(0, length).toString("utf8")));
++  } catch {
++    throw new SentinelCompanionError("invalid_config");
++  } finally {
++    if (fd !== undefined) fs.closeSync(fd);
++  }
++}
++
++/** Closed metadata contract; never pass through opaque payloads or error strings. */
++export function validateSentinelCoverage(value: unknown, config: SentinelCompanionConfig): SentinelCoverage {
++  const integerKeys = ["ttl_seconds", "configured_roster_count", "configured_binding_count", "retained_observation_count", "observed_identity_count", "bound_observed_identity_count", "observation_cursor", "evidence_revision"];
++  const keys = ["schema_version", "receiver_epoch", "module_version", "project_id", "namespace", "captured_ns", ...integerKeys, "native_sample_id", "last_received_ns", "domains"];
++  if (!exact(value, keys) || value.schema_version !== "1.0.0" ||
++      !text(value.receiver_epoch) || !text(value.module_version) || !text(value.project_id, PROJECT) || !text(value.namespace) ||
++      !text(value.captured_ns, NS) || !integerKeys.every(k => count(value[k])) ||
++      !(value.native_sample_id === null || count(value.native_sample_id)) || !nano(value.last_received_ns) ||
++      !Array.isArray(value.domains) || value.domains.length !== 2) throw new SentinelCompanionError("source_invalid");
++  if (value.project_id !== config.project_id || value.namespace !== config.namespace) throw new SentinelCompanionError("binding_mismatch");
++  if (Number(value.bound_observed_identity_count) > Number(value.observed_identity_count) ||
++      Number(value.bound_observed_identity_count) > Number(value.configured_binding_count)) throw new SentinelCompanionError("source_invalid");
++  for (const [index, domain] of value.domains.entries()) {
++    if (!exact(domain, ["id", "state", "reason_code", "revision", "last_observed_ns", "last_received_ns"]) ||
++        domain.id !== ["github", "desktop"][index] || typeof domain.state !== "string" || !STATES.includes(domain.state) ||
++        !(domain.reason_code === null || typeof domain.reason_code === "string" && REASONS.includes(domain.reason_code)) ||
++        !(domain.revision === null || count(domain.revision)) || !nano(domain.last_observed_ns) || !nano(domain.last_received_ns)) {
++      throw new SentinelCompanionError("source_invalid");
++    }
++  }
++  return value as unknown as SentinelCoverage;
++}
++
++/** Fixed loopback IP avoids DNS; absolute deadline includes headers and bounded body. */
++export function readSentinelCoverage(config: SentinelCompanionConfig): Promise<SentinelCoverage> {
++  return new Promise((resolve, reject) => {
++    let settled = false;
++    const request = http.get(`${config.origin}/api/v3/coverage`, {
++      headers: { Accept: "application/json", "Accept-Encoding": "identity" }, maxHeaderSize: 8192,
++    });
++    const finish = (error?: SentinelCompanionError, value?: SentinelCoverage) => {
++      if (settled) return;
++      settled = true; clearTimeout(timer); request.destroy();
++      if (error) reject(error); else resolve(value!);
++    };
++    const timer = setTimeout(() => finish(new SentinelCompanionError("source_unavailable")), COMPANION_TIMEOUT_MS);
++    request.on("error", () => finish(new SentinelCompanionError("source_unavailable")));
++    request.on("response", response => {
++      if (response.statusCode !== 200 || response.headers["content-encoding"] && response.headers["content-encoding"] !== "identity" ||
++          response.headers["content-type"]?.split(";")[0]?.trim() !== "application/json") {
++        finish(new SentinelCompanionError("source_unavailable")); response.destroy(); return;
++      }
++      const length = response.headers["content-length"];
++      if (length !== undefined && (!/^[0-9]{1,8}$/.test(length) || Number(length) > COVERAGE_BYTES)) {
++        finish(new SentinelCompanionError("source_invalid")); response.destroy(); return;
++      }
++      const chunks: Buffer[] = []; let bytes = 0;
++      response.on("data", (chunk: Buffer) => {
++        bytes += chunk.length;
++        if (bytes > COVERAGE_BYTES) { finish(new SentinelCompanionError("source_invalid")); response.destroy(); }
++        else chunks.push(chunk);
++      });
++      response.on("error", () => finish(new SentinelCompanionError("source_unavailable")));
++      response.on("aborted", () => finish(new SentinelCompanionError("source_unavailable")));
++      response.on("end", () => {
++        try { finish(undefined, validateSentinelCoverage(json(Buffer.concat(chunks).toString("utf8")), config)); }
++        catch (error) { finish(error instanceof SentinelCompanionError ? error : new SentinelCompanionError("source_invalid")); }
++      });
++    });
++  });
++}
+diff --git a/packages/daemon/src/routes/sentinel-companion.ts b/packages/daemon/src/routes/sentinel-companion.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..4c9f727a3ce99ec5e450669168ee73dce1f4b564
+--- /dev/null
++++ b/packages/daemon/src/routes/sentinel-companion.ts
+@@ -0,0 +1,55 @@
++import { Hono } from "hono";
++import { getSelfHostId } from "../domain/hosts/fanout-contract.js";
++import { readSentinelCoverage, SentinelCompanionError, type SentinelCompanionConfig, type SentinelCoverage } from "../domain/sentinel-companion.js";
++
++interface RigRead { rig: { id: string }; nodes: Array<{ id: string }> }
++interface Options {
++  config: SentinelCompanionConfig | null;
++  getRig: (id: string) => RigRead | null;
++  selfHostId?: () => string | null;
++  read?: (config: SentinelCompanionConfig) => Promise<SentinelCoverage>;
++}
++
++/** Mounted behind the existing browser boundary and host read-through. */
++export function sentinelCompanionRoutes(options: Options) {
++  const app = new Hono();
++  let inFlight: Promise<SentinelCoverage> | null = null;
++  app.get("/rigs/:rigId/coverage", async c => {
++    c.header("Cache-Control", "no-store");
++    c.header("X-Content-Type-Options", "nosniff");
++    const fail = (status: 400 | 404 | 405 | 503, reason_code: string) => c.json({ schema_version: "1.0.0", state: "unavailable", reason_code }, status);
++    // Hono can dispatch HEAD through GET handlers; do not let it trigger a read.
++    if (c.req.method !== "GET") return fail(405, "method_not_allowed");
++    if (new URL(c.req.url).search) return fail(400, "invalid_query");
++    const config = options.config;
++    if (!config) return fail(404, "disabled");
++    const selfId = (options.selfHostId ?? getSelfHostId)();
++    const rigId = c.req.param("rigId");
++    if (!selfId || selfId !== config.host_self_id || !config.rig_ids.includes(rigId)) return fail(404, "scope_unavailable");
++    const rig = options.getRig(rigId);
++    if (!rig || rig.rig.id !== rigId) return fail(404, "scope_unavailable");
++    const ids = rig.nodes.map(node => node.id);
++    if (ids.some(id => typeof id !== "string" || !id) || new Set(ids).size !== ids.length) return fail(503, "native_scope_invalid");
++    try {
++      // One bounded companion read shared by simultaneous cards; never queue work.
++      if (!inFlight) inFlight = (options.read ?? readSentinelCoverage)(config).finally(() => { inFlight = null; });
++      const coverage = await inFlight;
++      if ((options.selfHostId ?? getSelfHostId)() !== selfId) return fail(503, "scope_unavailable");
++      // The native registry may change during the companion read. Do not revive a
++      // deleted rig or return a pre-read count as the current native scope.
++      const currentRig = options.getRig(rigId);
++      if (!currentRig || currentRig.rig.id !== rigId) return fail(503, "scope_unavailable");
++      const currentIds = currentRig.nodes.map(node => node.id);
++      if (currentIds.some(id => typeof id !== "string" || !id) || new Set(currentIds).size !== currentIds.length) return fail(503, "native_scope_invalid");
++      return c.json({
++        schema_version: "1.0.0", state: "available",
++        selected_scope: { host_id: "local", host_self_id: selfId, rig_id: rigId },
++        native: { registered_node_count: currentIds.length, basis: "openrig_registry" },
++        mapping_basis: "configured_association", coverage,
++      });
++    } catch (error) {
++      return fail(503, error instanceof SentinelCompanionError ? error.code : "source_unavailable");
++    }
++  });
++  return app;
++}
+diff --git a/packages/daemon/src/server.ts b/packages/daemon/src/server.ts
+index 08bdf0217535bf30a7cd0b635f7184dcb5f50e4e..56cc22f00de12dac1c9518bb7d407a4a2e264dc4 100644
+--- a/packages/daemon/src/server.ts
++++ b/packages/daemon/src/server.ts
+@@ -159,8 +159,12 @@ import type { RigLifecycleService } from "./domain/rig-lifecycle-service.js";
+ import { seatRoutes } from "./routes/seat.js";
+ import { createRouteTimingMiddleware } from "./domain/route-timing-recorder.js";
+ import { browserBoundary, type BrowserBoundaryOptions } from "./middleware/browser-boundary.js";
++import { sentinelCompanionRoutes } from "./routes/sentinel-companion.js";
++import type { SentinelCompanionConfig } from "./domain/sentinel-companion.js";
+ 
+ export interface AppDeps {
++  /** Explicit boot-time local companion configuration; absent means disabled. */
++  sentinelCompanion?: SentinelCompanionConfig | null;
+   runnerChannel?: RunnerChannel;
+   environmentDriver?: EnvironmentDriver;
+   environmentArtifactRoot?: string;
+@@ -751,6 +755,10 @@ export function createApp(deps: AppDeps): Hono {
+   // error, never forwarding them. Absent/local host param falls through to
+   // the existing handlers untouched (the FR-2 zero-regression negative).
+   app.use("/api/*", hostReadThrough());
++  app.route("/api/sentinel", sentinelCompanionRoutes({
++    config: deps.sentinelCompanion ?? null,
++    getRig: id => deps.rigRepo.getRig(id),
++  }));
+ 
+   app.get("/healthz", (c) => {
+     // OPR.0.4.3.21 — enrich the health surface with event-loop wedge evidence
+diff --git a/packages/daemon/src/startup.ts b/packages/daemon/src/startup.ts
+index 5fffc6384821d9d6a8585a67acbd36219b7b87a4..00f626bccb906b45011ed655b7c9b36e529aaba8 100644
+--- a/packages/daemon/src/startup.ts
++++ b/packages/daemon/src/startup.ts
+@@ -186,6 +186,7 @@ import { SettingsStore as ContextPackSettingsStore } from "./domain/user-setting
+ import { WhoamiService } from "./domain/whoami-service.js";
+ import { NodeCmuxService } from "./domain/node-cmux-service.js";
+ import { createAppWithWebSocket, type AppDeps } from "./server.js";
++import { loadSentinelCompanionConfig } from "./domain/sentinel-companion.js";
+ import { ProviderServiceImpl } from "./domain/provider/provider-service-impl.js";
+ import { collectClaudeSignalsFromProviderUsageDirectory } from "./domain/provider/claude-usage-reader.js";
+ import { legacyProviderUsageDirectory, providerUsageDirectory } from "./domain/telemetry-state-paths.js";
+@@ -345,6 +346,8 @@ export function collectAllowlistedProviderAuthEnv(
+ 
+ /** Assemble the daemon services and runtime adapters using the selected installation assets. */
+ export async function createDaemon(opts?: DaemonOptions): Promise<DaemonResult> {
++  // Optional operator-supplied association. No discovery or persistent config writes.
++  const sentinelCompanion = loadSentinelCompanionConfig(process.env.OPENRIG_SENTINEL_COMPANION_CONFIG);
+   const daemonHome = os.homedir();
+   const configuredCodexHome = process.env.CODEX_HOME || undefined;
+   const configuredClaudeHome = process.env.CLAUDE_CONFIG_DIR;
+@@ -3044,6 +3047,7 @@ export async function createDaemon(opts?: DaemonOptions): Promise<DaemonResult>
+   deps.webUiEnabled = opts?.webUiEnabled ?? new ContextPackSettingsStore().resolveOne("ui.enabled").value === true;
+   // /api browser boundary: this machine's exact Tailscale MagicDNS name, looked up on demand.
+   deps.selfNameDiscovery = () => discoverTailscaleSelfNames({ timeoutMs: 1500 });
++  deps.sentinelCompanion = sentinelCompanion;
+   const { app, injectWebSocket } = createAppWithWebSocket(deps);
+ 
+   return { app, db, deps, contextMonitor, eventLoopMonitor, injectWebSocket, wakeRecovery };
+diff --git a/packages/daemon/test/sentinel-companion.test.ts b/packages/daemon/test/sentinel-companion.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..1ac07c668523be036fb208abe135c274f5649e5c
+--- /dev/null
++++ b/packages/daemon/test/sentinel-companion.test.ts
+@@ -0,0 +1,128 @@
++import { afterEach, describe, expect, it, vi } from "vitest";
++import * as fs from "node:fs";
++import * as os from "node:os";
++import * as path from "node:path";
++import * as http from "node:http";
++import { Hono } from "hono";
++import { browserBoundary } from "../src/middleware/browser-boundary.js";
++import { hostReadThrough } from "../src/domain/hosts/read-through.js";
++import { sentinelCompanionRoutes } from "../src/routes/sentinel-companion.js";
++import { loadSentinelCompanionConfig, readSentinelCoverage, validateSentinelConfig, validateSentinelCoverage, type SentinelCoverage } from "../src/domain/sentinel-companion.js";
++
++const config = { schema_version: "1.0.0" as const, origin: "http://127.0.0.1:43199", host_self_id: "host-fixture", project_id: "fixture", namespace: "ns-fixture", rig_ids: ["rig-fixture"] };
++function coverage(): SentinelCoverage {
++  return { schema_version: "1.0.0", receiver_epoch: "epoch-fixture", module_version: "0.7.0a0", project_id: "fixture", namespace: "ns-fixture", captured_ns: "1800000000000000000", ttl_seconds: 60,
++    configured_roster_count: 1, configured_binding_count: 3, retained_observation_count: 4, observed_identity_count: 3, bound_observed_identity_count: 2,
++    observation_cursor: 4, native_sample_id: null, last_received_ns: null, evidence_revision: 8,
++    domains: [ { id: "github", state: "waiting", reason_code: "awaiting_sample", revision: null, last_observed_ns: null, last_received_ns: null },
++      { id: "desktop", state: "stale", reason_code: "stale", revision: 8, last_observed_ns: "1800000000000000000", last_received_ns: "1800000000000000000" } ] };
++}
++const cleanups: Array<() => void | Promise<void>> = [];
++afterEach(async () => { for (const cleanup of cleanups.splice(0)) await cleanup(); vi.restoreAllMocks(); });
++function temp() {
++  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "openrig-companion-test-")));
++  cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true })); return dir;
++}
++async function server(handler: http.RequestListener) {
++  const s = http.createServer(handler); await new Promise<void>(resolve => s.listen(0, "127.0.0.1", resolve));
++  cleanups.push(() => new Promise<void>(resolve => { s.closeAllConnections(); s.close(() => resolve()); }));
++  return { ...config, origin: `http://127.0.0.1:${(s.address() as { port: number }).port}` };
++}
++
++describe("explicit companion configuration", () => {
++  it("unset means disabled without requiring a config file", () => {
++    expect(loadSentinelCompanionConfig(undefined)).toBeNull();
++  });
++  it("reads a bounded regular JSON file once and freezes the association", () => {
++    const file = path.join(temp(), "companion.json"); fs.writeFileSync(file, JSON.stringify(config));
++    const loaded = loadSentinelCompanionConfig(file)!; expect(loaded).toEqual(config); expect(Object.isFrozen(loaded.rig_ids)).toBe(true);
++    fs.writeFileSync(file, "{}"); expect(loaded.project_id).toBe("fixture");
++  });
++  it.each(["http://localhost:43199", "https://127.0.0.1:43199", "http://127.0.0.1:70000", "http://127.0.0.1:43199/path", "http://user:secret@127.0.0.1:43199", "http://192.0.2.1:43199"])("rejects untrusted origin %s with a fixed error", origin => {
++    expect(() => validateSentinelConfig({ ...config, origin })).toThrow(/^invalid_config$/);
++  });
++  it("rejects positional host IDs, duplicated rigs, extras, duplicate keys, oversized files and links", () => {
++    for (const value of [{ ...config, host_self_id: "local" }, { ...config, rig_ids: ["r", "r"] }, { ...config, token: "secret" }]) expect(() => validateSentinelConfig(value)).toThrow("invalid_config");
++    const dir = temp(); const file = path.join(dir, "config.json");
++    fs.writeFileSync(file, JSON.stringify(config).replace('"project_id":"fixture"', '"project_id":"other","project_id":"fixture"'));
++    expect(() => loadSentinelCompanionConfig(file)).toThrow(/^invalid_config$/);
++    fs.writeFileSync(file, " ".repeat(16_385)); expect(() => loadSentinelCompanionConfig(file)).toThrow("invalid_config");
++    const link = path.join(dir, "link"); fs.symlinkSync(file, link); expect(() => loadSentinelCompanionConfig(link)).toThrow("invalid_config");
++    expect(() => loadSentinelCompanionConfig("relative.json")).toThrow("invalid_config");
++    expect(() => loadSentinelCompanionConfig(dir)).toThrow("invalid_config");
++  });
++});
++
++describe("bounded metadata reader", () => {
++  it("uses only the fixed route, no Origin or credentials, and admits independent evidence revisions", async () => {
++    let revision = 8;
++    const bound = await server((req, res) => {
++      expect(req.url).toBe("/api/v3/coverage"); expect(req.headers.origin).toBeUndefined(); expect(req.headers.authorization).toBeUndefined();
++      res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ ...coverage(), evidence_revision: revision++ }));
++    });
++    const a = await readSentinelCoverage(bound); const b = await readSentinelCoverage(bound);
++    expect(b.observation_cursor).toBe(a.observation_cursor); expect(b.evidence_revision).toBe(a.evidence_revision + 1);
++  });
++  it("rejects redirects without following them", async () => {
++    let hits = 0; const bound = await server((_req, res) => { hits++; res.writeHead(302, { Location: "http://192.0.2.1/" }); res.end(); });
++    await expect(readSentinelCoverage(bound)).rejects.toThrow("source_unavailable"); expect(hits).toBe(1);
++  });
++  it.each(["oversized", "invalid-json", "wrong-project", "opaque-data", "duplicate-key"])("rejects %s without reflecting source contents", async kind => {
++    const bound = await server((_req, res) => {
++      res.writeHead(200, { "Content-Type": "application/json" });
++      const base = JSON.stringify(coverage());
++      res.end(kind === "oversized" ? " ".repeat(65_537) : kind === "invalid-json" ? "secret /private/path" : kind === "wrong-project" ? JSON.stringify({ ...coverage(), project_id: "other" }) : kind === "opaque-data" ? JSON.stringify({ ...coverage(), secret: "hidden" }) : base.replace('"evidence_revision":8', '"evidence_revision":7,"evidence_revision":8'));
++    });
++    await expect(readSentinelCoverage(bound)).rejects.toThrow(/^(source_invalid|binding_mismatch)$/);
++  });
++  it("bounds a server that never sends headers", async () => {
++    const bound = await server(() => {}); await expect(readSentinelCoverage(bound)).rejects.toThrow(/^source_unavailable$/);
++  });
++  it("rejects unsafe counts, wrong namespace, reversed domains and free-form reasons", () => {
++    const bad = [{ ...coverage(), observed_identity_count: Number.MAX_SAFE_INTEGER + 1 }, { ...coverage(), namespace: "elsewhere" }, { ...coverage(), domains: coverage().domains.reverse() }, { ...coverage(), domains: [{ ...coverage().domains[0], reason_code: "/private/secret" }, coverage().domains[1]] }];
++    for (const value of bad) expect(() => validateSentinelCoverage(value, config)).toThrow();
++  });
++  it("does not coerce array or object enum values into strings", () => {
++    for (const key of ["state", "reason_code"]) for (const value of [["current"], ["stale"], { value: "current" }]) {
++      const c = coverage(); const domains = [{ ...c.domains[0], [key]: value }, c.domains[1]];
++      expect(() => validateSentinelCoverage({ ...c, domains }, config)).toThrow(/^source_invalid$/);
++    }
++  });
++});
++
++function app(options: { configured?: boolean; selfId?: string | null; read?: () => Promise<SentinelCoverage> } = {}) {
++  const read = options.read ?? vi.fn(async () => coverage());
++  const h = new Hono(); h.use("/api/*", browserBoundary({ webUiEnabled: true, bearerTokens: [] })); h.use("/api/*", hostReadThrough());
++  h.route("/api/sentinel", sentinelCompanionRoutes({ config: options.configured === false ? null : config,
++    selfHostId: () => options.selfId === undefined ? "host-fixture" : options.selfId,
++    getRig: id => id === "rig-fixture" ? { rig: { id }, nodes: [{ id: "node-a" }, { id: "node-b" }] } : null, read }));
++  return { h, read };
++}
++const request = (h: Hono, suffix = "", init: RequestInit = {}) => h.request(`http://127.0.0.1/api/sentinel/rigs/rig-fixture/coverage${suffix}`, { ...init, headers: { Host: "127.0.0.1", ...init.headers } });
++describe("guarded local association", () => {
++  it("exposes separate native and Sentinel counts with no-store", async () => {
++    const { h } = app(); const r = await request(h); expect(r.status).toBe(200); expect(r.headers.get("cache-control")).toBe("no-store");
++    const data = await r.json(); expect(data.native.registered_node_count).toBe(2); expect(data.coverage.configured_binding_count).toBe(3); expect(data.mapping_basis).toBe("configured_association");
++  });
++  it.each([{ configured: false }, { selfId: null }, { selfId: "other-host" }])("refuses absent or mismatched association without a companion read: %o", async opts => {
++    const { h, read } = app(opts); expect((await request(h)).status).toBe(404); expect(read).not.toHaveBeenCalled();
++  });
++  it("blocks foreign Origin, untrusted Host, remote host/query, foreign rig and mutation before reading", async () => {
++    const { h, read } = app();
++    for (const response of [await request(h, "", { headers: { Origin: "https://evil.example" } }), await request(h, "", { headers: { Host: "evil.example" } }), await request(h, "?host=remote"), await request(h, "?origin=http://192.0.2.1"), await request(h, "", { method: "POST" }), await request(h, "", { method: "HEAD" }), await h.request("http://127.0.0.1/api/sentinel/rigs/other/coverage", { headers: { Host: "127.0.0.1" } })]) expect(response.status).toBeGreaterThanOrEqual(400);
++    expect(read).not.toHaveBeenCalled();
++  });
++  it("coalesces overlapping reads and hides arbitrary upstream errors", async () => {
++    let finish!: (value: SentinelCoverage) => void; const read = vi.fn(() => new Promise<SentinelCoverage>(resolve => { finish = resolve; }));
++    const { h } = app({ read }); const a = request(h); const b = request(h); await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1)); finish(coverage());
++    expect((await a).status).toBe(200); expect((await b).status).toBe(200);
++    const broken = app({ read: async () => { throw new Error("secret /private/path"); } }); expect(await (await request(broken.h)).text()).not.toMatch(/secret|private/);
++  });
++  it("does not return a rig deleted during the companion read", async () => {
++    let present = true;
++    const h = new Hono(); h.route("/api/sentinel", sentinelCompanionRoutes({ config, selfHostId: () => "host-fixture",
++      getRig: id => present ? { rig: { id }, nodes: [] } : null,
++      read: async () => { present = false; return coverage(); } }));
++    const result = await request(h); expect(result.status).toBe(503); expect(await result.json()).toMatchObject({ reason_code: "scope_unavailable" });
++  });
++});
+diff --git a/packages/ui/src/components/topology/ScopePages.tsx b/packages/ui/src/components/topology/ScopePages.tsx
+index 7b84e60f9cd2bd75d2bc8e971608966487780494..87a24373d155e08f78dd22e46f4268e5cffbe1ee 100644
+--- a/packages/ui/src/components/topology/ScopePages.tsx
++++ b/packages/ui/src/components/topology/ScopePages.tsx
+@@ -27,6 +27,7 @@ import { TopologyTerminalView } from "./TopologyTerminalView.js";
+ import { SectionHeader } from "../ui/section-header.js";
+ import { EmptyState } from "../ui/empty-state.js";
+ import { RigGraph } from "../RigGraph.js";
++import { SentinelCoverageCard } from "./SentinelCoverageCard.js";
+ import { RigSpecDisplay } from "../RigSpecDisplay.js";
+ import { RigStatusControl } from "../RigStatusControl.js";
+ import { useRigSummary } from "../../hooks/useRigSummary.js";
+@@ -319,6 +320,9 @@ export function RigScopePage() {
+         </div>
+       )}
+       <ActivityRollupBar rigId={rigId} />
++      <ErrorBoundary label="Sentinel coverage">
++        <SentinelCoverageCard key={rigId} rigId={rigId} />
++      </ErrorBoundary>
+       {effectiveActive === "graph" ? (
+         <div className="flex-1 min-h-0 relative">
+           <RigGraph rigId={rigId} rigName={rig?.name ?? null} showDiscovered={false} />
+diff --git a/packages/ui/src/components/topology/SentinelCoverageCard.tsx b/packages/ui/src/components/topology/SentinelCoverageCard.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..c9fe79b4b63bbf14b752d3a79b856d15607d932c
+--- /dev/null
++++ b/packages/ui/src/components/topology/SentinelCoverageCard.tsx
+@@ -0,0 +1,52 @@
++import { useEffect, useState } from "react";
++import { useSentinelCoverage } from "../../hooks/useSentinelCoverage.js";
++
++// Bounds the displayed browser response frame, not any evidence producer's TTL.
++const FRAME_MAX_AGE_MS = 30_000;
++
++/** An explicit companion association, never additional OpenRig nodes or activity. */
++export function SentinelCoverageCard({ rigId }: { rigId: string }) {
++  const query = useSentinelCoverage(rigId);
++  const [, refreshClock] = useState(0);
++  const hasData = Boolean(query.data);
++  useEffect(() => {
++    if (!query.allowed || !hasData) return;
++    const tick = () => refreshClock(value => value + 1);
++    const timer = window.setInterval(tick, 5_000);
++    window.addEventListener("focus", tick);
++    document.addEventListener("visibilitychange", tick);
++    return () => { window.clearInterval(timer); window.removeEventListener("focus", tick); document.removeEventListener("visibilitychange", tick); };
++  }, [query.allowed, hasData]);
++  if (!query.allowed || query.data === null || query.isPending) return null;
++  const frameAgeMs = Date.now() - query.dataUpdatedAt;
++  const frameExpired = frameAgeMs < 0 || frameAgeMs > FRAME_MAX_AGE_MS;
++  const data = query.isError || frameExpired ? undefined : query.data;
++  return (
++    <div className="px-6 py-3 flex justify-end" data-testid="sentinel-coverage">
++      <details className="w-full max-w-2xl rounded border border-outline-variant bg-surface-mid text-on-surface">
++        <summary className="cursor-pointer px-4 py-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
++          <span className="font-medium">Sentinel coverage</span>
++          <span className="ml-2 text-xs text-on-surface-variant">{data ? "Configured companion · read only" : "Unavailable"}</span>
++        </summary>
++        <div className="border-t border-outline-variant px-4 py-3 text-xs space-y-3">
++          {!data ? <p role="status">{frameExpired && !query.isError ? "Coverage needs a new check." : "Coverage could not be read."} OpenRig controls and topology remain available.</p> : <>
++            <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3">
++              <div><dt className="text-on-surface-variant">Registered OpenRig nodes</dt><dd className="mt-1 font-mono text-lg">{data.native.registered_node_count}</dd><dd className="text-on-surface-variant">Selected rig</dd></div>
++              <div><dt className="text-on-surface-variant">Configured Sentinel bindings</dt><dd className="mt-1 font-mono text-lg">{data.coverage.configured_binding_count}</dd><dd className="text-on-surface-variant">Sentinel namespace</dd></div>
++              <div><dt className="text-on-surface-variant">Observed metadata identities</dt><dd className="mt-1 font-mono text-lg">{data.coverage.observed_identity_count}</dd><dd className="text-on-surface-variant">Retained in Sentinel</dd></div>
++            </dl>
++            <p className="text-on-surface-variant">These are separate scopes. This association does not prove a node identity match, active session, or successful build.</p>
++            <p className="text-on-surface-variant">Last reported source states · Companion response received {Math.floor(frameAgeMs / 1000)}s ago{query.isFetching ? " · Checking…" : ""}</p>
++            <dl className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Last reported evidence source states">
++              {data.coverage.domains.map(domain => <div key={domain.id} className="flex gap-2">
++                <dt>{domain.id === "github" ? "GitHub evidence" : "Desktop metadata"}</dt>
++                <dd className="font-mono capitalize">{domain.state}</dd>
++              </div>)}
++            </dl>
++            <p className="text-on-surface-variant">Project <span className="font-mono">{data.coverage.project_id}</span> · Namespace <span className="font-mono break-all">{data.coverage.namespace}</span> · Evidence revision {data.coverage.evidence_revision}</p>
++          </>}
++        </div>
++      </details>
++    </div>
++  );
++}
+diff --git a/packages/ui/src/hooks/useSentinelCoverage.ts b/packages/ui/src/hooks/useSentinelCoverage.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..54f482f6be2d3708b62268ec193889f7b90520f0
+--- /dev/null
++++ b/packages/ui/src/hooks/useSentinelCoverage.ts
+@@ -0,0 +1,25 @@
++import { useQuery } from "@tanstack/react-query";
++import { useHostSelection } from "./useHosts.js";
++import { validateCompanionCoverage } from "../lib/sentinel-coverage.js";
++
++export function useSentinelCoverage(rigId: string) {
++  const { known, isLocal } = useHostSelection();
++  const allowed = known && isLocal;
++  const query = useQuery({
++    queryKey: ["sentinel-coverage", allowed ? "local" : "unavailable", rigId],
++    enabled: allowed,
++    queryFn: async ({ signal }) => {
++      const response = await fetch(`/api/sentinel/rigs/${encodeURIComponent(rigId)}/coverage`, { signal, cache: "no-store" });
++      if (response.status === 404) return null;
++      if (!response.ok) throw new Error("Companion coverage unavailable");
++      return validateCompanionCoverage(await response.json(), rigId);
++    },
++    retry: false,
++    // This projection has its own source revision, independent of native events.
++    refetchInterval: q => q.state.data === null ? false : 10_000,
++    refetchIntervalInBackground: false,
++    staleTime: 0,
++    gcTime: 0,
++  });
++  return { ...query, allowed };
++}
+diff --git a/packages/ui/src/lib/sentinel-coverage.ts b/packages/ui/src/lib/sentinel-coverage.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..2dfa30a7e73a1a482671ca716311016f66169f93
+--- /dev/null
++++ b/packages/ui/src/lib/sentinel-coverage.ts
+@@ -0,0 +1,51 @@
++/** Metadata-only companion response. No topology identity joins or source payloads. */
++export interface CompanionCoverage {
++  schema_version: "1.0.0";
++  state: "available";
++  selected_scope: { host_id: "local"; host_self_id: string; rig_id: string };
++  native: { registered_node_count: number; basis: "openrig_registry" };
++  mapping_basis: "configured_association";
++  coverage: {
++    schema_version: "1.0.0"; receiver_epoch: string; module_version: string;
++    project_id: string; namespace: string; captured_ns: string; ttl_seconds: number;
++    configured_roster_count: number; configured_binding_count: number;
++    retained_observation_count: number; observed_identity_count: number;
++    bound_observed_identity_count: number; observation_cursor: number;
++    native_sample_id: number | null; last_received_ns: string | null;
++    evidence_revision: number;
++    domains: Array<{ id: "github" | "desktop"; state: string; reason_code: string | null;
++      revision: number | null; last_observed_ns: string | null; last_received_ns: string | null }>;
++  };
++}
++const token = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9._:-]{1,256}$/.test(v);
++const count = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
++const nano = (v: unknown): boolean => v === null || typeof v === "string" && /^(0|[1-9][0-9]{0,19})$/.test(v);
++const exact = (v: unknown, keys: string[]): v is Record<string, unknown> =>
++  typeof v === "object" && v !== null && !Array.isArray(v) && Object.keys(v).sort().join() === [...keys].sort().join();
++
++export function validateCompanionCoverage(v: unknown, rigId: string): CompanionCoverage {
++  const invalid = () => { throw new Error("Companion coverage unavailable"); };
++  if (!exact(v, ["schema_version", "state", "selected_scope", "native", "mapping_basis", "coverage"]) ||
++      v.schema_version !== "1.0.0" || v.state !== "available" || v.mapping_basis !== "configured_association" ||
++      !exact(v.selected_scope, ["host_id", "host_self_id", "rig_id"]) || v.selected_scope.host_id !== "local" ||
++      !token(v.selected_scope.host_self_id) || v.selected_scope.host_self_id === "local" || v.selected_scope.rig_id !== rigId ||
++      !exact(v.native, ["registered_node_count", "basis"]) || v.native.basis !== "openrig_registry" || !count(v.native.registered_node_count)) return invalid();
++  const c = v.coverage;
++  const counts = ["ttl_seconds", "configured_roster_count", "configured_binding_count", "retained_observation_count", "observed_identity_count", "bound_observed_identity_count", "observation_cursor", "evidence_revision"];
++  if (!exact(c, ["schema_version", "receiver_epoch", "module_version", "project_id", "namespace", "captured_ns", ...counts, "native_sample_id", "last_received_ns", "domains"]) ||
++      c.schema_version !== "1.0.0" || !token(c.receiver_epoch) || !token(c.module_version) || !token(c.namespace) ||
++      typeof c.project_id !== "string" || !/^[a-z][a-z0-9-]{0,62}$/.test(c.project_id) ||
++      c.captured_ns === null || !nano(c.captured_ns) || !counts.every(k => count(c[k])) ||
++      !(c.native_sample_id === null || count(c.native_sample_id)) || !nano(c.last_received_ns) ||
++      !Array.isArray(c.domains) || c.domains.length !== 2 ||
++      Number(c.bound_observed_identity_count) > Number(c.observed_identity_count) ||
++      Number(c.bound_observed_identity_count) > Number(c.configured_binding_count)) return invalid();
++  for (const [index, d] of c.domains.entries()) {
++    if (!exact(d, ["id", "state", "reason_code", "revision", "last_observed_ns", "last_received_ns"]) ||
++        d.id !== ["github", "desktop"][index] ||
++        typeof d.state !== "string" || !["current", "disabled", "partial", "stale", "unavailable", "unknown", "waiting"].includes(d.state) ||
++        !(d.reason_code === null || typeof d.reason_code === "string" && ["awaiting_sample", "clock_regression", "future_clock", "not_configured", "partial_coverage", "source_invalid", "source_unavailable", "stale"].includes(d.reason_code)) ||
++        !(d.revision === null || count(d.revision)) || !nano(d.last_observed_ns) || !nano(d.last_received_ns)) return invalid();
++  }
++  return v as unknown as CompanionCoverage;
++}
+diff --git a/packages/ui/test/sentinel-coverage.test.tsx b/packages/ui/test/sentinel-coverage.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..0d09f703498a9bb5c1bd1f26faad5a9bbea50631
+--- /dev/null
++++ b/packages/ui/test/sentinel-coverage.test.tsx
+@@ -0,0 +1,80 @@
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
++import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
++import { SentinelCoverageCard } from "../src/components/topology/SentinelCoverageCard.js";
++import { validateCompanionCoverage, type CompanionCoverage } from "../src/lib/sentinel-coverage.js";
++
++function fixture(rigId = "rig-a"): CompanionCoverage {
++  return { schema_version: "1.0.0", state: "available", selected_scope: { host_id: "local", host_self_id: "host-fixture", rig_id: rigId },
++    native: { registered_node_count: 2, basis: "openrig_registry" }, mapping_basis: "configured_association",
++    coverage: { schema_version: "1.0.0", receiver_epoch: "epoch-fixture", module_version: "0.7.0a0", project_id: "fixture", namespace: "ns-fixture", captured_ns: "1800000000000000000", ttl_seconds: 60,
++      configured_roster_count: 1, configured_binding_count: 3, retained_observation_count: 4, observed_identity_count: 3, bound_observed_identity_count: 2,
++      observation_cursor: 4, native_sample_id: null, last_received_ns: null, evidence_revision: 8,
++      domains: [{ id: "github", state: "waiting", reason_code: "awaiting_sample", revision: null, last_observed_ns: null, last_received_ns: null },
++        { id: "desktop", state: "stale", reason_code: "stale", revision: 8, last_observed_ns: "1800000000000000000", last_received_ns: "1800000000000000000" }] } };
++}
++const clients: QueryClient[] = [];
++afterEach(() => { cleanup(); clients.forEach(c => c.clear()); clients.length = 0; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
++function renderCard(host: "local" | "remote" | "unknown", rig = "rig-a") {
++  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); clients.push(client);
++  if (host !== "unknown") client.setQueryData(["hosts"], { selected: host, ownName: "fixture", hosts: [] });
++  const view = (rigId: string) => <QueryClientProvider client={client}><SentinelCoverageCard rigId={rigId} /></QueryClientProvider>;
++  const result = render(view(rig)); return { ...result, client, switchRig: (id: string) => result.rerender(view(id)) };
++}
++function install(handler: (url: string, init?: RequestInit) => Response | Promise<Response>, host = "local") {
++  const fetch = vi.fn((input: unknown, init?: RequestInit) => String(input) === "/api/hosts" ? host === "unknown" ? Promise.resolve(new Response("{}", { status: 503 })) : Promise.resolve(Response.json({ selected: host, ownName: "fixture", hosts: [] })) : Promise.resolve(handler(String(input), init)));
++  vi.stubGlobal("fetch", fetch); return fetch;
++}
++describe("Sentinel companion card", () => {
++  it.each(["unknown", "remote"] as const)("makes no companion request while host is %s", async host => {
++    const fetch = install(() => Response.json(fixture()), host); renderCard(host);
++    await waitFor(() => expect(fetch).toHaveBeenCalled()); expect(fetch.mock.calls.filter(([url]) => String(url).includes("/sentinel/")).length).toBe(0);
++    expect(screen.queryByTestId("sentinel-coverage")).toBeNull();
++  });
++  it("is absent when explicitly disabled", async () => {
++    const fetch = install(() => Response.json({ state: "unavailable", reason_code: "disabled" }, { status: 404 })); renderCard("local");
++    await waitFor(() => expect(fetch.mock.calls.some(([url]) => String(url).includes("/sentinel/"))).toBe(true));
++    expect(screen.queryByTestId("sentinel-coverage")).toBeNull();
++  });
++  it("renders separate scopes and source freshness without build or activity claims", async () => {
++    install(() => Response.json(fixture())); renderCard("local"); const card = await screen.findByTestId("sentinel-coverage");
++    for (const text of ["Registered OpenRig nodes", "Configured Sentinel bindings", "Observed metadata identities", "waiting", "stale", "Evidence revision 8"]) expect(card.textContent).toContain(text);
++    expect(card.querySelector("summary")?.textContent).toContain("read only"); expect(card.querySelector("details")?.open).toBe(false);
++  });
++  it("never re-labels a delayed old-rig response and aborts the abandoned request", async () => {
++    let finish!: (response: Response) => void; let signal: AbortSignal | null | undefined;
++    install((url, init) => url.includes("rig-a") ? new Promise(resolve => { finish = resolve; signal = init?.signal; }) : Response.json(fixture("rig-b")));
++    const view = renderCard("local"); await waitFor(() => expect(signal).toBeDefined()); view.switchRig("rig-b");
++    await screen.findByTestId("sentinel-coverage"); expect(signal?.aborted).toBe(true); finish(Response.json({ ...fixture(), native: { registered_node_count: 99, basis: "openrig_registry" } }));
++    await waitFor(() => expect(screen.getByTestId("sentinel-coverage").textContent).not.toContain("99"));
++  });
++  it("suppresses cached coverage immediately on remote selection", async () => {
++    install(() => Response.json(fixture())); const { client } = renderCard("local"); await screen.findByTestId("sentinel-coverage");
++    client.setQueryData(["hosts"], { selected: "remote", hosts: [] }); await waitFor(() => expect(screen.queryByTestId("sentinel-coverage")).toBeNull());
++  });
++  it("shows unavailable rather than retaining prior source freshness after a failed read", async () => {
++    let failed = false; install(() => failed ? new Response("private secret", { status: 503 }) : Response.json(fixture())); const { client } = renderCard("local"); await screen.findByText("Evidence revision 8", { exact: false });
++    failed = true; await client.invalidateQueries({ queryKey: ["sentinel-coverage"] });
++    await screen.findByText("Unavailable"); expect(screen.queryByText("stale")).toBeNull(); expect(screen.getByTestId("sentinel-coverage").textContent).not.toContain("secret");
++  });
++  it("updates evidence-only revisions without native cursor changes", async () => {
++    let revision = 8; install(() => { const f = fixture(); f.coverage.evidence_revision = revision; return Response.json(f); });
++    const { client } = renderCard("local"); await screen.findByText("Evidence revision 8", { exact: false }); revision = 9;
++    await client.invalidateQueries({ queryKey: ["sentinel-coverage"] }); await screen.findByText("Evidence revision 9", { exact: false });
++  });
++  it("rejects identity mismatches, unsafe data and opaque fields", () => {
++    expect(() => validateCompanionCoverage(fixture("other"), "rig-a")).toThrow();
++    for (const f of [{ ...fixture(), extra: "secret" }, { ...fixture(), native: { registered_node_count: Number.MAX_SAFE_INTEGER + 1, basis: "openrig_registry" } }, { ...fixture(), coverage: { ...fixture().coverage, namespace: "<script>" } }]) expect(() => validateCompanionCoverage(f, "rig-a")).toThrow(/^Companion coverage unavailable$/);
++  });
++  it("rejects coerced array and object states or reason codes", () => {
++    for (const key of ["state", "reason_code"]) for (const value of [["current"], ["stale"], { value: "current" }]) {
++      const f = fixture(); const domains = [{ ...f.coverage.domains[0], [key]: value }, f.coverage.domains[1]];
++      expect(() => validateCompanionCoverage({ ...f, coverage: { ...f.coverage, domains } }, "rig-a")).toThrow(/^Companion coverage unavailable$/);
++    }
++  });
++  it.each([31_001, -10_000])("expires the response frame after a client clock change of %i ms", async shift => {
++    install(() => Response.json(fixture())); renderCard("local"); await screen.findByTestId("sentinel-coverage");
++    const changed = Date.now() + shift; vi.spyOn(Date, "now").mockReturnValue(changed); fireEvent.focus(window);
++    await screen.findByText("Unavailable"); expect(screen.queryByText("stale")).toBeNull(); expect(screen.getByRole("status").textContent).toContain("new check");
++  });
++});
+diff --git a/packages/ui/twin/fetch-stub.ts b/packages/ui/twin/fetch-stub.ts
+index 18cb47e183dba1865355270287239bdc04500ce1..9d95e29b967a70510841680f1204932bacf0a733 100644
+--- a/packages/ui/twin/fetch-stub.ts
++++ b/packages/ui/twin/fetch-stub.ts
+@@ -7,6 +7,7 @@
+ // data and the twin stays 1:1 and daemon-free. Default for any unmapped /api/* is a benign
+ // 404 "unavailable" (the hooks' graceful-degrade path), never a rejected fetch.
+ 
++import { sentinelFixture } from "./sentinel-fixture.js";
+ import {
+   rigSummary,
+   psEntries,
+@@ -42,6 +43,8 @@ function json(body: unknown, status = 200): Response {
+ const realFetch: typeof fetch | undefined = globalThis.fetch ? globalThis.fetch.bind(globalThis) : undefined;
+ 
+ function route(pathname: string, search: URLSearchParams): Response {
++  if (pathname === "/api/hosts") return json({ ownName: "Fictional review host", selected: "local", hosts: [] });
++  if (pathname === "/api/sentinel/rigs/rig_alpha/coverage") return json(sentinelFixture);
+   if (pathname === "/api/rigs/summary") return json(rigSummary);
+   if (pathname === "/api/ps") return json(psEntries);
+   // Settings (useSettings, staleTime:0). workspace.root unblocks the /project surface
+diff --git a/packages/ui/twin/sentinel-fixture.ts b/packages/ui/twin/sentinel-fixture.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..0f8429e867b3914dbab0257f715aa722308e2845
+--- /dev/null
++++ b/packages/ui/twin/sentinel-fixture.ts
+@@ -0,0 +1,18 @@
++import type { CompanionCoverage } from "../src/lib/sentinel-coverage.js";
++
++/** Fictional review fixture; never imported by the production entry. */
++export const sentinelFixture: CompanionCoverage = {
++  schema_version: "1.0.0", state: "available",
++  selected_scope: { host_id: "local", host_self_id: "host-fictional", rig_id: "rig_alpha" },
++  native: { registered_node_count: 11, basis: "openrig_registry" }, mapping_basis: "configured_association",
++  coverage: { schema_version: "1.0.0", receiver_epoch: "epoch-fictional", module_version: "0.7.0a0",
++    project_id: "acme-example", namespace: "review-fixture", captured_ns: "1800000000000000000", ttl_seconds: 60,
++    configured_roster_count: 2, configured_binding_count: 8, retained_observation_count: 17,
++    observed_identity_count: 6, bound_observed_identity_count: 4, observation_cursor: 17,
++    native_sample_id: null, last_received_ns: "1800000000000000000", evidence_revision: 12,
++    domains: [
++      { id: "github", state: "current", reason_code: null, revision: 12, last_observed_ns: "1800000000000000000", last_received_ns: "1800000000000000000" },
++      { id: "desktop", state: "stale", reason_code: "stale", revision: 11, last_observed_ns: "1799999900000000000", last_received_ns: "1799999900000000000" },
++    ],
++  },
++};
+diff --git a/test/capture-sentinel-companion.mjs b/test/capture-sentinel-companion.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8bd3f800baae5ad24d5167d8ce107228a7ed2e81
+--- /dev/null
++++ b/test/capture-sentinel-companion.mjs
+@@ -0,0 +1,38 @@
++// Render the built digital twin, never a live daemon. Uses an isolated Chrome profile.
++import fs from "node:fs";
++import path from "node:path";
++import { spawnSync } from "node:child_process";
++import { fileURLToPath, pathToFileURL } from "node:url";
++
++const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
++const output = process.argv[2];
++if (!output || !path.isAbsolute(output)) throw new Error("Supply an absolute artifact directory");
++fs.mkdirSync(output, { recursive: true });
++fs.rmSync(path.join(output, "render-receipt.json"), { force: true });
++const chrome = process.env.OPENRIG_TEST_CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
++const source = fs.readFileSync(path.join(root, "packages/ui/twin-out/intent.html"), "utf8");
++// The capture input opens only this fixture card; production defaults stay collapsed.
++const setup = `<script>
++const banner=document.createElement('div');banner.textContent='FICTIONAL REVIEW FIXTURE · no live daemon';
++banner.style.cssText='position:fixed;bottom:8px;right:12px;z-index:9999;background:#17212b;color:#e9f0f5;border:1px solid #587081;padding:6px 9px;font:10px monospace';document.body.append(banner);
++const observer=new MutationObserver(()=>{const card=document.querySelector('[data-testid="sentinel-coverage"]');const detail=card?.querySelector('details');if(!detail)return;detail.open=true;observer.disconnect();const measure=()=>{document.body.dataset.fixtureViewport=String(innerWidth);document.body.dataset.fixtureOverflow=String(document.documentElement.scrollWidth>innerWidth);document.body.dataset.fixtureCardWidth=String(Math.round(card.getBoundingClientRect().width));};measure();requestAnimationFrame(measure);});observer.observe(document.body,{childList:true,subtree:true});
++</script>`;
++const fixture = path.join(output, "companion-fixture.html");
++fs.writeFileSync(fixture, source.replace("</body>", `${setup}</body>`));
++const records = [];
++// macOS headless Chrome's minimum layout viewport is 500 px; match the image width.
++for (const [name, size] of [["wide", "1440,1100"], ["narrow", "500,1000"]]) {
++  const profile = fs.mkdtempSync(path.join(output, ".chrome-profile-"));
++  try {
++    const png = path.join(output, `companion-${name}.png`);
++    fs.rmSync(png, { force: true });
++    // Inherit TMPDIR separately: nesting Chrome's Unix sockets under a long
++    // profile path can exceed the platform socket-path limit.
++    const result = spawnSync(chrome, ["--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", `--user-data-dir=${profile}`, `--window-size=${size}`, "--force-device-scale-factor=1", "--virtual-time-budget=9000", `--screenshot=${png}`, "--dump-dom", pathToFileURL(fixture).href], { encoding: "utf8", timeout: 30_000, maxBuffer: 12_000_000 });
++    if (result.status !== 0 || !fs.existsSync(png) || !result.stdout.includes('data-testid="sentinel-coverage"')) throw new Error(`Fixture capture failed: ${name}`);
++    fs.writeFileSync(path.join(output, `companion-${name}.dom.html`), result.stdout);
++    records.push({ name, requested_size: size, viewport_width: result.stdout.match(/data-fixture-viewport="([0-9]+)"/)?.[1] ?? null, horizontal_overflow: result.stdout.match(/data-fixture-overflow="([^"]+)"/)?.[1] ?? null, png: path.basename(png) });
++  } finally { fs.rmSync(profile, { recursive: true, force: true }); }
++}
++fs.writeFileSync(path.join(output, "render-receipt.json"), JSON.stringify({ fixture_only: true, base_commit: "255fa70888fbcb8f62df3b31c7d3b5e81e2447dc", records }, null, 2) + "\n");
++process.stdout.write(JSON.stringify(records, null, 2) + "\n");

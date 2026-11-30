@@ -4,14 +4,16 @@ Release notes describe shipped behavior and its limits. See GitHub release asset
 
 ## 0.7.0a0 — prerelease preparation
 
-An explicit alpha prerelease for additional evidence sources and OpenRig coverage integration. Publication and installed consumer adoption are recorded separately in the [prerelease guide](docs/guides/release-0.7.0a0.md).
+An implemented alpha candidate for default-off evidence sources and OpenRig coverage integration. Final artifacts and publication remain pending. The [prerelease guide](docs/guides/release-0.7.0a0.md) records bounded acceptance separately from live consumer adoption.
 
 - Add opt-in GitHub Actions metadata for one exact repository, commit, workflow, run and selected job set. Bound requests and attempt-specific enumeration; reject changed bindings and ambiguous or incomplete evidence. Selected-job success is distinct from workflow, release and mission success.
 - Add an explicit local desktop metadata source with host, thread, epoch and policy bindings. Read bounded files through verified directory descriptors, retain allowlisted turn metadata, and keep capture time separate from receipt time. Reported turns do not establish process liveness, task acceptance or OpenRig seat identity.
 - Persist source selections and samples under independent revisions and binding epochs. Preserve replay, reject future or regressing clocks, and require a new valid capture after quarantined future desktop evidence. No source POST endpoint or implicit credential lookup is introduced.
 - Add guarded `/api/v3/evidence`, source-aware `/api/v3/events`, and an always-available bounded `/api/v3/coverage` summary. Optional collection runs outside HTTP requests; v2 and v3 streams share the existing four-connection limit.
 - Reuse the build card and event feed for selected GitHub jobs and reported desktop turns. Validate closed contracts, qualify stale or inconsistent evidence, and label current sources separately during legacy observation replay. Fleet topology and node ownership remain unchanged.
-- Prepare a separate patch against OpenRig 0.7.21 for an explicitly configured, host/rig-scoped coverage card. It does not install or modify OpenRig as a Python package side effect; isolated patch validation and live adoption are separate.
+- Add a separate patch against OpenRig 0.7.21 for an explicitly configured, host/rig-scoped coverage card. Its isolated validation passed 104 tests, production builds, typecheck and wide/narrow fixture renders. It does not install or modify OpenRig as a Python package side effect; a live Sentinel/OpenRig pair remains unqualified.
+
+Source validation passes 153 Python and 117 Node tests with no skips. Independent runtime and direct headless QA cover HTTP/SSE, restart, source clocks, selections, replay and default-off behavior. Installed-wheel screenshots support appearance only: hook-affected native browser calls do not qualify dynamic behavior. Final artifact and installed checks are still pending.
 
 Observation/configuration **1.1.0**, native evidence **1.0.0**, snapshot v2 **2.0.0**, simulation **1.0.0**, exporter pin and checkpoint identity remain preserved. See the [performance comparison](docs/reference/async-performance.md) for measured startup and ingest costs.
 
