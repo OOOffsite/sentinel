@@ -39,6 +39,27 @@ These are preserved legacy simulation specifications. The recording retains its 
 
 Configuration 1.1.0 differs from the old Atlas 1.0 configuration. Preserve old journals and explicitly create or migrate configuration/history. The exporter pin and interoperability gates are in [ADR-S01](../INTEGRATION.md). Unsupported evidence stays unknown.
 
-## Additive native evidence candidate
+## Additive native evidence — available since 0.5.0
 
-The optional dev3 projection defines `native-evidence.schema.json` and `native-evidence-config.schema.json` (1.0.0), `snapshot-v2.schema.json` (2.0.0), and `native-types.d.ts`. These do not replace observation or initialization schemas. See [source and replay boundaries](native-evidence.md).
+| File | Version and purpose |
+| --- | --- |
+| [Native evidence](../../contracts/native-evidence.schema.json) | 1.0.0 bounded native metadata payload. |
+| [Native configuration](../../contracts/native-evidence-config.schema.json) | 1.0.0 independently pinned source binding. |
+| [Snapshot v2](../../contracts/snapshot-v2.schema.json) | 2.0.0 wrapper containing unchanged v1 observations and native selection. |
+| [Native TypeScript declarations](../../contracts/native-types.d.ts) | Native consumer types. |
+
+These do not replace observation or initialization schemas. See [source and replay boundaries](native-evidence.md).
+
+## Additive receiver diagnostics and notifications — unreleased
+
+| File | Purpose |
+| --- | --- |
+| [Intake error](../../contracts/intake-error.schema.json) | Fixed rejection code, processing stage, HTTP status and retry classification added to existing POST error bodies. |
+| [Stream event](../../contracts/stream-event.schema.json) | 1.0.0 JSON data for named `snapshot` events from `/api/v2/events`. |
+| [TypeScript declarations](../../contracts/types.d.ts) | `IntakeError` and `StreamEvent` consumer shapes; JSON Schemas retain the value constraints. |
+
+The [HTTP API](api.md) defines event framing, capacity, heartbeat and reconnect behavior. A stream event is a notification to re-read evidence, not a replacement snapshot or a durable replay cursor. Its receiver epoch is independent of the source boot, namespace, exporter instance and checkpoint. The highest inserted native sample ID can differ from the latest admitted sample selected for display.
+
+These additions preserve observation/configuration 1.1.0, native evidence/configuration 1.0.0, snapshot v2 2.0.0 and simulation 1.0.0. Success bodies and the upstream exporter's checkpoint transaction remain unchanged. New package installation does not restart or verify an existing consumer.
+
+The [OpenRig compatibility refactor plan](../design/openrig-compatibility-refactor-plan.md) also describes proposed project-proof and declared-relationship projections. Those proposals are not supported request scopes, read routes or fields in the current strict native envelope. They require separate versioned contracts and acceptance before use.

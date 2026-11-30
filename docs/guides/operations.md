@@ -70,6 +70,34 @@ Read `/api/v1/status`, `/api/v1/snapshot`, and exporter output. Compare source t
 | Fresh API, blank or broken dashboard | Compare the running receiver version with the installed package and the HTML's required asset routes. API receipt does not prove UI delivery. |
 | Browser says `local requests only` | Capture the actual request Host, Origin and Sec-Fetch-Site headers. Use the configured loopback origin; do not remove request guards or infer the cause from a separate command-line request. |
 
+## Read failures and change notifications — unreleased
+
+The dashboard bounds a read attempt to eight seconds and reports its GET route,
+HTTP status and a fixed receiver reason when available. Network failures,
+timeouts, malformed responses and rendering failures leave the retained view
+marked unavailable; they do not establish current activity. An unavailable
+dashboard is not itself evidence that exporter intake stopped.
+
+Transient replay failures retry the selected cursor. An HTTP 400 for an invalid
+cursor is not retried indefinitely. Pause before the first snapshot still requests
+a snapshot. If the v2 snapshot route returns 404, the viewer uses v1 for the
+session until an explicit Follow action re-probes v2. Normal Follow preserves
+comparison marks; a namespace change or regressing journal counter clears them.
+
+The receiver also provides the optional [change notification stream](../reference/api.md#change-notifications--unreleased)
+at `/api/v2/events`. It emits committed legacy/native counters and receiver pings,
+not observations. A native-only insert can notify a reader without moving the
+legacy cursor. Re-read snapshots after notifications and reconnects; keep periodic
+reads for freshness and fallback. The endpoint permits four concurrent streams.
+A fifth returns 503, so close unused connections. A healthy stream does not prove
+source reachability, successful intake or fresh seat evidence.
+
+Intake rejections now include fixed [diagnostic codes](../reference/api.md#intake-error-details--unreleased).
+Inspect the response at the exporter/receiver boundary when troubleshooting;
+the pinned exporter does not make these bodies visible in the browser. An accepted
+empty batch or exact duplicate can return 200 without moving a journal counter.
+Do not alter checkpoint identity or reset history to force visible advancement.
+
 ## Upgrade a running consumer
 
 A package release does not upgrade an already running Python process. Replacing
@@ -78,6 +106,12 @@ with newer HTML or JavaScript. A working `/api/v1/status` endpoint can coexist
 with a broken dashboard. Check the version returned by that endpoint against the
 interpreter and package used to launch the process; an installed-package version
 alone is not runtime adoption evidence.
+
+The unreleased receiver pins all allowlisted UI asset bytes at startup. Once
+that receiver is running, replacing or removing files does not change the served
+generation. An asset missing at startup stays unavailable until restart. This
+prevents mixed generations in new receivers; it cannot repair an older process
+already running before the upgrade.
 
 Prepare the candidate wheel in a separate environment and verify its hash, CLI,
 packaged resources and compatibility before switching. Keep the old environment

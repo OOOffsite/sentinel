@@ -2,6 +2,18 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
+## Unreleased
+
+These changes are implemented on the repair branch and have not been published or accepted by a live consumer.
+
+- Pin the receiver's allowlisted UI files at startup so file replacement cannot mix asset generations within a running receiver. Missing startup assets remain unavailable until a coordinated restart.
+- Add fixed code, stage, status and retry classification fields to intake error responses, preserving existing HTTP status/error text, accepted input, success bodies and the upstream exporter's retry/checkpoint behavior.
+- Add bounded `/api/v2/events` server-sent notifications with receiver epochs, committed legacy/native counters, five-second pings and a four-stream limit. Clients re-read snapshots; no event replay or complete-history guarantee is added.
+- Bound dashboard reads, show safe failure details and retain an explicitly unavailable last view after read/render failure. Retry transient replay errors at the selected cursor, handle Pause before the first snapshot, and re-probe an absent v2 route on Follow while preserving valid comparison marks.
+- Correct the native API documentation to reflect its 0.5.0 availability and document coherent consumer upgrades and runtime verification separately from package publication.
+
+Observation/configuration **1.1.0**, native evidence/configuration **1.0.0**, snapshot v2 **2.0.0**, simulation **1.0.0**, journal identity and the exact exporter pin remain unchanged. Proposed project-proof and declared-relationship projections are research, not features in this release preparation.
+
 ## 0.5.0 — 2026-11-30
 
 Minor alpha release consolidating the previously unpublished dev1–dev6 candidates and the canonical journal-performance work. The full commit ancestry is retained; these development checkpoints are not backdated public releases.

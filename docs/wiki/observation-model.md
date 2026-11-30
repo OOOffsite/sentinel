@@ -9,9 +9,11 @@ Observed metadata, declared topology, and simulation are separate categories.
 | Roster seat | Intended logical membership | Running agent or exported identity |
 | Verified binding | Operator-confirmed node-to-seat association | Current activity |
 | Fresh supported sample | Sampled activity under freshness rules | Exact task phase or continuous work |
-| Last receipt | Receiver accepted an observation | Source reachability or complete coverage |
+| Legacy last receipt | Receiver retained a legacy observation | Source reachability, native-only receipt time or complete coverage |
 | Queue transition | Exported queue metadata | Message sender/recipient or comprehension |
 | Journal cursor | Local receipt order | Source causality or full history |
+| Stream change notification | Receiver reported committed journal counters | Fresh evidence, new source activity or complete event history |
+| Stream ping | Receiver stream delivered a heartbeat | Exporter/source health or successful intake |
 | Simulation | Illustrative behavior | Actual telemetry |
 
 ## Unknown is a result
@@ -33,3 +35,32 @@ Metric values, counts, and nanosecond timestamps use decimal strings where speci
 Historical completeness remains unknown across daemon restarts. Keep checkpoint-bound flags stable. Changed configuration or exporter instance is refused by an existing journal. Preserve old data before deliberate migration.
 
 Report process existence, terminal progress, and structured telemetry advancement separately. None establishes the others.
+
+## Receiver notifications and browser state — unreleased
+
+The `/api/v2/events` stream reports the latest committed legacy cursor and highest
+inserted native sample ID. A native-only sample can advance the latter without
+moving the former. An inserted sample can be stale or fail admission, so a
+notification is a reason to re-read the snapshot, never evidence that activity is
+fresh. Pings carry no source observation. The receiver epoch changes on process
+restart; it does not identify an OpenRig boot or establish source continuity.
+
+The stream does not replay missed events, and v2 snapshot replay still selects
+native evidence using a legacy receipt cursor. A selected legacy cursor cannot
+address every later native-only sample. Pause and comparison marks are not a
+complete native history. The dashboard's legacy Receipt UTC field likewise does
+not advance for native-only receipts.
+
+When reads or rendering fail, the dashboard retains the last view and labels it
+unavailable. That retained view is not a current activity claim. Normal Follow
+preserves comparison marks within the same namespace and non-regressing history.
+
+## Proposed evidence domains
+
+Installed OpenRig 0.7.21 source exposes project-proof metadata with explicit
+project/root selection and persisted rig relationship declarations. The
+[compatibility refactor plan](../design/openrig-compatibility-refactor-plan.md)
+describes separate, unimplemented projections for these surfaces. Current
+Sentinel mission collection remains disabled. Project readiness and current
+requirement acceptance must not be represented as generic completion or a build
+verdict. Declared relationships must not become observed message links or traffic.

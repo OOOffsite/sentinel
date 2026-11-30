@@ -6,7 +6,9 @@ Download the [OpenAPI 3.1 specification](../../contracts/openapi.json). Schema r
 
 ## Read routes
 
-The local application is served at `/`; `/simulation.html` is the separately labeled simulation. Both load the packaged shared components and stylesheet through an exact `/assets/` allowlist. The live and simulation adapters have separate data sources. These routes use the same local request guards as the read API, with explicit JavaScript/CSS media types and `nosniff`; they do not expose arbitrary package files or directories. Missing packaged assets return 503.
+The local application is served at `/`; `/simulation.html` is the separately labeled simulation. Both load the packaged shared components and stylesheet through an exact `/assets/` allowlist. The live and simulation adapters have separate data sources. These routes use the same local request guards as the read API, with explicit JavaScript/CSS media types and `nosniff`; they do not expose arbitrary package files or directories.
+
+In the unreleased branch, each receiver pins its HTML and packaged asset bytes at startup. Replacing files does not update a running receiver. An asset absent at startup returns 503 until a coordinated receiver restart, even if that file subsequently appears. See [consumer upgrades](../guides/operations.md#upgrade-a-running-consumer).
 
 Executable scripts must come from the same origin; inline JavaScript is not permitted. The simulation page alone permits optional `ws://127.0.0.1:*` and `ws://localhost:*` mock streams, initiated by its explicit connection control. This does not open WebSocket access in the observed application, ship a mock server, or connect simulation to the journal.
 
@@ -17,6 +19,9 @@ Executable scripts must come from the same origin; inline JavaScript is not perm
 | GET | `/api/v1/snapshot` | Latest observed projections, freshness, recent records. |
 | GET | `/api/v1/snapshot?at=N` | Replay at receipt cursor N. |
 | GET | `/api/v1/history?after=0&limit=100` | Bounded ordered observations and continuation. |
+| GET | `/api/v2/snapshot` | The v1 observation plus optional, separately identified native evidence. |
+| GET | `/api/v2/snapshot?at=N` | Native evidence selected at legacy receipt cursor N. |
+| GET | `/api/v2/events` | Unreleased: bounded server-sent change notifications. |
 
 History limits are 1–500. Cursors are nonnegative integers and can have holes. A status response does not prove the source is reachable. Snapshot communication is explicitly unavailable.
 
@@ -26,14 +31,53 @@ History limits are 1–500. Cursors are nonnegative integers and can have holes.
 
 | Status | Meaning |
 | --- | --- |
-| 200 | Accepted; transaction committed before acknowledgement. |
+| 200 | Accepted; `{}` after the transaction commits. An empty supported batch or duplicate need not add a journal row. |
 | 400 | Unsupported/malformed telemetry or invalid read query. |
 | 403 | Local request guard rejected the request. |
+| 404 | POST path is not a supported OTLP signal route. |
 | 413 | Invalid or excessive body length. |
 | 415 | Unsupported media type or encoding. |
 | 503 | Journal unavailable. |
 
 No route launches agents or writes OpenRig queues. Public documentation contains no interactive console connected to the local receiver.
+
+### Intake error details — unreleased
+
+Rejected POST requests retain their existing HTTP status and `error` text, with fixed diagnostic fields added:
+
+```json
+{"error":"unsupported or malformed telemetry batch","code":"unsupported_scope","stage":"validate","status":400,"retryable":false}
+```
+
+The [intake error schema](../../contracts/intake-error.schema.json) defines this additive response. `status` matches the HTTP status; `retryable` follows the pinned exporter's HTTP retry rule (429, 502, 503 or 504), without changing that rule or adding a retry queue. Of the receiver's current error statuses, only 503 is retryable. These fields contain fixed classifications, never submitted values or raw exception text.
+
+| Stage | Codes |
+| --- | --- |
+| `guard` | `request_forbidden` |
+| `route` | `unsupported_signal` |
+| `headers` | `unsupported_media`, `invalid_length` |
+| `parse` | `malformed_json` |
+| `validate` | `invalid_envelope`, `unsupported_scope`, `unsupported_record`, `source_mismatch`, `batch_limit`, `native_payload_invalid`, `invalid_batch` |
+| `commit` | `instance_changed`, `native_config_changed`, `journal_unavailable` |
+
+The pinned exporter does not surface these response bodies to the dashboard. A browser snapshot failure and an intake rejection are separate signals. Successful responses remain `{}`; they do not contain a new-record count or a no-record diagnosis.
+
+## Change notifications — unreleased
+
+`GET /api/v2/events` uses the same loopback request guards as the read API and returns `text/event-stream` with `Cache-Control: no-store`. A named `snapshot` event arrives on connection and whenever the committed journal counters change:
+
+```text
+event: snapshot
+id: 6de3390d0cfaac5e.123.7
+data: {"schema_version":"1.0.0","epoch":"6de3390d0cfaac5e","observation_cursor":123,"native_sample_id":7}
+
+```
+
+The [stream event schema](../../contracts/stream-event.schema.json) describes the JSON data. `epoch` is an opaque receiver-incarnation token that changes on receiver restart. `observation_cursor` is the latest committed legacy cursor. `native_sample_id` is the highest inserted native sample ID, or null before a native sample exists; it is not necessarily the latest admitted sample. Both counters come from one SQLite read. Native-only inserts can change the latter without changing the legacy cursor.
+
+Clients re-read the snapshot API after a notification; the event contains no seat state, payload or evidence of source health. The receiver checks counters at most once per second per stream and sends a named `ping` with data `{}` every five seconds. A ping establishes only that the stream delivered a heartbeat. Exact duplicate or rolled-back writes do not advance committed counters.
+
+At most four streams are admitted per receiver. An excess connection returns 503 with `{"error":"stream capacity reached","code":"stream_capacity"}`. There is no per-client event queue; slow writes have a ten-second socket timeout. The receiver can close a stream on connection or journal failure, so consumers must reconnect and resynchronize through a snapshot read. `Last-Event-ID` is ignored: this route offers no notification replay, gap-free delivery or retained event history. Journal replacement beneath a running receiver is unsupported.
 
 ## Consumer rules
 
@@ -41,4 +85,4 @@ Preserve string IDs and decimal timestamp/count strings. Follow continuation fie
 
 ## Optional native snapshot
 
-The unpublished 0.4.1.dev3 candidate adds `GET /api/v2/snapshot?at=<legacy cursor>`. It wraps the unchanged v1 observation with independently identified native metadata. See [native evidence](native-evidence.md) for availability, scope, replay and enabling rules. Existing v1 shapes remain unchanged.
+Sentinel 0.5.0 includes `GET /api/v2/snapshot?at=<legacy cursor>`. It wraps the unchanged v1 observation with independently identified native metadata. See [native evidence](native-evidence.md) for availability, scope, replay and enabling rules. Existing v1 shapes remain unchanged. Stream notifications do not add native-only replay cursors or change the legacy `at` selection rules.

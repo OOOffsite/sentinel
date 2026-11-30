@@ -15,6 +15,16 @@ Observation/configuration contract 1.1.0 and simulation contract 1.0.0 remain un
 | Missions | Original declared mission count | Global slices are not bound to the project by generic mission IDs. Collection is disabled with `mission_scope_unverified`; indexed coverage and acceptance are unavailable. |
 | Build | No supported source | Verdict unavailable. |
 
+Mission collection is disabled in this projection; this is not a claim that
+OpenRig has no project-proof producer. Review of installed OpenRig 0.7.21 found
+`/api/proof` routes with explicit catalog project/root selection. The
+[compatibility refactor plan](../design/openrig-compatibility-refactor-plan.md)
+proposes an independently bound proof projection and separate versioned contracts.
+It is not implemented or accepted for live collection. Project readiness and
+current requirement acceptance would remain distinct from generic completion or
+a CI/build verdict; no proof fields may be added to the current strict native
+1.0.0 envelope or its pinned configuration digest without a new reviewed contract.
+
 The native outbox's `tsDispatched` is populated at record creation. The normalized name is therefore `recorded_ns`, not dispatch time. Recorded/delivered histogram bins count retained receipts in the preceding hour, anchored to the sample's source observation time. They are lower bounds, not rates or continuous history. HMAC identifiers use the existing private salt and pinned upstream 32-character output with separate native domains. No raw body, address, proof, path, evidence text or current-owner join leaves the projection.
 
 Health `scope` is `rig`; `coverage_scope` is `source_global`. `source_evaluated_ns` and each coverage entry's evaluation describe the source globally. `evaluated_ns` remains null because a project-wide assessment is not exposed. Row freshness is retained independently of HTTP sample freshness. Detector and coverage identifiers are bounded opaque tokens, never explanations or assurance labels.
