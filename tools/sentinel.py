@@ -350,7 +350,7 @@ class Store:
     def status(self):
         with self.db() as c:
             n,high,latest=c.execute('SELECT record_count,cursor,last_received_ns FROM sentinel_state WHERE id=1').fetchone()
-        return {'module':'sentinel-openrig','version':'0.7.0a0','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
+        return {'module':'sentinel-openrig','version':'0.7.1a0','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
     def counters(self,v3=False):
         """Committed change counters. One statement, so both come from the same journal state."""
         if v3:
@@ -586,6 +586,9 @@ def main():
     s.add_argument('--evidence-config',type=Path,help='Explicit optional project-bound source configuration; absent means no source collection or v3 evidence/events (coverage remains available)')
     w=sub.add_parser('materialize-entry',help='Create a project-owned live HTML entry without starting a server or enabling UNH')
     w.add_argument('--output',type=Path,required=True,help='New .html file in an existing project directory; never overwritten')
+    r=sub.add_parser('inspect-recovery',help='Read explicitly configured UNH recovery evidence once; no server or service control')
+    r.add_argument('--recovery-config',type=Path,required=True,help='Project-bound recovery configuration with explicit source files and service declarations')
+    r.add_argument('--project-id',required=True,help='Expected exact UNH project identity; must match the recovery configuration')
     a=p.parse_args()
     if a.cmd=='init':
         token(a.namespace)
@@ -602,6 +605,16 @@ def main():
     elif a.cmd=='materialize-entry':
         try: print(canon(entry_ui.materialize_entry(ROOT/'web/live.html',a.output)))
         except (OSError,ValueError) as error: p.error(str(error))
+    elif a.cmd=='inspect-recovery':
+        if __package__:
+            from . import recovery_evidence
+        else:
+            import recovery_evidence
+        try:
+            recovery_config=recovery_evidence.load_config(a.recovery_config,a.project_id)
+            print(canon(recovery_evidence.collect(recovery_config)))
+        except recovery_evidence.RecoveryEvidenceError:
+            p.error('invalid project-bound recovery configuration')
     else:
         try: live_entry=entry_ui.load_entry(ROOT/'web/live.html',a.web_entry)
         except (OSError,ValueError) as error: p.error(str(error))

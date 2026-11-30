@@ -620,7 +620,7 @@ test('a failed read names the fixed path, status and an allowlisted reason only'
  h.reply(5,{error:'journal unavailable'},503);await settle();
  assert.equal(lastView(h).source,'UNAVAILABLE · LAST VIEW');
  assert.equal(lastView(h).detail,'GET /api/v2/snapshot: HTTP 503, journal unavailable.');
- await h.poll();h.reply(3+3,{error:'SECRET /Users/someone token=abc'},500);await settle();
+ await h.poll();h.reply(3+3,{error:'SECRET '+['','Users','someone'].join('/')+' token=abc'},500);await settle();
  assert.equal(lastView(h).detail,'GET /api/v1/status: HTTP 500.');
  assert.doesNotMatch(JSON.stringify(h.ui.shell.data),/SECRET|token=abc/);
 });

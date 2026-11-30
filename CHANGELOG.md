@@ -2,6 +2,14 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
+## 0.7.1a0 — unreleased recovery-observer candidate
+
+- Add an explicit `inspect-recovery` command that reads only configured UNH state-v2 and recovery-receipt files once through bounded no-follow descriptors, then emits a separate `sentinel.recovery-evidence/1` projection to stdout.
+- Bind every requested service to an exact project ID and reviewed declaration digest. Preserve source timestamps and qualify incomplete history, stale/future observations, manager restart, state advancement, ownership conflicts, rotation, and unsupported source forms without inferring health, progress, task completion, or verification.
+- Keep the observer outside the receiver, evidence-v3 coordinator, journal, dashboard, exporter, and service lifecycle. It has no polling, registration, persistence, control, or migration behavior.
+
+This is a local candidate only. No tag, package upload, GitHub release, Pages publication, or consumer installation has occurred.
+
 ## Unreleased — MCP and visual API documentation
 
 - Add an optional read-only stdio MCP adapter with seven tools, static schema resources, explicit project/namespace binding, stable receiver-epoch checks and bounded HTTP reads. Existing receiver contracts remain unchanged; no collector, agent control or remote MCP listener is added.

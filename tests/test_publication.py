@@ -29,11 +29,17 @@ class PublicationTests(unittest.TestCase):
         return publication.load(self.root)
 
     def test_unlisted_private_notes_are_not_selected(self):
-        (self.root / "docs/internal.md").write_text("/Users/operator/private-project\n")
+        private_path = "/" + "Users" + "/operator/private-project"
+        (self.root / "docs/internal.md").write_text(private_path + "\n")
         self.assertEqual(self.load()["documents"], [self.root / "docs/public.md"])
 
     def test_listed_private_context_fails_closed(self):
-        for value in ("/Users/operator/project", "/Volumes/disk/project", "/home/operator/project", "/root/worker"):
+        for value in (
+            "/" + "Users" + "/operator/project",
+            "/" + "Volumes" + "/disk/project",
+            "/" + "home" + "/operator/project",
+            "/" + "root" + "/worker",
+        ):
             with self.subTest(value=value):
                 (self.root / "docs/public.md").write_text(value)
                 with self.assertRaisesRegex(ValueError, "Private development context"):

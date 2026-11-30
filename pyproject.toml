@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sentinel-openrig"
-version = "0.7.0a0"
+version = "0.7.1a0"
 description = "Local project-independent OpenRig observability and bootstrap companion"
 readme = {file = "README.pypi.md", content-type = "text/markdown"}
 requires-python = ">=3.11"
@@ -50,6 +50,6 @@ atlas_sentinel = [
   "plugin/plugin.json", "plugin/.claude-plugin/*.json", "plugin/.codex-plugin/*.json",
   "plugin/skills/*/*.md", "docs/*.md", "docs/guides/*.md", "docs/wiki/*.md",
   "docs/reference/*.md", "docs/research/*.md", "docs/research/**/*.md", "docs/design/*.md", "docs/brand/*.md", "docs/brand/*.json",
-  "docs/diagrams/mcp/*.puml", "site/assets/diagrams/mcp-*.svg",
+  "docs/diagrams/mcp/*.puml", "site/assets/diagrams/mcp-*.svg", "site/assets/product-preview*", "site/fixtures/*.json",
   "examples/*.json", "README.pypi.md", "CHANGELOG.md",
 ]

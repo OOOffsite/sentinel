@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sentinel local observation API",
-    "version": "0.7.0a0",
+    "version": "0.7.1a0",
     "description": "Trusted local user only. No agent control methods. OTLP/HTTP JSON subset for the existing exporter.\n\n**Documentation sandbox.** Every Execute result is a deterministic synthetic fixture. No Sentinel receiver is connected. Source schemas are unchanged; the server URL, grouping and examples are a documentation overlay. Ingest tests model empty no-record batches only. SSE tests return one sample frame, then finish."
   },
   "servers": [
@@ -29,7 +29,7 @@
                     "summary": "Synthetic fresh fixture",
                     "value": {
                       "module": "sentinel-openrig",
-                      "version": "0.7.0a0",
+                      "version": "0.7.1a0",
                       "project_id": "fixture",
                       "title": "Synthetic API example",
                       "namespace": "fixture",
@@ -45,7 +45,7 @@
                     "summary": "Synthetic stale fixture",
                     "value": {
                       "module": "sentinel-openrig",
-                      "version": "0.7.0a0",
+                      "version": "0.7.1a0",
                       "project_id": "fixture",
                       "title": "Synthetic API example",
                       "namespace": "fixture",
@@ -645,7 +645,7 @@
                     "value": {
                       "schema_version": "1.0.0",
                       "receiver_epoch": "fixture-epoch",
-                      "module_version": "0.7.0a0",
+                      "module_version": "0.7.1a0",
                       "project_id": "fixture",
                       "namespace": "fixture",
                       "captured_ns": "1000000000002",
@@ -684,7 +684,7 @@
                     "value": {
                       "schema_version": "1.0.0",
                       "receiver_epoch": "fixture-epoch",
-                      "module_version": "0.7.0a0",
+                      "module_version": "0.7.1a0",
                       "project_id": "fixture",
                       "namespace": "fixture",
                       "captured_ns": "1091000000000",
@@ -1055,7 +1055,7 @@
             "const": "sentinel-openrig"
           },
           "version": {
-            "const": "0.7.0a0"
+            "const": "0.7.1a0"
           },
           "project_id": {
             "type": "string",
