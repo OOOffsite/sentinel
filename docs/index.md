@@ -38,6 +38,7 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 - [OpenRig compatibility and UI refactor plan](design/openrig-compatibility-refactor-plan.md) — reviewed proposals, evidence limits, and phased acceptance.
 - [Source-to-UI capability audit](design/async-capability-matrix.md)
 
-Package **0.5.0**, observation contract **1.1.0**, preserved simulation contract **1.0.0**. Read the status page for the distinction between local fixture validation and real upstream interoperability.
+Package **0.6.0**, observation contract **1.1.0**, preserved simulation contract **1.0.0**. Read the status page for the distinction between local fixture validation and real upstream interoperability.
 
+- [0.6.0 async repair upgrade guide](guides/release-0.6.0.md)
 - [0.5.0 upgrade and release provenance](guides/release-0.5.0.md)

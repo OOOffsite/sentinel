@@ -18,7 +18,7 @@ sentinel-openrig --help
 sentinel-project --help
 ```
 
-Source-build isolation may fetch setuptools. An offline install can use `python -m pip install --no-deps --no-index /path/to/sentinel_openrig-0.5.0-py3-none-any.whl` after obtaining reviewed release artifacts. The old local `dist/` wheel predates release preparation and is excluded from public source control; see the [release guide](releasing.md).
+Source-build isolation may fetch setuptools. An offline install can use `python -m pip install --no-deps --no-index /path/to/sentinel_openrig-0.6.0-py3-none-any.whl` after obtaining reviewed release artifacts. The old local `dist/` wheel predates release preparation and is excluded from public source control; see the [release guide](releasing.md).
 
 ## Declare a small roster
 

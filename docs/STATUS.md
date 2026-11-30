@@ -1,15 +1,16 @@
 # Status and readiness
 
-Last reviewed: **2026-11-30 (America/New_York)**. Current package: **0.5.0 alpha**. Published on GitHub and PyPI; artifact hashes match. See the [publication record](guides/releasing.md#050-publication-record) for exact commit, workflow runs and clean-install evidence.
+Last reviewed: **2026-11-30 (America/New_York)**. Current source candidate: **0.6.0 alpha**. Public release remains 0.5.0 until the [publication record](guides/releasing.md) records the new tag, checked artifacts and registry verification.
 
 ## Distribution and provenance
 
-- [GitHub 0.5.0 release](https://github.com/OOOffsite/sentinel/releases/tag/v0.5.0)
-- [PyPI 0.5.0](https://pypi.org/project/sentinel-openrig/0.5.0/)
+- [Latest GitHub release](https://github.com/OOOffsite/sentinel/releases/latest)
+- [PyPI distribution](https://pypi.org/project/sentinel-openrig/)
 - [Documentation site](https://oooffsite.github.io/sentinel/)
-- [Upgrade instructions and development provenance](guides/release-0.5.0.md)
+- [0.6.0 upgrade and acceptance](guides/release-0.6.0.md)
+- [0.5.0 publication record](guides/releasing.md#050-publication-record)
 
-The release consolidates dev1–dev6 and canonical journal-performance work. Those local candidates retain their commit history and known artifact hashes; they were not intermediate public releases. The initial 0.4.0 [publication record](guides/releasing.md#040-publication-record) remains historical evidence.
+The candidate adds bounded notifications, request diagnostics, browser recovery and additive future-clock recovery. Development commits remain in the release ancestry; no intermediate registry releases are reconstructed.
 
 ## Compatibility
 
@@ -19,18 +20,18 @@ The release consolidates dev1–dev6 and canonical journal-performance work. Tho
 | Observation/configuration | 1.1.0; preserved |
 | Simulation | 1.0.0; separate and preserved |
 | Combined snapshot | Additive v2 API, envelope 2.0.0 |
-| Internal journal projections | Version 1; transactional first-open backfill |
+| Internal journal projections | Original version 1 plus admission version 1; transactional first-open backfill |
 | OpenRig native API reviewed | 0.7.21; verify the installed version |
 | Exporter commit | `1beecce96befec880a93f60b11d83b44d7347620` |
 | Integration prerequisites | OpenRig, Node.js 22/24 and the separately obtained exporter |
 
 ## Verification
 
-The complete local release suite passes **39 Python tests and 54 Node tests, zero skips**, with the exact pinned upstream exporter. Coverage includes ingestion/replay, uint64 ordering, dedupe, old-journal migration, preserved native samples, request guards, shared UI adapters, native projections, UNH opt-in and project-owned entry boundaries. The generated product preview and documentation build are checked independently.
+The combined candidate passes 74 Python tests, including 16 future-clock regression cases, with the exact pinned upstream exporter. Browser fixtures cover notification coalescing, fallback, replay, error visibility and strict intake diagnostics. Independent real-browser checks cover seven tabs sharing four streams, native-only updates, receiver outage/restart and narrow HTML navigation. Final installed-wheel matrix and registry evidence are recorded separately after they complete.
 
-The [release workflow run](https://github.com/OOOffsite/sentinel/actions/runs/46377449359) passed all suites against the installed wheel on Linux Python 3.11–3.14. A fresh PyPI installation also passed both CLI checks, package resource comparisons and file-only entry materialization. Prior dev6 consumer browser adoption established its own source hash, overlay and telemetry evidence. A new consumer still verifies its own installed artifact and runtime.
+A bounded compatibility check using the actual 0.5.0 PyPI-installed module verified unchanged no-future snapshots and raw rows, reopening the migrated journal with the old package, appending observations, and reading those observations with the new projection. The isolated real OpenRig repair rig also verified exporter-to-journal-to-rendered-browser updates and replay; this is not adoption by unrelated consumers.
 
-The [performance report](PERFORMANCE.md) attributes the original synthetic 780,000-record benchmark to its source commit. Those warm sequential measurements do not establish sustained production throughput or capacity. First-open backfill needs a consistent backup, storage headroom and a controlled service-owner rollout.
+First-open backfill needs a consistent backup, storage headroom and a controlled service-owner rollout. The [clock design](design/future-clock-recovery.md) explains the intentional behavior change for any source timestamp ahead of its receipt. The [performance report](PERFORMANCE.md) keeps the original 0.5.0 benchmark attributed to its source commit; new synthetic measurements do not establish sustained production throughput.
 
 ## Supported evidence and limits
 

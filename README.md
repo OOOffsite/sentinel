@@ -10,7 +10,7 @@ A local observability companion for OpenRig-managed agent fleets.
 Observe sampled activity, retain metadata, and replay what was received.
 
 [![PyPI](https://img.shields.io/pypi/v/sentinel-openrig?style=flat-square&labelColor=111c26&color=c5f36b)](https://pypi.org/project/sentinel-openrig/)
-[![GitHub release](https://img.shields.io/github/v/release/OOOffsite/sentinel?include_prereleases&style=flat-square&labelColor=111c26&color=65d9ed)](https://github.com/OOOffsite/sentinel/releases/tag/v0.5.0)
+[![GitHub release](https://img.shields.io/github/v/release/OOOffsite/sentinel?include_prereleases&style=flat-square&labelColor=111c26&color=65d9ed)](https://github.com/OOOffsite/sentinel/releases/tag/v0.6.0)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-65d9ed?style=flat-square&labelColor=111c26&logo=python&logoColor=white)](pyproject.toml)
 [![Contract 1.1.0](https://img.shields.io/badge/contract-1.1.0-65d9ed?style=flat-square&labelColor=111c26)](docs/reference/contracts.md)
 [![Alpha](https://img.shields.io/badge/status-alpha-ecc77b?style=flat-square&labelColor=111c26)](docs/STATUS.md)
@@ -63,14 +63,14 @@ Zero third-party Python runtime dependencies does not mean zero system requireme
 
 **Requires Python 3.11+.** Git is needed for project preparation. Actual telemetry also requires separately installed OpenRig and Node.js 22/24 for the upstream exporter.
 
-Install the `0.5.0` alpha release in a project-local virtual environment:
+Install the `0.6.0` alpha release in a project-local virtual environment:
 
-Version **0.5.0** adds the shared fleet dashboard, [native metadata projection](docs/reference/native-evidence.md), optional [UNH overlay](docs/guides/unh-overlay.md), [project-owned web entry](docs/guides/project-web-entry.md), and indexed journal reads. See the [upgrade and provenance notes](docs/guides/release-0.5.0.md) before opening an existing journal.
+Version **0.6.0** adds live update notifications, visible receiver intake diagnostics, bounded browser recovery, and recovery from future-dated telemetry. It retains the shared dashboard, optional native evidence and UNH integration. See the [upgrade and provenance notes](docs/guides/release-0.6.0.md) before opening an existing journal.
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install sentinel-openrig==0.5.0
+python -m pip install sentinel-openrig==0.6.0
 sentinel-openrig --help
 sentinel-project --help
 ```
@@ -99,7 +99,7 @@ Read the [observation model](docs/wiki/observation-model.md) and [security bound
 | [Wiki and FAQ](docs/wiki/index.md) | [Schemas, types, and specifications](docs/reference/contracts.md) |
 | [GitHub Pages publishing](docs/guides/github-pages.md) | [Integration decision / ADR-S01](docs/INTEGRATION.md) |
 
-The marketing site and documentation share one static GitHub Pages build. The wiki lives in this repository so the same content is reviewable on GitHub and readable on the site. See [site source](site/index.html) and the [publishing guide](docs/guides/github-pages.md). Explore the [published site and interactive application preview](https://oooffsite.github.io/sentinel/). Release artifacts are available on [GitHub](https://github.com/OOOffsite/sentinel/releases/tag/v0.5.0) and [PyPI](https://pypi.org/project/sentinel-openrig/0.5.0/).
+The marketing site and documentation share one static GitHub Pages build. The wiki lives in this repository so the same content is reviewable on GitHub and readable on the site. See [site source](site/index.html) and the [publishing guide](docs/guides/github-pages.md). Explore the [published site and interactive application preview](https://oooffsite.github.io/sentinel/). Release artifacts are available on [GitHub](https://github.com/OOOffsite/sentinel/releases/tag/v0.6.0) and [PyPI](https://pypi.org/project/sentinel-openrig/0.6.0/).
 
 ## Development
 
@@ -117,7 +117,7 @@ The module suite covers schemas, ingestion, replay, freshness, identity/configur
 
 | Component | Current baseline |
 | :--- | :--- |
-| Sentinel package | `0.5.0` — alpha |
+| Sentinel package | `0.6.0` — alpha |
 | Observation contract | `1.1.0` |
 | Preserved simulation contract | `1.0.0` |
 | OpenRig documentation reviewed | `0.7.21`; verify the installed CLI separately |

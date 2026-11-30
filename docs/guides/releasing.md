@@ -40,7 +40,7 @@ A fresh, disposable environment installed `sentinel-openrig==0.4.0` directly fro
 
 This first publication used a securely injected publishing token. No TestPyPI upload was performed and no PyPI Trusted Publisher configuration is claimed. The tagged artifacts remain immutable; subsequent documentation updates on `main` record publication without replacing those artifacts.
 
-For the current minor release, see [0.5.0 upgrade and provenance](release-0.5.0.md).
+For the current minor release candidate, see [0.6.0 upgrade and acceptance](release-0.6.0.md).
 
 ## Current release decisions
 
@@ -48,7 +48,7 @@ For the current minor release, see [0.5.0 upgrade and provenance](release-0.5.0.
 | --- | --- |
 | Package | `sentinel-openrig` |
 | Import package | `atlas_sentinel` (preserved for compatibility) |
-| Version | `0.5.0` |
+| Version | `0.6.0` |
 | License | Apache-2.0, selected by the maintainer |
 | GitHub repository | `https://github.com/OOOffsite/sentinel` |
 | GitHub Pages | [Published site](https://oooffsite.github.io/sentinel/) |
