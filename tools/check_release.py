@@ -145,7 +145,10 @@ def check(directory: Path, require_publishable: bool) -> dict:
                  "exporter/native-evidence.mjs", "plugin/skills/sentinel-monitor/SKILL.md", "plugin/plugin.json",
                  "plugin/.claude-plugin/plugin.json", "plugin/.codex-plugin/plugin.json"]
     must_ship += ['tools/mcp_server.py', 'tools/mcp_adapter.py', 'tools/onboarding.py',
-                  'tools/onboarding_tui.py', 'tools/hook_capture.py', 'plugin/skills/sentinel-setup/SKILL.md']
+                   'tools/onboarding_tui.py', 'tools/hook_capture.py', 'tools/namespaces.py',
+                   'web/namespaces.html', 'web/assets/namespaces.js', 'web/assets/namespaces.css',
+                   'contracts/namespace-registry.schema.json', 'examples/namespaces/two-project-registry.json',
+                   'plugin/skills/sentinel-setup/SKILL.md']
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "web" / "assets").rglob("*") if path.is_file()]
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "contracts").iterdir() if path.is_file()]
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "examples" / "project").rglob("*") if path.is_file()]
