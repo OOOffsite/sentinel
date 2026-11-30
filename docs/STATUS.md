@@ -1,6 +1,6 @@
 # Status and readiness
 
-Last reviewed: **2026-11-24**. This source tree prepares **0.4.1.dev4**, an unpublished development candidate following the **0.4.0** alpha. This page describes implementation readiness; GitHub release and PyPI records are the authority for publication status.
+Last reviewed: **2026-11-30 UTC**. This source tree prepares **0.4.1.dev5**, an unpublished development candidate following the **0.4.0** alpha. This page describes implementation readiness; GitHub release and PyPI records are the authority for publication status.
 
 ## Publication
 
@@ -10,7 +10,7 @@ Last reviewed: **2026-11-24**. This source tree prepares **0.4.1.dev4**, an unpu
 
 | Surface | Version / status |
 | --- | --- |
-| Python package | 0.4.1.dev4 candidate; published 0.4.0, Python 3.11+, zero third-party Python runtime dependencies |
+| Python package | 0.4.1.dev5 candidate; published 0.4.0, Python 3.11+, zero third-party Python runtime dependencies |
 | Observation contract | 1.1.0 |
 | Preserved simulation | 1.0.0, unchanged |
 | Project initialization | 1.0.0 |

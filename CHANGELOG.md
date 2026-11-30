@@ -2,6 +2,12 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
+## 0.4.1.dev5 — local candidate, 2026-11-30 UTC
+
+- Clarify project-specific waiting and native evidence limitations in the live dashboard, preserving declared mission coverage when an index is unavailable.
+- Distinguish rig health evidence from source-global coverage; do not infer health, mission acceptance or communication links from missing data.
+- Preserve telemetry/configuration contracts, the compact layout and optional shared UNH integration. No runtime adoption or publication is implied.
+
 ## 0.4.1.dev4 — local candidate, 2026-11-30 UTC
 
 - Add explicit `serve --unh-overlay` reuse of the shared loopback UHarnessv1 UI for the configured project. Preserve standalone behavior when disabled or absent and reserve the launcher footprint without replacing its UI.

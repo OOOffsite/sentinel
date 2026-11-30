@@ -39,7 +39,7 @@ function harness({cooperativeAbort=true}={}){
   async poll(){const timer=[...timers.values()].find(t=>t.repeat);timer.callback();await settle();}
  };
 }
-const fixtureStatus={version:'0.4.1.dev4',title:'Adapter fixture',project_id:'fixture',namespace:'test-only',bindings:1,last_received_ns:'1000000000000'};
+const fixtureStatus={version:'0.4.1.dev5',title:'Adapter fixture',project_id:'fixture',namespace:'test-only',bindings:1,last_received_ns:'1000000000000'};
 const fixtureRoster=[{seat:'foundation.lead',team:'foundation',runtime:'codex'}];
 const log=seq=>({seq,kind:'log',name:'openrig.seat.state',observed_ns:'1000000000000',data:{node_id:'test-node',label:'Fixture #'+seq}});
 const snapshot=(cursor=100,recent=[log(cursor)])=>({
@@ -338,7 +338,7 @@ test('v2 projects retained records into one-hour receipt bins without immutable 
  assert.equal(h.ui.mesh.data.messages.length,0);
  assert.equal(h.ui.matrix.data.available,false);
  assert.equal(h.ui.matrix.data.values.length,0);
- assert.match(h.ui.matrix.data.note,/no seat joins/);
+ assert.match(h.ui.matrix.data.note,/Addresses ≠ verified seats/);
  h.emit('event-filter',{value:'transport'});
  assert.equal(h.ui.events.data.rows.length,4);
  assert.match(h.ui.events.data.rows[1].type,/PENDING/);
@@ -437,7 +437,7 @@ test('waiting and unavailable domains show explicit gaps without invented charts
  assert.equal(h.ui.traffic.data.tag,'UNAVAILABLE');
  assert.equal(h.ui.incidents.data.available,false);
  assert.equal(h.ui.incidents.data.rows.length,0);
- assert.equal(h.ui.missions.data.coverage,null);
+ assert.equal(h.ui.missions.data.coverage.declared,38);assert.equal(h.ui.missions.data.coverage.indexed,null);
  assert.equal(kpi(h,'messages').value,'—');
 });
 
@@ -514,5 +514,83 @@ test('global health evaluation never becomes project assessment and retains scop
 });
 test('unbound global mission index never displays a zero project index count',async()=>{
  const projection=nativeProjection();projection.payload.missions={state:'unsupported',reason:'mission_scope_unverified',declared_total:38,indexed_count:0,rows:[]};
- const h=await nativeInitialized(projection);assert.equal(kpi(h,'tasks').value,'—');assert.match(kpi(h,'tasks').note,/Project binding unavailable/);assert.equal(h.ui.missions.data.coverage,null);assert.match(h.ui.missions.data.note,/38 declared/);assert.equal(h.ui.missions.data.accepted,undefined);
+ const h=await nativeInitialized(projection);assert.equal(kpi(h,'tasks').value,'—');assert.match(kpi(h,'tasks').note,/Project binding unverified/);assert.equal(h.ui.missions.data.coverage.declared,38);assert.equal(h.ui.missions.data.coverage.indexed,null);assert.match(h.ui.missions.data.note,/Mission-to-project binding unverified/);assert.equal(h.ui.missions.data.accepted,undefined);
+});
+
+
+test('empty native filters identify the configured project and distinguish replay gaps',async()=>{
+ const h=await nativeInitialized({state:'waiting',sample_id:null,received_ns:null,payload:null});
+ h.emit('event-filter',{value:'transport'});
+ assert.equal(h.ui.events.data.emptyTitle,'Native transport waiting.');
+ assert.equal(h.ui.events.data.emptyNote,'No native sample received for fixture.');
+ assert.match(h.ui.events.data.note,/^fixture · Native evidence waiting/);
+ assert.equal(h.ui.traffic.data.note,'No native sample received for fixture.');
+ assert.equal(h.ui.traffic.data.available,false);
+ h.emit('comparison-control',{action:'seek',value:0});
+ h.respond(3,snapshot(0));await settle();
+ assert.equal(h.ui.events.data.emptyNote,'No native sample at this journal cursor.');
+ assert.equal(h.ui.traffic.data.note,'No native sample at this journal cursor.');
+});
+
+test('native source failures expose their exact reason instead of generic missing evidence',async()=>{
+ const reasons={
+  source_unavailable:'OpenRig source could not be read.',
+  source_invalid:'OpenRig response failed validation.',
+  response_too_large:'OpenRig response exceeded the size limit.',
+  unsupported_source_version:'OpenRig version is unsupported.',
+  rig_scope_mismatch:'Rig identity/name mismatch.',
+  source_boot_changed:'OpenRig boot changed during sampling.'
+ };
+ for(const [reason,expected] of Object.entries(reasons)){
+  const projection=nativeProjection();
+  for(const name of ['transport','health','missions'])Object.assign(projection.payload[name],{state:reason==='unsupported_source_version'?'unsupported':'unavailable',reason,rows:[]});
+  const h=await nativeInitialized(projection);
+  assert.equal(h.ui.traffic.data.available,false);assert.equal(h.ui.traffic.data.note,expected);
+  assert.equal(h.ui.incidents.data.available,false);assert.equal(h.ui.incidents.data.note,expected);
+  assert.notEqual(h.ui.incidents.data.emptyTitle,'No assessed episodes','source failure must not be presented as an empty assessment');
+  assert.equal(h.ui.missions.data.coverage.indexed,null);assert.equal(h.ui.missions.data.note,expected);
+  for(const value of ['transport','health','missions']){
+   h.emit('event-filter',{value});assert.equal(h.ui.events.data.emptyNote,expected);
+  }
+ }
+});
+
+test('unsupported mission coverage renders known declarations without inventing a zero index',async()=>{
+ const projection=nativeProjection();projection.payload.missions={state:'unsupported',reason:'mission_scope_unverified',declared_total:38,indexed_count:0,rows:[]};
+ const live=await nativeInitialized(projection),h=componentHarness();
+ const mission=h.make('sentinel-mission-chart',['h2','.tag','#missionPlot','.unavailable-note']);
+ mission.instance.update(live.ui.missions.data);
+ assert.match(mission.nodes['#missionPlot'].innerHTML,/<dt>Declared<\/dt><dd>38<\/dd>/);
+ assert.match(mission.nodes['#missionPlot'].innerHTML,/<dt>Indexed<\/dt><dd>—<\/dd>/);
+ assert.match(mission.nodes['#missionPlot'].innerHTML,/<dt>Acceptance<\/dt><dd>Unavailable<\/dd>/);
+ assert.doesNotMatch(mission.nodes['#missionPlot'].innerHTML,/<svg|<dd>0<\/dd>/);
+ assert.equal(mission.nodes['.unavailable-note'].textContent,'Mission-to-project binding unverified.');
+ live.emit('event-filter',{value:'missions'});
+ assert.equal(live.ui.events.data.emptyNote,'Mission-to-project binding unverified.');
+ assert.equal(live.ui.traffic.data.available,true,'unsupported missions must not suppress retained transport');
+});
+
+
+test('native provenance uses the same replay-gap and v1-only support explanation',async()=>{
+ const h=await nativeInitialized({state:'waiting',sample_id:null,received_ns:null,payload:null});
+ h.emit('event-filter',{value:'provenance'});
+ assert.equal(h.ui.events.data.emptyTitle,'Native provenance waiting.');
+ assert.equal(h.ui.events.data.emptyNote,'No native sample received for fixture.');
+ h.emit('comparison-control',{action:'seek',value:0});h.respond(3,snapshot(0));await settle();
+ assert.equal(h.ui.events.data.emptyNote,'No native sample at this journal cursor.');
+ h.emit('sentinel-control',{action:'live'});
+ h.reply(6,fixtureStatus);h.reply(7,fixtureRoster);h.reply(8,null,404);await settle();
+ h.reply(9,snapshot());await settle();
+ assert.equal(h.ui.events.data.emptyTitle,'Native provenance unsupported.');
+ assert.equal(h.ui.events.data.emptyNote,'Native API unsupported; v1 observations only.');
+ assert.match(h.ui.events.data.note,/Native evidence unsupported/);
+});
+
+test('empty retained transport feed preserves unknown history completeness',async()=>{
+ const projection=nativeProjection();Object.assign(projection.payload.transport,{state:'available',rows:[]});
+ const h=await nativeInitialized(projection);h.emit('event-filter',{value:'transport'});
+ assert.equal(h.ui.events.data.emptyTitle,'No retained transport rows.');
+ assert.equal(h.ui.events.data.emptyNote,'Retained receipts; history completeness unknown.');
+ assert.equal(h.ui.traffic.data.available,true);
+ assert.equal(kpi(h,'messages').value,0,'an available retained window can contain zero rows without claiming complete history');
 });
