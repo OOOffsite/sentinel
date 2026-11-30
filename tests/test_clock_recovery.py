@@ -198,11 +198,26 @@ class Migration(ClockCase):
         return [journal.view(T + 10 * SEC, c) for c in range(high + 1)] + [journal.view(T + 10 * SEC)]
 
     def legacy_journal(self):
+        """Ingest normally, then strip the added objects: a 0.5.0 journal with the same rows."""
         old = Journal(self.folder / 'legacy.sqlite')
-        old.downgrade()
         for received, rows in self.ROWS:
             old.put(received, rows)
+        old.downgrade()
         return old
+
+    def legacy_state(self, journal):
+        """Read only tables a 0.5.0 journal has; no Store code runs."""
+        return (journal.objects(),
+                journal.sql('SELECT * FROM records ORDER BY seq'),
+                journal.sql('SELECT version,record_count,cursor,last_received_ns FROM sentinel_state'),
+                journal.sql('SELECT * FROM sentinel_metric_heads ORDER BY node,name,label'),
+                journal.sql('SELECT * FROM sentinel_metric_winners ORDER BY node,name,label,seq'))
+
+    def insert_as_0_5_0(self, journal, received, row):
+        journal.sql('INSERT INTO records(identity,received_ns,record,kind,node,name,label,observed_ns) '
+                    'VALUES(?,?,?,?,?,?,?,?)',
+                    (sentinel.digest(row), str(received), sentinel.canon(row), row['kind'],
+                     row['data']['node_id'], row['name'], row['data'].get('label', ''), row['observed_ns']))
 
     def test_migrated_journal_matches_a_fresh_one(self):
         for received, rows in self.ROWS:
@@ -217,16 +232,20 @@ class Migration(ClockCase):
         self.assertEqual(old.seat(T + 10 * SEC)['presence'], 'running')
         self.assertEqual(old.seat(T + 10 * SEC, node='n2')['presence'], 'unknown')
 
-    def test_interrupted_migration_leaves_the_previous_projection_working(self):
+    def test_interrupted_migration_rolls_back_and_can_be_retried(self):
+        # Old-wheel behaviour is accepted outside this suite. This checks the
+        # on-disk contract with SQL only until a migration has succeeded.
         old = self.legacy_journal()
-        before = old.objects()
+        before = self.legacy_state(old)
         real_connect = sqlite3.connect
+        denied = []
 
         def interrupted(*args, **kwargs):
             connection = real_connect(*args, **kwargs)
 
             def authorize(action, table, *_):
                 if action == sqlite3.SQLITE_INSERT and table == 'sentinel_admitted_state':
+                    denied.append(table)
                     return sqlite3.SQLITE_DENY
                 return sqlite3.SQLITE_OK
 
@@ -236,10 +255,22 @@ class Migration(ClockCase):
         with patch.object(sentinel.sqlite3, 'connect', interrupted):
             with self.assertRaises(sqlite3.DatabaseError):
                 old.reopen()
-        self.assertEqual(old.objects(), before)
-        cursor = old.put(T + 20 * SEC, sample(T + 20 * SEC, node='n3'))
-        self.assertEqual(old.seat(T + 21 * SEC, node='n3')['activity'], 'working')
-        self.assertEqual(old.view(T + 21 * SEC)['cursor'], cursor)
+        self.assertTrue(denied, 'the interruption never reached the marker write')
+        self.assertEqual(self.legacy_state(old), before)
+
+        # The 0.5.0 insert path and its trigger still work after the rollback.
+        probe = metric(ACTIVITY, T + 20 * SEC, 'idle', node='n3')
+        self.insert_as_0_5_0(old, T + 20 * SEC, probe)
+        count, cursor = before[2][0][1], before[2][0][2]
+        self.assertEqual(old.sql('SELECT record_count,cursor FROM sentinel_state'), [(count + 1, cursor + 1)])
+        self.assertEqual(old.sql("SELECT seq FROM sentinel_metric_heads WHERE node='n3'"), [(cursor + 1,)])
+
+        # A later open migrates, including the row written in between.
+        old.reopen()
+        self.assertIn('sentinel_admitted_state', old.objects())
+        self.assertEqual(old.seat(T + 21 * SEC, node='n3')['activity'], 'unknown')  # presence unsampled
+        self.assertEqual(old.seat(T + 21 * SEC)['presence'], 'running')
+        self.assertEqual(old.view(T + 21 * SEC)['cursor'], cursor + 1)
 
     def test_unknown_marker_version_is_refused_without_changes(self):
         self.journal.put(T, sample(T))
