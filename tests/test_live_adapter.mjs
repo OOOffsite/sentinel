@@ -15,7 +15,7 @@ function harness({cooperativeAbort=true,stream=false}={}){
   addEventListener(type,fn){this.handlers[type]=fn;}
   close(){this.closed=true;}
  }
- const listeners=new Map(),calls=[],timers=new Map();let nextTimer=1;
+ const listeners=new Map(),calls=[],intakeCalls=[],timers=new Map();let nextTimer=1;
  const summary={textContent:''},pre={textContent:''};
  const detail={hidden:true,open:false,querySelector:s=>s==='summary'?summary:pre};
  const ui=Object.fromEntries(['shell','kpis','pods','scope','mesh','inspector','events','incidents','timeline','traffic','activity','comparison','matrix','missions','coverage','legend'].map(name=>[name,{}]));
@@ -34,7 +34,7 @@ function harness({cooperativeAbort=true,stream=false}={}){
   clearTimeout:id=>timers.delete(id),
   setInterval:(fn,delay)=>setTimer(fn,delay,true),
   fetch:(url,{signal})=>new Promise((resolve,reject)=>{
-   calls.push({url,signal,resolve,reject});
+   (url==='/api/v2/intake'?intakeCalls:calls).push({url,signal,resolve,reject});
    if(cooperativeAbort)signal.addEventListener('abort',()=>reject(Object.assign(new Error('Cancelled'),{name:'AbortError'})),{once:true});
   })
  });
@@ -43,7 +43,9 @@ function harness({cooperativeAbort=true,stream=false}={}){
  const reply=(index,value,status=200)=>calls[index].resolve({ok:status>=200&&status<300,status,json:async()=>value});
  const respond=(start,snapshot,native={state:'waiting',sample_id:null,received_ns:null,payload:null})=>{const evidence=snapshot?.schema_version?snapshot:{schema_version:'2.0.0',observation:snapshot,native};[fixtureStatus,fixtureRoster,evidence].forEach((value,i)=>reply(start+i,value));};
  const timeoutIds=()=>[...timers].filter(([,t])=>t.delay===8000).map(([id])=>id);
- return {ui,calls,timers,detail,summary,pre,emit,respond,reply,timeoutIds,sources,
+ return {ui,calls,timers,detail,summary,pre,emit,respond,reply,timeoutIds,sources,intakeCalls,
+  async intake(value,status=200){intakeCalls.at(-1).resolve({ok:status>=200&&status<300,status,json:async()=>value});await settle();},
+  async intakeTick(){[...timers.values()].find(t=>t.repeat&&t.delay===10000).callback();await settle();},
   advance:ms=>{clock+=ms;},
   notify(fields={},source=sources.at(-1)){source.handlers.snapshot({data:JSON.stringify({schema_version:'1.0.0',epoch:'a1',observation_cursor:100,native_sample_id:null,...fields})});},
   visibility(hidden){page.hidden=hidden;pageListeners.get('visibilitychange')();},
@@ -797,4 +799,88 @@ test('replay wording does not claim to freeze the live native sample or receipt 
  h.emit('sentinel-control',{action:'pause'});h.respond(3,snapshot());await settle();
  assert.equal(receipt(),'Latest receipt UTC');
  assert.match(h.ui.timeline.data.note,/earlier than the sample seen live/);
+});
+
+// Receiver-local intake diagnostics: current counters, independent of the observed snapshot.
+const outcome=(code,stage,status,count,last_ns='1000000000000')=>({code,stage,status,retryable:status===503,count,last_ns});
+const intakeBody=(outcomes=[],extra={})=>({schema_version:'1.0.0',epoch:'a1',since_ns:'1000000000000',outcomes,...extra});
+const field=(h,label)=>h.ui.coverage.data.fields.find(row=>row.label===label)?.value;
+const mixed=[outcome('records_received','commit',200,7),outcome('no_record','validate',200,2),outcome('source_mismatch','validate',400,3,'2000000000000'),outcome('malformed_json','parse',400,1,'1500000000000')];
+
+test('intake counts and the latest rejection are shown as current receiver-local data',async()=>{
+ const h=await initialized();assert.equal(h.intakeCalls.length,1);
+ assert.equal(field(h,'Intake now'),'Loading');assert.equal(field(h,'Rejected'),'—');
+ await h.intake(intakeBody(mixed));
+ assert.deepEqual([field(h,'Requests'),field(h,'Rejected'),field(h,'Empty')],['13','4','2']);
+ assert.equal(field(h,'Last rejection'),'source_mismatch · validate · 400');
+ assert.match(field(h,'Intake now'),/Current/);
+ assert.match(h.ui.coverage.data.note,/all local clients.*duplicates.*not producer delivery/);
+});
+
+test('an empty counter set is a known zero, distinct from unknown',async()=>{
+ const h=await initialized();await h.intake(intakeBody());
+ assert.deepEqual([field(h,'Requests'),field(h,'Rejected'),field(h,'Empty'),field(h,'Last rejection')],['0','0','0','None counted']);
+});
+
+test('diagnostics keep refreshing during replay and are labeled as current, not replay',async()=>{
+ const h=await initialized();await h.intake(intakeBody(mixed));
+ h.emit('comparison-control',{action:'seek',value:50});h.respond(3,snapshot(50));await settle();
+ await h.intakeTick();assert.equal(h.intakeCalls.length,2);
+ await h.intake(intakeBody([outcome('no_record','validate',200,9)]));
+ assert.equal(field(h,'Empty'),'9');assert.equal(field(h,'Intake now'),'Current, not replay');
+ assert.equal(h.ui.timeline.data.value,50);
+});
+
+test('a diagnostics failure marks counters stale without invalidating observations',async()=>{
+ const h=await initialized();await h.intake(intakeBody(mixed));
+ await h.intakeTick();await h.intake({error:'SECRET detail'},503);
+ assert.equal(h.ui.shell.data.source,'OBSERVED · FOLLOW');assert.equal(h.ui.shell.data.available,true);
+ assert.equal(field(h,'Intake now'),'Stale · GET /api/v2/intake: HTTP 503.');assert.equal(field(h,'Rejected'),'4');
+ assert.doesNotMatch(JSON.stringify(h.ui.coverage.data),/SECRET/);
+});
+
+test('a hung diagnostics read times out alone and does not stop snapshot polling',async()=>{
+ const h=await initialized({cooperativeAbort:false});
+ await h.poll();assert.equal(h.calls.length,6);h.respond(3,snapshot(110));await settle();
+ assert.equal(h.ui.timeline.data.value,110);
+ await h.intakeTick();assert.equal(h.intakeCalls.length,1,'one diagnostics read at a time');
+ const id=[...h.timers].find(([,t])=>t.delay===5000)[0];await h.fire(id);
+ assert.equal(field(h,'Intake now'),'Unavailable · timed out.');assert.equal(h.ui.shell.data.available,true);
+});
+
+test('a receiver without the route shows unknown, never zero, and is re-probed by Follow',async()=>{
+ for(const status of [404,405]){
+  const h=await initialized();await h.intake({error:'not found'},status);
+  assert.equal(field(h,'Intake now'),'Not offered by this receiver');
+  assert.deepEqual([field(h,'Requests'),field(h,'Rejected'),field(h,'Empty'),field(h,'Last rejection')],['—','—','—','—']);
+  await h.intakeTick();assert.equal(h.intakeCalls.length,1);
+  h.emit('sentinel-control',{action:'live'});assert.equal(h.intakeCalls.length,2);
+ }
+});
+
+test('unknown keys, enums and unsafe numbers are rejected without being displayed',async()=>{
+ const row=outcome('source_mismatch','validate',400,1);
+ for(const body of [intakeBody([],{SECRET:1}),intakeBody([{...row,code:'SECRET'}]),intakeBody([{...row,stage:'SECRET'}]),intakeBody([{...row,status:500}]),
+  intakeBody([{...row,SECRET:1}]),intakeBody([{...row,count:2**53}]),intakeBody([{...row,count:-1}]),intakeBody([{...row,last_ns:'9'.repeat(30)}]),
+  intakeBody([{...outcome('no_record','validate',400,1)}]),intakeBody([],{schema_version:'2.0.0'})]){
+  const h=await initialized();await h.intake(body);
+  assert.equal(field(h,'Intake now'),'Unavailable · GET /api/v2/intake: invalid response.',JSON.stringify(body));
+  assert.equal(field(h,'Rejected'),'—');assert.doesNotMatch(JSON.stringify(h.ui.coverage.data),/SECRET/);
+ }
+});
+
+test('saturated totals are shown as lower bounds and regressed clocks do not throw',async()=>{
+ const h=await initialized(),max=Number.MAX_SAFE_INTEGER;
+ await h.intake(intakeBody([outcome('records_received','commit',200,max,'1'),outcome('source_mismatch','validate',400,max,'0')],{since_ns:'9999999999999999999'}));
+ assert.equal(field(h,'Requests'),'≥'+max.toLocaleString());assert.equal(field(h,'Rejected'),'≥'+max.toLocaleString());
+ assert.equal(field(h,'Empty'),'0');
+});
+
+test('the rejection summary is the first coverage row so the short panel shows it unscrolled',async()=>{
+ const h=await initialized(),first=()=>[h.ui.coverage.data.fields[0].label,h.ui.coverage.data.fields[0].value];
+ assert.deepEqual(first(),['Intake rejected','Unknown']);
+ await h.intake(intakeBody(mixed));assert.deepEqual(first(),['Intake rejected','4 of 13']);
+ await h.intakeTick();await h.intake({},503);assert.deepEqual(first(),['Intake rejected','4 of 13 · stale']);
+ h.emit('comparison-control',{action:'seek',value:50});h.respond(3,snapshot(50));await settle();
+ await h.intakeTick();await h.intake(intakeBody(mixed));assert.deepEqual(first(),['Intake rejected','4 of 13 · now']);
 });
