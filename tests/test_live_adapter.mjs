@@ -1113,3 +1113,21 @@ test('green also requires the bound run and untruncated coverage with nothing mi
  const h=await withEvidence(envelope(sample(github(run({conclusion:'failure'})))));
  assert.equal(builds(h).value,'success');
 });
+
+test('returning to a hidden page does not show green until evidence is read again',async()=>{
+ const h=await withEvidence(envelope(sample(github())));
+ h.visibility(true);h.advance(3600000);h.visibility(false);
+ assert.equal(builds(h).value,'stale');assert.notEqual(builds(h).tone,'ok');
+ await h.evidence(envelope(sample(github())));assert.equal(builds(h).value,'success');
+});
+
+test('a refused v3 stream is tried again later instead of staying on v2',async()=>{
+ const h=await live();await h.evidence(envelope(sample(github())));
+ h.sources.at(-1).handlers.error({});h.advance(2000);await h.poll();
+ assert.equal(h.sources.at(-1).url,'/api/v2/events');
+ h.advance(10000);await h.evidenceTick();await h.evidence(envelope(sample(github())));
+ assert.equal(h.sources.at(-1).url,'/api/v2/events','not retried within thirty seconds');
+ h.advance(30000);await h.evidenceTick();await h.evidence(envelope(sample(github())));
+ assert.equal(h.sources.at(-1).url,'/api/v3/events');
+ assert.equal(h.sources.filter(source=>!source.closed).length,1);
+});

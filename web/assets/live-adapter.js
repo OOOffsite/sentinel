@@ -5,8 +5,8 @@ const tones={working:1,idle:.48,'needs-input':.85,unknown:.32,unobserved:.1},gly
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 let status=null,roster=[],snapshot=null,native=null,nativeSupported=true,available=true,follow=true,visibility='all',motion=!motionPreference.matches,items=[],teams=[],itemMap=new Map(),visible=new Set(),selected='',teamFilter='all',query='',activityFilter='all',runtimeFilter='all',eventFilter='all',selectedEvent=null,marks=[],comparison=[],generation=0,controller=null,loading=false,seekTimer=null,v2Absent=false,retryAt,failureDetail='';
 let stream=null,streamLive=false,lastSignal=0,lastNotice=null,lastRead=-Infinity,dirty=false,throttleTimer=null,reconnectAt=0,failures=0,unloaded=false;
-let evidence=null,evidenceState='loading',evidenceReason='',evidenceBusy=false,evidenceDirty=false,streamPath='',v3Failed=false,evidenceRevision=null;
-const EVIDENCE_REFRESH_MS=10000,EVIDENCE_TIMEOUT_MS=6000;
+let evidence=null,evidenceState='loading',evidenceReason='',evidenceBusy=false,evidenceDirty=false,streamPath='',v3RetryAt=0,evidenceRevision=null;
+const EVIDENCE_REFRESH_MS=10000,EVIDENCE_TIMEOUT_MS=6000,V3_RETRY_MS=30000;
 let intake=null,intakeState='loading',intakeReason='',intakeBusy=false;
 const INTAKE_REFRESH_MS=10000,INTAKE_TIMEOUT_MS=5000;
 const titleCase=value=>String(value).replace(/(^|[-_ ])([a-z])/g,(_,gap,ch)=>(gap?' ':'')+ch.toUpperCase());
@@ -279,7 +279,7 @@ function buildCard(){
  const payload=source.payload;
  if(source.error)return card('unknown','amber','collection failed · '+source.error);
  if(!payload)return card('—','muted','waiting for first collection');
- if(evidenceState!=='current')return card('stale','amber','evidence read failed');
+ if(evidenceState!=='current')return card('stale','amber',evidenceState==='resuming'?'awaiting a fresh read':'evidence read failed');
  if(source.state!=='current')return card(source.state,'amber',source.admission==='current'?'past its '+source.ttl_seconds+'s TTL':source.admission);
  if(payload.state!=='available')return card('unknown','amber',payload.state+' · '+payload.reason);
  const required=payload.binding?.required_jobs.length||0,passed=passedJobs(payload);
@@ -372,7 +372,7 @@ function onNotice(text){
  if(streamPath==='/api/v3/events'&&(reset||notice.evidence_revision!==evidenceRevision)){evidenceRevision=notice.evidence_revision;readEvidence();}
  else if(reset)evidenceRevision=null;
 }
-const wantedStream=()=>evidence&&!v3Failed?'/api/v3/events':'/api/v2/events';
+const wantedStream=()=>evidence&&now()>=v3RetryAt?'/api/v3/events':'/api/v2/events';
 function openStream(){
  if(stream||!follow||hidden()||!snapshot||!nativeSupported||typeof EventSource!=='function'||now()<reconnectAt)return;
  streamPath=wantedStream();
@@ -381,8 +381,8 @@ function openStream(){
  source.addEventListener('ping',()=>{if(stream===source)lastSignal=now();});
  source.addEventListener('error',()=>{
   if(stream!==source)return;
-  // EventSource hides the status: a v3 failure before any notice means use v2.
-  if(streamPath==='/api/v3/events'&&!streamLive){v3Failed=true;closeStream();reconnectAt=0;}else failStream();
+  // EventSource hides the status: a v3 failure before any notice (404 or capacity) means v2 for a while.
+  if(streamPath==='/api/v3/events'&&!streamLive){v3RetryAt=now()+V3_RETRY_MS;closeStream();reconnectAt=0;}else failStream();
  });
 }
 function tick(){
@@ -450,7 +450,7 @@ ui.shell.addEventListener('sentinel-control',({detail:d})=>{if(d.action==='live'
  // Follow re-probes v2. Marks stay: only namespace or counter regression proves a reset.
  clearTimeout(seekTimer);follow=true;retryAt=undefined;v2Absent=false;reconnectAt=0;failures=0;pull();
  if(intakeState==='absent')intakeState='loading';readIntake();
- if(evidenceState==='absent')evidenceState='loading';v3Failed=false;readEvidence();
+ if(evidenceState==='absent')evidenceState='loading';v3RetryAt=0;readEvidence();
 }if(d.action==='pause'){follow=false;leaveLive();generation++;controller?.abort();loading=false;pull(snapshot?snapshot.cursor:null);}if(d.action==='visibility')visibility=d.value;if(d.action==='motion')motion=!motion;if(d.action==='export')exportSnapshot();render();});
 ui.shell.addEventListener('scope-change',({detail:d})=>{if(d.field==='search')query=d.value.toLowerCase().trim();if(d.field==='state')activityFilter=d.value;if(d.field==='runtime')runtimeFilter=d.value;render();});
 ui.shell.addEventListener('team-select',({detail:d})=>{teamFilter=teamFilter===d.id?'all':d.id;render();});
@@ -460,7 +460,11 @@ ui.shell.addEventListener('event-select',({detail:d})=>{const sourced=evidenceEn
 ui.shell.addEventListener('time-control',({detail:d})=>{if(d.action==='mark'){if(snapshot){const c=counts(items);marks.push({cursor:snapshot.cursor,asOf:snapshot.as_of_ns,observed:c.observations.length,working:c.working,idle:c.idle,unknown:c.unknown});marks=marks.slice(-12);render();}return;}follow=false;leaveLive();if(d.action==='seek'){clearTimeout(seekTimer);seekTimer=setTimeout(()=>seek(d.value),100);}else seek((snapshot?.cursor||0)+(d.action==='previous'?-1:1));});
 ui.shell.addEventListener('comparison-control',({detail:d})=>{if(d.action==='compare')compare();else seek(d.value);});
 motionPreference.addEventListener('change',event=>{motion=!event.matches;render();});
-function resume(){reconnectAt=0;readIntake();readEvidence();if(!follow)return;if(loading)dirty=true;else pull();}
+function resume(){
+ reconnectAt=0;
+ // A view that was away must not keep showing success from before it left.
+ if(evidence&&evidenceState==='current'){evidenceState='resuming';try{render();}catch{}}
+ readIntake();readEvidence();if(!follow)return;if(loading)dirty=true;else pull();}
 document.addEventListener?.('visibilitychange',()=>{if(hidden())leaveLive();else resume();});
 globalThis.addEventListener?.('pagehide',()=>{unloaded=true;leaveLive();});
 globalThis.addEventListener?.('pageshow',event=>{if(!unloaded&&!event?.persisted)return;unloaded=false;resume();});
