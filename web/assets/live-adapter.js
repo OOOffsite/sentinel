@@ -4,6 +4,7 @@ const ui=components(),palette=['#47c5f4','#ab91ff','#49e7ad','#ff9b77','#ffc47b'
 const tones={working:1,idle:.48,'needs-input':.85,unknown:.32,unobserved:.1},glyphs={working:'▪',idle:'·','needs-input':'!',unknown:'?',unobserved:'○'};
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 let status=null,roster=[],snapshot=null,native=null,nativeSupported=true,available=true,follow=true,visibility='all',motion=!motionPreference.matches,items=[],teams=[],itemMap=new Map(),visible=new Set(),selected='',teamFilter='all',query='',activityFilter='all',runtimeFilter='all',eventFilter='all',selectedEvent=null,marks=[],comparison=[],generation=0,controller=null,loading=false,seekTimer=null,v2Absent=false,retryAt,failureDetail='';
+let stream=null,streamLive=false,lastSignal=0,lastNotice=null,lastRead=-Infinity,dirty=false,throttleTimer=null,reconnectAt=0,failures=0,unloaded=false;
 const titleCase=value=>String(value).replace(/(^|[-_ ])([a-z])/g,(_,gap,ch)=>(gap?' ':'')+ch.toUpperCase());
 const timeMs=value=>{try{return value&&value!=='0'?Number(BigInt(value)/1000000n):null;}catch{return null;}};
 const timeLabel=value=>{const ms=timeMs(value);return ms===null?'—':new Date(ms).toISOString().slice(11,19);};
@@ -106,14 +107,14 @@ function render(){
  const nativeEmptyNote=domainExplanation(filteredDomain);
  ui.events.data={filters:[{label:'Observed logs',value:'all'},{label:'Coverage logs',value:'coverage'},{label:'Queue metadata',value:'queue'},{label:'Seat metadata',value:'seat'},{label:'Native transport',value:'transport'},{label:'Native health',value:'health'},{label:'Mission index',value:'missions'},{label:'Native provenance',value:'provenance'}],filter:eventFilter,rows:nativeFilter?nativeFeedRows(eventFilter,details):entries.map(row=>({id:row.seq,time:timeLabel(row.observed_ns)+' #'+row.seq,type:row.name.replace('openrig.','').toUpperCase(),description:[row.data?.label,row.data?.departure_state,row.data?.continuity].filter(Boolean).join(' · ')||'Recorded metadata'})),selected:selectedEvent?.nativeKey||selectedEvent?.seq,emptyTitle:nativeFilter?filteredDomain?.usable?'No retained '+eventFilter+' rows.':'Native '+eventFilter+' '+(filteredDomain?.state||'waiting')+'.':snapshot?.recent?.length?'No logs match this filter.':'No retained log observations.',emptyNote:nativeFilter?nativeEmptyNote:all.length?'Seat samples may be available without new log events.':'The declared roster remains visible while Sentinel waits for real telemetry.',note:nativeFilter?((status?.project_id||'project')+' · '+(native?.payload?'Native sample #'+native.sample_id+' · '+native.state+' · retained metadata':'Native evidence '+(!nativeSupported?'unsupported':'waiting'))):entries.length+' retained logs in this view · receipt order'};
  ui.incidents.data={title:'04 / Rig health',tag:health.tag,available:health.usable,rows:health.rows.map(row=>({id:'native:health:'+row.id,time:timeLabel(row.last_ns),title:row.category+' / '+row.severity,description:row.detector+' · '+row.status+' · '+row.freshness,tone:row.severity==='critical'?'alert':row.severity==='warning'?'amber':'muted'})),emptyTitle:health.usable?(assessed?'No returned episodes':'No assessed episodes'):health.state==='waiting'?'Awaiting native health':'Health source '+health.state,emptyNote:'Source-global coverage; no fleet health verdict.',note:health.usable?healthNote:domainExplanation(health)};
- ui.timeline.data={position:'#'+(snapshot?.cursor||0)+' / '+(snapshot?.high_watermark||0),max:snapshot?.high_watermark||0,step:1,value:snapshot?.cursor||0,disabled:!hasRecords,previousDisabled:!snapshot||snapshot.cursor<=0,nextDisabled:!snapshot||snapshot.cursor>=snapshot.high_watermark,markDisabled:!snapshot,label:'Journal receipt cursor',previousLabel:'−1 record',nextLabel:'+1 record',ticks:['#0','Receipt order','#'+(snapshot?.high_watermark||0)],eventNote:'History completeness: '+(snapshot?.history_completeness||'unknown'),seed:follow?'FOLLOWING LIVE':'PAUSED / REPLAY',note:'Replay uses the retained journal and the same freshness rules. Missing history stays unknown.'};
+ ui.timeline.data={position:'#'+(snapshot?.cursor||0)+' / '+(snapshot?.high_watermark||0),max:snapshot?.high_watermark||0,step:1,value:snapshot?.cursor||0,disabled:!hasRecords,previousDisabled:!snapshot||snapshot.cursor<=0,nextDisabled:!snapshot||snapshot.cursor>=snapshot.high_watermark,markDisabled:!snapshot,label:'Journal receipt cursor',previousLabel:'−1 record',nextLabel:'+1 record',ticks:['#0','Receipt order','#'+(snapshot?.high_watermark||0)],eventNote:'History completeness: '+(snapshot?.history_completeness||'unknown'),seed:follow?'FOLLOWING LIVE':'PAUSED / REPLAY',note:!follow?'Replay shows evidence anchored at this journal cursor; native evidence can be earlier than the sample seen live. Missing history stays unknown.':(streamLive?'Updates on change; ages can display up to 10s late, separate from source freshness. ':'')+'Replay uses the retained journal and the same freshness rules. Missing history stays unknown.'};
  ui.traffic.data={title:'05 / Retained transport',emptyTitle:transport.state==='waiting'?'Awaiting native transport':'Transport source '+transport.state,emptyLabel:'Retained native transport evidence unavailable',tag:transport.tag,available:transport.usable&&receipts.anchor!==null,bins:receipts.bins,startLabel:'−1h',endLabel:'sample',seriesLabels:['Recorded','Delivered'],ariaLabel:'Retained recorded and delivered receipts over one hour in five-minute bins; lower bounds, not traffic rates',summary:transport.usable?receipts.retained+' retained rows':'',note:transport.usable?'1h · 5m bins · lower bounds.':domainExplanation(transport)};
  ui.activity.data={total:scope.length,rows:Object.keys(tones).map(st=>({label:st,value:c[st],color:st==='needs-input'?'#ffc47b':st==='unobserved'?'#51677b':'#64e9e0'})),note:'Unknown ≠ idle. Unobserved = no mapped sample.'};
  ui.comparison.data={marks:marks.map(m=>({label:'#'+m.cursor+' · '+timeLabel(m.asOf),value:m.cursor})),lines:comparison};
  ui.matrix.data={available:false,teams,values:[],tag:'UNSUPPORTED',note:'Addresses ≠ verified seats.'};
  ui.missions.data={title:'09 / Mission coverage',tag:missions.tag,available:false,coverage:missions.domain?{declared:missions.domain.declared_total,indexed:missions.usable?missions.domain.indexed_count:null}:null,emptyTitle:missions.state==='waiting'?'Awaiting native missions':'Mission index '+missions.state,note:missions.usable?'Authored status ≠ acceptance.':domainExplanation(missions)};
  const runningKnown=all.some(s=>s.presence!=='unknown'),inputKnown=all.some(s=>s.needs_input!=='unknown');
- ui.coverage.data={fields:[{label:'Observed IDs',value:snapshot?all.length:'—'},{label:'Running',value:runningKnown?all.filter(s=>s.presence==='running').length:'—'},{label:'Needs input',value:inputKnown?all.filter(s=>s.needs_input==='yes').length:'—'},{label:'Bindings',value:status?.bindings??'—'},{label:'Bound IDs',value:snapshot?all.filter(s=>s.seat).length:'—'},{label:'Receipt UTC',value:timeLabel(status?.last_received_ns)},{label:'TTL',value:snapshot?snapshot.ttl_seconds+'s':'—'}],note:'— = unknown, not zero.',unmapped:items.filter(i=>!i.declared).map(i=>({id:i.id,label:i.name}))};
+ ui.coverage.data={fields:[{label:'Observed IDs',value:snapshot?all.length:'—'},{label:'Running',value:runningKnown?all.filter(s=>s.presence==='running').length:'—'},{label:'Needs input',value:inputKnown?all.filter(s=>s.needs_input==='yes').length:'—'},{label:'Bindings',value:status?.bindings??'—'},{label:'Bound IDs',value:snapshot?all.filter(s=>s.seat).length:'—'},{label:follow?'Receipt UTC':'Latest receipt UTC',value:timeLabel(status?.last_received_ns)},{label:'TTL',value:snapshot?snapshot.ttl_seconds+'s':'—'}],note:'— = unknown, not zero.',unmapped:items.filter(i=>!i.declared).map(i=>({id:i.id,label:i.name}))};
 }
 const isObject=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const isCount=value=>Number.isInteger(value)&&value>=0;
@@ -169,6 +170,48 @@ function reconcileSelectedEvent(nextSnapshot,nextNative){
  const detail=ui.events.querySelector('details'),wasOpen=detail.open;
  ui.events.inspect(current.nativeKey?current.record:current,current.nativeKey?current.label:'Observation #'+current.seq);detail.open=wasOpen;
 }
+// The event stream only says "something changed"; snapshot reads stay the data path.
+const now=()=>performance.now();
+const hidden=()=>unloaded||document.hidden===true;
+const RECONNECT_MS=[2000,4000,8000,30000],SILENCE_MS=20000,THROTTLE_MS=1000,AGE_REFRESH_MS=10000;
+const validNotice=value=>isObject(value)&&value.schema_version==='1.0.0'&&typeof value.epoch==='string'&&isCount(value.observation_cursor)&&(value.native_sample_id===null||isCount(value.native_sample_id));
+function cancelRefresh(){clearTimeout(throttleTimer);throttleTimer=null;dirty=false;}
+// Leading read, at most one per second, one trailing read. It never aborts a read in flight.
+function requestRefresh(){
+ if(!follow||hidden())return;
+ if(loading){dirty=true;return;}
+ if(throttleTimer!==null)return;
+ const wait=lastRead+THROTTLE_MS-now();
+ if(wait>0){throttleTimer=setTimeout(()=>{throttleTimer=null;requestRefresh();},wait);return;}
+ pull();
+}
+function closeStream(){stream?.close();stream=null;streamLive=false;}
+function leaveLive(){closeStream();cancelRefresh();}
+function failStream(){closeStream();reconnectAt=now()+RECONNECT_MS[Math.min(failures++,RECONNECT_MS.length-1)];}
+function onNotice(text){
+ let notice;try{notice=JSON.parse(text);}catch{}
+ if(!validNotice(notice)){failStream();return;}
+ const reset=lastNotice&&(notice.epoch!==lastNotice.epoch||notice.observation_cursor<lastNotice.observation_cursor||(lastNotice.native_sample_id!==null&&!(notice.native_sample_id>=lastNotice.native_sample_id)));
+ lastNotice=notice;lastSignal=now();streamLive=true;failures=0;
+ if(reset){marks=[];comparison=[];clearSelectedEvent();render();}
+ requestRefresh();
+}
+function openStream(){
+ if(stream||!follow||hidden()||!snapshot||!nativeSupported||typeof EventSource!=='function'||now()<reconnectAt)return;
+ const source=new EventSource('/api/v2/events');stream=source;streamLive=false;lastSignal=now();
+ source.addEventListener('snapshot',event=>{if(stream===source)onNotice(event.data);});
+ source.addEventListener('ping',()=>{if(stream===source)lastSignal=now();});
+ source.addEventListener('error',()=>{if(stream===source)failStream();});
+}
+function tick(){
+ if(stream&&now()-lastSignal>=SILENCE_MS)failStream();
+ if(loading)return;
+ if(!follow){if(retryAt!==undefined)pull(retryAt);return;}
+ openStream();
+ // Connected or hidden views only need a periodic read so that sample ages advance.
+ if((streamLive||hidden())&&now()-lastRead<AGE_REFRESH_MS)return;
+ pull();
+}
 function showFailure(detail){
  available=false;failureDetail=detail;
  try{render();}
@@ -192,6 +235,7 @@ function install(nextStatus,nextRoster,evidence){
 async function pull(at=null){
  const mine=++generation;controller?.abort();
  const requestController=new AbortController();controller=requestController;loading=true;
+ cancelRefresh();lastRead=now();
  let timeoutId,timedOut=false;
  const deadline=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{
   timedOut=true;requestController.abort();reject(new Error('Observation request timed out'));
@@ -203,6 +247,7 @@ async function pull(at=null){
   if(mine!==generation)return;
   const rendered=install(nextStatus,nextRoster,evidence);
   retryAt=rendered||follow?undefined:at;
+  if(rendered){if(nativeSupported)openStream();else closeStream();}
  }catch(error){
   if(mine!==generation||error.name==='AbortError'&&!timedOut)return;
   // A paused view keeps asking for its own cursor; a rejected cursor never becomes valid.
@@ -211,23 +256,28 @@ async function pull(at=null){
  }
  finally{
   // Each invocation owns its deadline; an older completion cannot clear a newer one.
-  clearTimeout(timeoutId);if(mine===generation)loading=false;
+  clearTimeout(timeoutId);
+  if(mine===generation){loading=false;if(dirty){dirty=false;requestRefresh();}}
  }
 }
-function seek(cursor){follow=false;clearTimeout(seekTimer);pull(Math.max(0,Math.min(snapshot?.high_watermark||0,Number(cursor)||0)));}
+function seek(cursor){follow=false;leaveLive();clearTimeout(seekTimer);pull(Math.max(0,Math.min(snapshot?.high_watermark||0,Number(cursor)||0)));}
 function compare(){if(marks.length<2)return;const [a,b]=marks.slice(-2);comparison=['#'+a.cursor+' → #'+b.cursor,'Observed: '+a.observed+' → '+b.observed,'Working: '+a.working+' → '+b.working,'Idle: '+a.idle+' → '+b.idle,'Unknown: '+a.unknown+' → '+b.unknown,'Entire observed fleet at each marked cursor.'];render();}
 function exportSnapshot(){if(!snapshot)return;const data={exported_at:new Date().toISOString(),provenance:'Sentinel observed metadata; no simulation data',status,roster,snapshot,native,native_supported:nativeSupported},url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='sentinel-'+(status?.project_id||'project')+'-'+snapshot.cursor+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 ui.legend.data={states:Object.keys(tones).map(id=>({id,glyph:glyphs[id]})),note:'Hollow = declared, unobserved. Hexagon = declared lead. Ring = observed needs-input. No communication links are inferred.'};
 ui.shell.addEventListener('sentinel-control',({detail:d})=>{if(d.action==='live'){
  // Follow re-probes v2. Marks stay: only namespace or counter regression proves a reset.
- clearTimeout(seekTimer);follow=true;retryAt=undefined;v2Absent=false;pull();
-}if(d.action==='pause'){follow=false;generation++;controller?.abort();loading=false;pull(snapshot?snapshot.cursor:null);}if(d.action==='visibility')visibility=d.value;if(d.action==='motion')motion=!motion;if(d.action==='export')exportSnapshot();render();});
+ clearTimeout(seekTimer);follow=true;retryAt=undefined;v2Absent=false;reconnectAt=0;failures=0;pull();
+}if(d.action==='pause'){follow=false;leaveLive();generation++;controller?.abort();loading=false;pull(snapshot?snapshot.cursor:null);}if(d.action==='visibility')visibility=d.value;if(d.action==='motion')motion=!motion;if(d.action==='export')exportSnapshot();render();});
 ui.shell.addEventListener('scope-change',({detail:d})=>{if(d.field==='search')query=d.value.toLowerCase().trim();if(d.field==='state')activityFilter=d.value;if(d.field==='runtime')runtimeFilter=d.value;render();});
 ui.shell.addEventListener('team-select',({detail:d})=>{teamFilter=teamFilter===d.id?'all':d.id;render();});
 ui.shell.addEventListener('seat-select',({detail:d})=>{if(itemMap.has(d.id))selected=d.id;render();});
 ui.shell.addEventListener('event-filter',({detail:d})=>{eventFilter=d.value;render();});
 ui.shell.addEventListener('event-select',({detail:d})=>{selectedEvent=nativeEntries().get(String(d.id))||(snapshot?.recent||[]).find(row=>row.seq===Number(d.id)&&row.seq<=snapshot.cursor);if(selectedEvent)ui.events.inspect(selectedEvent.nativeKey?selectedEvent.record:selectedEvent,selectedEvent.nativeKey?selectedEvent.label:'Observation #'+selectedEvent.seq);else clearSelectedEvent();render();});
-ui.shell.addEventListener('time-control',({detail:d})=>{if(d.action==='mark'){if(snapshot){const c=counts(items);marks.push({cursor:snapshot.cursor,asOf:snapshot.as_of_ns,observed:c.observations.length,working:c.working,idle:c.idle,unknown:c.unknown});marks=marks.slice(-12);render();}return;}follow=false;if(d.action==='seek'){clearTimeout(seekTimer);seekTimer=setTimeout(()=>seek(d.value),100);}else seek((snapshot?.cursor||0)+(d.action==='previous'?-1:1));});
+ui.shell.addEventListener('time-control',({detail:d})=>{if(d.action==='mark'){if(snapshot){const c=counts(items);marks.push({cursor:snapshot.cursor,asOf:snapshot.as_of_ns,observed:c.observations.length,working:c.working,idle:c.idle,unknown:c.unknown});marks=marks.slice(-12);render();}return;}follow=false;leaveLive();if(d.action==='seek'){clearTimeout(seekTimer);seekTimer=setTimeout(()=>seek(d.value),100);}else seek((snapshot?.cursor||0)+(d.action==='previous'?-1:1));});
 ui.shell.addEventListener('comparison-control',({detail:d})=>{if(d.action==='compare')compare();else seek(d.value);});
 motionPreference.addEventListener('change',event=>{motion=!event.matches;render();});
-render();pull();setInterval(()=>{if(loading)return;if(follow)pull();else if(retryAt!==undefined)pull(retryAt);},2000);
+function resume(){reconnectAt=0;if(!follow)return;if(loading)dirty=true;else pull();}
+document.addEventListener?.('visibilitychange',()=>{if(hidden())leaveLive();else resume();});
+globalThis.addEventListener?.('pagehide',()=>{unloaded=true;leaveLive();});
+globalThis.addEventListener?.('pageshow',event=>{if(!unloaded&&!event?.persisted)return;unloaded=false;resume();});
+render();pull();setInterval(tick,2000);

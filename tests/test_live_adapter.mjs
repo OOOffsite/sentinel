@@ -8,7 +8,13 @@ import vm from 'node:vm';
 const source=(await readFile(new URL('../web/assets/live-adapter.js',import.meta.url),'utf8'))
   .replace(/^import \{components\} from '\.\/sentinel-elements\.js';\s*$/m,'');
 const settle=async()=>{for(let i=0;i<16;i++)await Promise.resolve();};
-function harness({cooperativeAbort=true}={}){
+function harness({cooperativeAbort=true,stream=false}={}){
+ let clock=0;const sources=[],pageListeners=new Map(),page={title:'',hidden:false,addEventListener:(type,fn)=>pageListeners.set(type,fn)};
+ class FakeEventSource {
+  constructor(url){this.url=url;this.closed=false;this.handlers={};sources.push(this);}
+  addEventListener(type,fn){this.handlers[type]=fn;}
+  close(){this.closed=true;}
+ }
  const listeners=new Map(),calls=[],timers=new Map();let nextTimer=1;
  const summary={textContent:''},pre={textContent:''};
  const detail={hidden:true,open:false,querySelector:s=>s==='summary'?summary:pre};
@@ -19,7 +25,10 @@ function harness({cooperativeAbort=true}={}){
  const setTimer=(callback,delay,repeat=false)=>{const id=nextTimer++;timers.set(id,{callback,delay,repeat});return id;};
  const context=vm.createContext({
   components:()=>ui,AbortController,console,
-  document:{title:''},
+  document:page,
+  performance:{now:()=>clock},
+  addEventListener:(type,fn)=>pageListeners.set(type,fn),
+  ...(stream?{EventSource:FakeEventSource}:{}),
   matchMedia:()=>({matches:true,addEventListener(){}}),
   setTimeout:(fn,delay)=>setTimer(fn,delay),
   clearTimeout:id=>timers.delete(id),
@@ -34,7 +43,12 @@ function harness({cooperativeAbort=true}={}){
  const reply=(index,value,status=200)=>calls[index].resolve({ok:status>=200&&status<300,status,json:async()=>value});
  const respond=(start,snapshot,native={state:'waiting',sample_id:null,received_ns:null,payload:null})=>{const evidence=snapshot?.schema_version?snapshot:{schema_version:'2.0.0',observation:snapshot,native};[fixtureStatus,fixtureRoster,evidence].forEach((value,i)=>reply(start+i,value));};
  const timeoutIds=()=>[...timers].filter(([,t])=>t.delay===8000).map(([id])=>id);
- return {ui,calls,timers,detail,summary,pre,emit,respond,reply,timeoutIds,
+ return {ui,calls,timers,detail,summary,pre,emit,respond,reply,timeoutIds,sources,
+  advance:ms=>{clock+=ms;},
+  notify(fields={},source=sources.at(-1)){source.handlers.snapshot({data:JSON.stringify({schema_version:'1.0.0',epoch:'a1',observation_cursor:100,native_sample_id:null,...fields})});},
+  visibility(hidden){page.hidden=hidden;pageListeners.get('visibilitychange')();},
+  page:type=>pageListeners.get(type)(),
+  async throttled(){const entry=[...timers].find(([,t])=>!t.repeat&&t.delay<=1000);assert.ok(entry,'a throttled read is scheduled');clock+=entry[1].delay;timers.delete(entry[0]);entry[1].callback();await settle();},
   async fire(id){const timer=timers.get(id);assert.ok(timer,'timer must still be scheduled');if(!timer.repeat)timers.delete(id);timer.callback();await settle();},
   async poll(){const timer=[...timers.values()].find(t=>t.repeat);timer.callback();await settle();}
  };
@@ -688,4 +702,99 @@ test('the observed footer shows the safe failure cause and leaves simulation tex
   instance.update({available:false,notice:'Fixture notice',errorDetail:'GET /api/v1/status: HTTP 503.'});
   assert.equal(nodes['#connectionNote'].textContent,expected);
  }
+});
+
+// Notification stream: invalidations only; snapshots remain the data path.
+async function streaming(){
+ const h=harness({stream:true});h.respond(0,snapshot());await settle();
+ assert.equal(h.sources.length,1);assert.equal(h.sources[0].url,'/api/v2/events');
+ return h;
+}
+// Deliver the stream's initial event and answer the read it causes.
+async function live(){
+ const h=await streaming();h.advance(1000);h.notify();h.respond(3,snapshot());await settle();return h;
+}
+
+test('a notification burst never aborts a read and causes one trailing read',async()=>{
+ const h=await live();h.advance(1000);
+ for(let i=0;i<20;i++)h.notify({observation_cursor:101+i});
+ assert.equal(h.calls.length,9);assert.ok(h.calls.slice(6).every(call=>!call.signal.aborted));
+ h.respond(6,snapshot(105));await settle();
+ assert.equal(h.ui.timeline.data.value,105);
+ assert.equal(h.calls.length,9,'the trailing read waits for the one-second throttle');
+ await h.throttled();assert.equal(h.calls.length,12);
+ h.respond(9,snapshot(120));await settle();
+ assert.equal(h.ui.timeline.data.value,120);assert.equal(h.calls.length,12);
+});
+
+test('a connected stream replaces two-second polling with a ten-second age refresh',async()=>{
+ const h=await live();
+ for(let i=0;i<4;i++){h.advance(2000);await h.poll();}
+ assert.equal(h.calls.length,6);
+ h.advance(2000);await h.poll();assert.equal(h.calls.length,9);
+ assert.match(h.ui.timeline.data.note,/up to 10s/);
+});
+
+test('twenty silent seconds drop the stream, and pings keep it',async()=>{
+ const h=await live(),source=h.sources[0];
+ h.advance(15000);source.handlers.ping({data:'{}'});h.advance(15000);await h.poll();
+ assert.equal(source.closed,false);h.respond(6,snapshot());await settle();
+ h.advance(5000);await h.poll();assert.equal(source.closed,true);
+ const before=h.calls.length;h.respond(before-3,snapshot());await settle();
+ h.advance(2000);await h.poll();assert.equal(h.calls.length,before+3,'two-second polling resumed');
+});
+
+test('stream errors and invalid events fall back to polling with growing reconnect delays',async()=>{
+ const h=await live();let answered=h.calls.length;
+ const tick=async()=>{h.advance(2000);await h.poll();h.respond(answered,snapshot());answered=h.calls.length;await settle();};
+ h.sources[0].handlers.error({});assert.equal(h.sources[0].closed,true);
+ assert.equal(h.ui.shell.data.available,true,'a lost stream is not a failed producer');
+ await tick();assert.equal(h.sources.length,2);
+ h.notify({schema_version:'9.9.9'});assert.equal(h.sources[1].closed,true);
+ await tick();assert.equal(h.sources.length,2,'second delay is four seconds');
+ await tick();assert.equal(h.sources.length,3);
+});
+
+test('pause and replay close the stream and ignore late events; Follow reopens',async()=>{
+ const h=await live(),source=h.sources[0];
+ h.emit('sentinel-control',{action:'pause'});assert.equal(source.closed,true);
+ h.respond(6,snapshot(100));await settle();
+ h.advance(2000);h.notify({observation_cursor:500},source);assert.equal(h.calls.length,9);
+ h.emit('comparison-control',{action:'seek',value:50});h.respond(9,snapshot(50));await settle();
+ assert.equal(h.sources.length,1);
+ h.emit('sentinel-control',{action:'live'});h.respond(12,snapshot());await settle();
+ assert.equal(h.sources.length,2);
+});
+
+test('hidden and unloaded pages release the stream and resynchronize on return',async()=>{
+ const h=await live();
+ h.visibility(true);assert.equal(h.sources[0].closed,true);
+ h.advance(2000);await h.poll();assert.equal(h.calls.length,6,'hidden pages do not poll every tick');
+ h.visibility(false);assert.equal(h.calls.length,9);h.respond(6,snapshot());await settle();
+ assert.equal(h.sources.length,2);
+ h.page('pagehide');assert.equal(h.sources[1].closed,true);
+ h.advance(2000);await h.poll();assert.equal(h.sources.length,2);
+});
+
+test('an epoch change or counter regression clears marks; an advance keeps them',async()=>{
+ for(const [fields,kept] of [[{observation_cursor:130},1],[{epoch:'b2'},0],[{observation_cursor:5},0]]){
+  const h=await live();h.emit('event-select',{id:'100'});h.emit('time-control',{action:'mark'});
+  h.advance(1000);h.notify(fields);
+  assert.equal(h.ui.comparison.data.marks.length,kept,JSON.stringify(fields));
+  assert.equal(h.detail.hidden,kept===0);
+ }
+});
+
+test('a receiver without v2 never opens an event stream',async()=>{
+ const h=harness({stream:true});h.reply(0,fixtureStatus);h.reply(1,fixtureRoster);h.reply(2,{error:'not found'},404);await settle();
+ h.reply(3,snapshot());await settle();h.advance(2000);await h.poll();
+ assert.equal(h.sources.length,0);
+});
+
+test('replay wording does not claim to freeze the live native sample or receipt time',async()=>{
+ const h=await initialized(),receipt=()=>h.ui.coverage.data.fields.find(row=>/Receipt/i.test(row.label)).label;
+ assert.equal(receipt(),'Receipt UTC');
+ h.emit('sentinel-control',{action:'pause'});h.respond(3,snapshot());await settle();
+ assert.equal(receipt(),'Latest receipt UTC');
+ assert.match(h.ui.timeline.data.note,/earlier than the sample seen live/);
 });
