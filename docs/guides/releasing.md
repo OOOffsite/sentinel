@@ -2,6 +2,14 @@
 
 This guide covers releases from **OOOffsite/sentinel** to GitHub and the **sentinel-openrig** Python distribution on PyPI. A successful local build does not by itself publish an artifact or establish registry name ownership.
 
+## 0.7.0a0 prerelease preparation
+
+The current source target is **0.7.0a0**. Build and installed-artifact checks must
+pass before creating its tag. Publish it as a GitHub **prerelease**, keep 0.6.0 as
+the latest release without a prerelease suffix, and upload the identical checked
+wheel and sdist to PyPI. See the [prerelease guide](release-0.7.0a0.md). No
+0.7.0a0 publication or consumer activation is claimed by this preparation entry.
+
 ## 0.6.0 publication record
 
 Published on **2026-11-30**, in order: GitHub tag/release at 09:41:13 UTC, then
@@ -90,7 +98,7 @@ For the current minor release, see [0.6.0 upgrade and acceptance](release-0.6.0.
 | --- | --- |
 | Package | `sentinel-openrig` |
 | Import package | `atlas_sentinel` (preserved for compatibility) |
-| Version | `0.6.0` |
+| Version | `0.7.0a0` (prerelease target) |
 | License | Apache-2.0, selected by the maintainer |
 | GitHub repository | `https://github.com/OOOffsite/sentinel` |
 | GitHub Pages | [Published site](https://oooffsite.github.io/sentinel/) |

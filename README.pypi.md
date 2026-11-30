@@ -26,17 +26,17 @@ OpenRig remains the agent and queue authority. Sentinel does not launch agents o
 
 Use a project-local environment for the release:
 
-Version **0.6.0** adds live update notifications, receiver intake diagnostics, bounded browser recovery, and recovery from future-dated telemetry. It retains the shared dashboard, optional native evidence and UNH integration. Back up an existing journal before its first open: additive internal projections are built once without rewriting observation rows.
+Version **0.7.0a0** is an explicit alpha prerelease. It adds optional project-bound GitHub job and desktop turn evidence, independent source revisions and a coverage API for OpenRig integration. Sources are off unless configured; selected job success does not establish workflow or release success, and reported desktop turns do not establish agent liveness or task acceptance. Back up an existing journal before its first open: additive internal projections are built once without rewriting observation rows.
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install sentinel-openrig==0.6.0
+python -m pip install sentinel-openrig==0.7.0a0
 sentinel-openrig --help
 sentinel-project --help
 ```
 
-For a source checkout, use `python -m pip install .` from the repository root instead. To use a downloaded release wheel without resolving dependencies, run `python -m pip install --no-deps --no-index /path/to/sentinel_openrig-0.6.0-py3-none-any.whl`.
+For a source checkout, use `python -m pip install .` from the repository root instead. To use a downloaded release wheel without resolving dependencies, run `python -m pip install --no-deps --no-index /path/to/sentinel_openrig-0.7.0a0-py3-none-any.whl`.
 
 Git is needed for project preparation. No upstream binary or exporter is vendored.
 
@@ -53,7 +53,7 @@ Source, issues, release assets, and documentation are maintained in [OOOffsite/s
 
 ## Compatibility and boundaries
 
-Package **0.6.0** remains **alpha software**. Observation contract **1.1.0** and simulation contract **1.0.0** remain separate. OpenRig documentation was reviewed at **0.7.21**; verify the actual installed CLI and exact exporter commit `1beecce96befec880a93f60b11d83b44d7347620` before production use.
+Package **0.7.0a0** remains **alpha software**. Observation contract **1.1.0** and simulation contract **1.0.0** remain separate. OpenRig documentation was reviewed at **0.7.21**; verify the actual installed CLI and exact exporter commit `1beecce96befec880a93f60b11d83b44d7347620` before production use.
 
 The receiver binds to loopback and trusts the local OS account. It is not an authenticated remote gateway. A received observation is not proof of source reachability or complete history. The 128-seat implementation ceiling is not a validated capacity claim. Retention, remote security, and sustained throughput remain future work.
 

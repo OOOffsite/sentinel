@@ -2,6 +2,19 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
+## 0.7.0a0 — prerelease preparation
+
+An explicit alpha prerelease for additional evidence sources and OpenRig coverage integration. Publication and installed consumer adoption are recorded separately in the [prerelease guide](docs/guides/release-0.7.0a0.md).
+
+- Add opt-in GitHub Actions metadata for one exact repository, commit, workflow, run and selected job set. Bound requests and attempt-specific enumeration; reject changed bindings and ambiguous or incomplete evidence. Selected-job success is distinct from workflow, release and mission success.
+- Add an explicit local desktop metadata source with host, thread, epoch and policy bindings. Read bounded files through verified directory descriptors, retain allowlisted turn metadata, and keep capture time separate from receipt time. Reported turns do not establish process liveness, task acceptance or OpenRig seat identity.
+- Persist source selections and samples under independent revisions and binding epochs. Preserve replay, reject future or regressing clocks, and require a new valid capture after quarantined future desktop evidence. No source POST endpoint or implicit credential lookup is introduced.
+- Add guarded `/api/v3/evidence`, source-aware `/api/v3/events`, and an always-available bounded `/api/v3/coverage` summary. Optional collection runs outside HTTP requests; v2 and v3 streams share the existing four-connection limit.
+- Reuse the build card and event feed for selected GitHub jobs and reported desktop turns. Validate closed contracts, qualify stale or inconsistent evidence, and label current sources separately during legacy observation replay. Fleet topology and node ownership remain unchanged.
+- Prepare a separate patch against OpenRig 0.7.21 for an explicitly configured, host/rig-scoped coverage card. It does not install or modify OpenRig as a Python package side effect; isolated patch validation and live adoption are separate.
+
+Observation/configuration **1.1.0**, native evidence **1.0.0**, snapshot v2 **2.0.0**, simulation **1.0.0**, exporter pin and checkpoint identity remain preserved. See the [performance comparison](docs/reference/async-performance.md) for measured startup and ingest costs.
+
 ## 0.6.0 — 2026-11-30
 
 Minor alpha release for asynchronous reporting and recovery. Consumer adoption remains separately verified; see the upgrade guide and publication record.

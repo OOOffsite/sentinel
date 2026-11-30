@@ -1,6 +1,6 @@
 # Async reporting capability matrix (source to UI)
 
-Audited 2026-11-30 (America/New_York) by `research.sources`. Baseline Sentinel 0.5.0 at `eb74d06`; updated for unreleased integration through clock implementation `83f8d4b`. Installed OpenRig 0.7.21 (`255fa708`); pinned exporter SHA256 `c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7`.
+Audited 2026-11-30 (America/New_York) by `research.sources`. Historical baseline: Sentinel 0.5.0 at `eb74d06`; core repairs shipped in 0.6.0. Current follow-on target: **0.7.0a0**, with GitHub/desktop adapter and UI code implemented but final integration and acceptance pending. Installed OpenRig 0.7.21 (`255fa708`); pinned exporter SHA256 `c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7`.
 
 These are source findings plus isolated fixtures. Nothing here is a claim about a running consumer or a rendered browser view. Existing line citations below identify the original 0.5.0 audit; current repair status is stated explicitly. The companion decision record is [DRTW: asynchronous reporting](../research/DRTW-async-reporting.md).
 
@@ -15,6 +15,7 @@ Abbreviations: `LA` = `web/assets/live-adapter.js`, `EL` = `web/assets/sentinel-
 | local | Computed in the browser; needs no producer |
 | not wired | An upstream source exists; Sentinel does not read it |
 | implementation in progress | Authorized adapter/domain work exists outside the integrated pipeline; not yet wired or accepted |
+| implemented, acceptance pending | Source/adapter/UI code exists for the target; final integration, installed resources and rendered acceptance remain unqualified |
 | not exposed | Upstream stores related data, but no read API yields the fact the panel needs |
 | no producer | Nothing inspected produces the fact |
 
@@ -27,8 +28,8 @@ Abbreviations: `LA` = `web/assets/live-adapter.js`, `EL` = `web/assets/sentinel-
 | Transport | Existing `POST /v1/logs`, `/v1/metrics`; fixed diagnostic error fields preserve accepted input, status and success bodies |
 | Validation | `S.norm`, `NE.validate`; separate process-local intake counts after response writes |
 | Journal | Immutable `records`; separate `native_samples`; additive admitted metric heads/winners and per-field clock lookup |
-| Read API | Existing status, roster, v1/v2 snapshot and history; added `/api/v2/events` notifications and `/api/v2/intake` request counts |
-| UI update | Coalesced snapshot reads after SSE notifications; 10 s age refresh, 2 s polling fallback, bounded reconnect; independent intake reads every 10 s while visible |
+| Read API | Existing v1/v2 status/snapshot/history/intake/notifications; 0.7.0a0 adds independent `/api/v3/evidence`, source-aware events and default-on compact coverage |
+| UI update | Existing coalesced snapshots/age refresh/fallback/intake; new source UI code labels independent current evidence during legacy replay, pending final integration/acceptance |
 
 `GET /api/v1/history` (`S:272-275`) is served but the live UI does not call it.
 
@@ -40,9 +41,28 @@ Abbreviations: `LA` = `web/assets/live-adapter.js`, `EL` = `web/assets/sentinel-
 | Local navigation | Narrow user-activated top-level document exception plus HTML COOP | API/assets/stream/POST guards stay in force; no remote gateway |
 | Intake visibility | Fixed POST error classifications; `/api/v2/intake` and a separate current diagnostics panel | Counts response writes from all local clients, including duplicates; not client acknowledgment, row insertion or exporter identity |
 | Snapshot delivery | Bounded SSE, pings, 300 s rotation target, browser coalescing/backoff/fallback and safe failures | Notifications do not replay history or establish source freshness; native-only history remains unaddressable by a dedicated cursor |
-| Clock recovery | `83f8d4b`: permanent zero-allowance admission and per-field blocking cleared by a later inserted valid row | Independent acceptance and large-journal migration/ingest measurements pending; see [clock design](future-clock-recovery.md) |
+| Clock recovery | `83f8d4b`: permanent zero-allowance admission and per-field blocking cleared by a later inserted valid row; 0.6.0 core acceptance completed | Follow-up comparison recommends keeping the index; loaded-host costs and unmeasured limits remain explicit in [performance follow-up](../reference/async-performance.md) |
 
-These changes preserve the original exporter/checkpoint transaction and strict native 1.0.0 envelope. They do not enable the unrelated evidence domains below.
+These changes preserve the original exporter/checkpoint transaction and strict native 1.0.0 envelope. The 0.6.0 acceptance record does not qualify the new optional source domains below.
+
+## 0.7.0a0 source and UI implementation status
+
+| Boundary | Implemented behavior | Acceptance limit |
+| --- | --- | --- |
+| Activation | Separate exact-project `--evidence-config`; no source reads/coordinator by default | Configuration and negative feature-off behavior need final installed acceptance |
+| Coverage | `/api/v3/coverage` is guarded, no-store, accepts no query and remains available with source collection off | Counts describe different scopes; no liveness, health, rig-identity or activity-ratio inference |
+| Independent evidence | Guarded `/api/v3/evidence[?at=REVISION]`; source selections/samples have independent revisions and binding epochs | Legacy observation cursor is not an evidence revision; installed replay/admission qualification pending |
+| Source invalidation | `/api/v3/events` shares four-stream capacity with v2 and adds only its own evidence revision field | Guarded 404 without config; no query parameters, replay guarantee or invented legacy telemetry |
+| GitHub selected jobs | Exact repository/commit/workflow/run/attempt binding, bounded selected-job outcomes; source UI code implemented | Final source-to-browser acceptance pending; selected-job success is not workflow/release/artifact success |
+| Desktop reported turns | Strict bounded file reader plus source UI code | Trusted publisher and capture precision/age required; not process liveness, automatic wake or task acceptance |
+| OpenRig coverage card/proxy | Separate isolated patch targets the shared compact coverage contract | Pending acceptance; not installed into upstream or an automatic consumer binding |
+
+The [prerelease guide](../guides/release-0.7.0a0.md),
+[API reference](../reference/api.md#optional-evidence-and-coverage--upcoming-070a0)
+and [synthetic configuration example](../reference/cli.md#synthetic-configuration-validation-without-activation)
+describe these boundaries without claiming publication. The existing element and
+line-number tables below retain their baseline trace; the current status column
+and this table identify the follow-on changes.
 
 ## Custom elements
 
@@ -74,7 +94,7 @@ These changes preserve the original exporter/checkpoint transaction and strict n
 | Visible fleet (`seats`) | `LA:93` | scoped roster and observed items | wired |
 | Retained records (`messages`) | `LA:94` | `native.payload.transport.rows` | partial (retained receipts, not traffic) |
 | Indexed missions (`tasks`) | `LA:95` | `missions.indexed_count/declared_total` | not wired: `NX:84` hard-codes `mission_scope_unverified`, so no index is ever shown |
-| Build verdict (`builds`) | `LA:96` | literal `—` | not wired. No OpenRig build producer was found; the optional GitHub Actions adapter is in a separate implementation worktree |
+| Build verdict (`builds`) | `LA:96` baseline | 0.6.0 placeholder; 0.7.0a0 optional selected-job projection | implemented, acceptance pending. No OpenRig build producer is inferred; use the exact selected GitHub jobs/run/attempt label |
 | Health episodes (`incidents`) | `LA:97` | `health.rows.length` | partial. Zero rows renders `—`, never a healthy verdict |
 | Journal cursor (`cursor`) | `LA:98` | `snapshot.cursor` | wired. Does not move on native-only commits |
 
@@ -134,20 +154,27 @@ Limits that must be carried into any projection:
 
 Smallest upstream change that would make an edge verifiable: return the two generation UUIDs on queue reads. A consumer could then map each to a node through tenures, with no join by name or current owner. This needs maintainer agreement; Sentinel must not read the daemon database. Until then the mesh links and matrix stay unavailable. A queue edge would also describe routed work, not all communication.
 
-### Build verdict: optional GitHub Actions adapter in progress
+### Selected GitHub build jobs: implemented, acceptance pending
 
-A pattern search of OpenRig daemon `routes`, `domain` and migrations for build, CI, check-run and test-result identifiers returned no build producer. This is a scoped absence, not proof that none exists elsewhere. GitHub Actions provides a separate CI source, and the already scoped optional adapter is now being implemented in an independent worktree. It is not yet integrated into Sentinel's journal, API or dashboard, and has not been accepted.
+A pattern search of OpenRig daemon `routes`, `domain` and migrations for build, CI, check-run and test-result identifiers returned no build producer. This is a scoped absence, not proof that none exists elsewhere. GitHub Actions supplies the separate optional source. Its adapter, independent receiver/domain and UI code are implemented for 0.7.0a0, with final integration and acceptance pending. No current consumer verdict or publication is established by that code.
 
-Its eventual evidence must retain explicit repository, commit, workflow/job, run identity/attempt and producer-time binding. Source presence or adapter code alone cannot establish a current successful build. The existing build card remains unavailable. Proof judgments and authored mission status must not be relabelled as CI execution.
+The evidence retains explicit repository, commit, workflow/job, run identity/attempt and source-time binding. A completed coherent run with every selected required job successful can yield selected-job success even if an unrelated workflow job failed. Skipped required jobs, ambiguous coverage and partial reruns are not success. Workflow success, release publication and artifact verification remain different facts. Proof judgments and authored mission status must not be relabelled as CI execution.
 
-### Desktop observations: domain implementation in progress
+### Desktop observations: implemented, acceptance pending
 
-The separate desktop-observation domain is under active worker implementation.
-It is not wired into the integrated collector, read API or rendered dashboard and
-has no accepted consumer evidence. Keep its future source identity, collection
-scope, timestamps and availability distinct from OpenRig activity, native proof
-or GitHub Actions. This is work already in scope; implementation status adds no
-claim of live collection, complete coverage or deployment.
+The separate desktop reader/domain and UI code are implemented, with final
+integration and acceptance pending. Its input is a trusted publisher's strict
+`sentinel.desktop-evidence-source/1` file, not a live desktop API query by
+Sentinel. The reader validates explicit project/host/epoch/policy/thread binding
+and bounded observations; an unkeyed integrity digest does not authenticate the
+publisher. The API does not gather screen, terminal or prompt content.
+
+Reported turn state is distinct from worker-process liveness, automatic wake,
+task execution and independent task acceptance. Capture time/precision and
+freshness are distinct from adapter-read time and receiver receipt. Periodic
+reads cannot make an old capture fresh. No name/time join creates an OpenRig
+seat binding. During legacy replay, the source UI must visibly label its separate
+current evidence; final rendered behavior remains an acceptance check.
 
 ### Other candidate domains remain separate
 

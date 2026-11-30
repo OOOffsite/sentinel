@@ -2,6 +2,11 @@
 
 The package version, observation contract, initialization contract, and preserved simulation format are separate versioned surfaces. Documentation changes do not migrate runtime journals.
 
+The upcoming package target is **0.7.0a0**. The additive v3 source contracts below
+are implemented with final integration and acceptance pending; this catalog does
+not claim prerelease publication. Existing 0.6.0 publication and verification
+records remain historical evidence for that release.
+
 ## Module and observation contract 1.1.0
 
 | File | Purpose |
@@ -50,7 +55,7 @@ Configuration 1.1.0 differs from the old Atlas 1.0 configuration. Preserve old j
 
 These do not replace observation or initialization schemas. See [source and replay boundaries](native-evidence.md).
 
-## Additive receiver diagnostics and notifications — unreleased
+## Additive receiver diagnostics and notifications — available since 0.6.0
 
 | File | Purpose |
 | --- | --- |
@@ -71,6 +76,43 @@ their trigger, a per-field lookup index and a separate version-1 build marker.
 The original `sentinel_state.version` stays 1 and retained records are unchanged.
 New receivers can therefore derive different unknown/recovered values from the
 same stored rows. Exact older-artifact rollback and large-journal performance
-remain acceptance work; schema preservation alone is not migration qualification.
+were checked for the bounded 0.6.0 core scope. The
+[follow-up index comparison](async-performance.md) recommends retaining the
+existing index; neither fixture coverage nor schema preservation certifies
+consumer capacity.
 
 The [OpenRig compatibility refactor plan](../design/openrig-compatibility-refactor-plan.md) also describes proposed project-proof and declared-relationship projections. Those proposals are not supported request scopes, read routes or fields in the current strict native envelope. They require separate versioned contracts and acceptance before use.
+
+## Independent source and coverage contracts — upcoming 0.7.0a0
+
+| File | Version and scope |
+| --- | --- |
+| [Evidence source configuration](../../contracts/evidence-sources-config.schema.json) | 1.0.0 project-bound source selection, collection interval, TTL and nested provider configuration; separate from legacy module config. |
+| [GitHub build configuration](../../contracts/github-build-config.schema.json) | 1.0.0 exact repository, commit, workflow, run and required-job binding. |
+| [GitHub build evidence](../../contracts/github-build-evidence.schema.json) | 1.0.0 bounded selected-job results and coverage; not overall workflow or release success. |
+| [Desktop evidence](../../contracts/desktop-evidence.schema.json) | `sentinel.desktop-evidence/1` normalized reported-turn projection; not worker liveness or a file-publisher input schema. |
+| [Evidence v3](../../contracts/evidence-v3.schema.json) | 3.0.0 wrapper with independent evidence revisions, source binding epochs, temporal admission and separate payloads. |
+| [Stream event v3](../../contracts/stream-event-v3.schema.json) | 3.0.0 notification data containing the independent evidence revision beside legacy/native counters. |
+| [Coverage v3 route](../../contracts/coverage-v3.schema.json) | 1.0.0 compact current receiver/source coverage, available with optional collection disabled. |
+
+Route names and schema versions are independent: `/api/v3/coverage` deliberately
+returns schema 1.0.0. Coverage and v3 event routes accept no query parameters.
+Without evidence configuration, guarded evidence/event reads return 404 while
+coverage remains available. The [API reference](api.md#optional-evidence-and-coverage--upcoming-070a0)
+defines errors, independent `at` revisions and shared stream limits.
+
+The desktop file publisher is trusted separately from its reader. Its input
+wrapper is `sentinel.desktop-evidence-source/1`, with a bound
+`lily.codex-host-observation/1` observation array and integrity digest. The output
+schema above is not permission to submit arbitrary desktop data. Source identity,
+captured time/precision, adapter-read time and receiver receipt remain distinct.
+Sentinel's API does not gather desktop data or authenticate a publisher through
+its unkeyed digest. See [the CLI's file boundary](cli.md#desktop-file-and-publisher-boundary).
+
+JSON Schema validates shape; runtime checks additionally enforce exact configured
+identities, coherent GitHub attempts and coverage, allowed filesystem traversal,
+decimal timestamp bounds, clock admission and replay selection. V3 code and UI
+implementation do not replace independent acceptance. No fields are appended to
+strict v1/v2 or native 1.0.0 responses. The
+[prerelease guide](../guides/release-0.7.0a0.md) describes what is implemented and
+what remains unqualified.

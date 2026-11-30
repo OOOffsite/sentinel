@@ -13,6 +13,7 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 | [Operations](guides/operations.md) | Connect the exporter, bind identities, preserve history, and troubleshoot. |
 | [GitHub Pages](guides/github-pages.md) | Build and publish the static knowledge site. |
 | [Release preparation](guides/releasing.md) | Build and validate distributions for GitHub and PyPI. |
+| [0.7.0a0 prerelease guide](guides/release-0.7.0a0.md) | Prepare optional GitHub/desktop sources; distinguish implemented code from pending acceptance and publication. |
 
 ## Wiki
 
@@ -26,6 +27,9 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 - [HTTP API](reference/api.md)
 - [Schema and type catalog](reference/contracts.md)
 - [Optional native evidence](reference/native-evidence.md)
+- [V3 evidence and coverage API](reference/api.md#optional-evidence-and-coverage--upcoming-070a0)
+- [Synthetic evidence configuration and validation](reference/cli.md#synthetic-configuration-validation-without-activation)
+- [Asynchronous performance follow-up](reference/async-performance.md) — keep the adopted clock index; measured costs and limits.
 - [Integration decision: ADR-S01](INTEGRATION.md)
 
 ## Project information
@@ -37,8 +41,13 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 - [Documentation reuse research](research/DRTW-public-documentation.md)
 - [OpenRig compatibility and UI refactor plan](design/openrig-compatibility-refactor-plan.md) — reviewed proposals, evidence limits, and phased acceptance.
 - [Source-to-UI capability audit](design/async-capability-matrix.md)
+- [Independent evidence source contract](design/evidence-sources-v3.md)
 
-Package **0.6.0**, observation contract **1.1.0**, preserved simulation contract **1.0.0**. Read the status page for the distinction between local fixture validation and real upstream interoperability.
+Upcoming package target **0.7.0a0**; observation contract **1.1.0** and preserved
+simulation contract **1.0.0** remain unchanged. Its adapter and UI code is
+implemented, with final integration, acceptance and publication pending. The
+0.6.0 and earlier release records below remain historical; they do not qualify
+the new source domains.
 
 - [0.6.0 async repair upgrade guide](guides/release-0.6.0.md)
 - [0.5.0 upgrade and release provenance](guides/release-0.5.0.md)

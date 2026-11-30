@@ -1,0 +1,153 @@
+# Sentinel 0.7.0a0 prerelease preparation
+
+**Status: draft for the 0.7.0a0 target; not a publication or acceptance record.**
+This follow-on adds explicitly selected GitHub Actions and desktop evidence as
+independent sources. GitHub/desktop adapter and UI code is implemented; final
+receiver, revision-storage, browser and coverage integration is being verified.
+A source module or a passing isolated fixture does not establish
+the complete installed feature. Final package, CI, source-to-browser and consumer
+acceptance results remain pending.
+
+The [v3 source contract](../design/evidence-sources-v3.md) governs the new domain.
+The existing OpenRig exporter, checkpoint transaction, observation/configuration
+1.1.0, native evidence 1.0.0, v2 snapshot and simulation 1.0.0 remain separate.
+Missing evidence never falls back to simulation.
+
+## Explicit activation; off by default
+
+The candidate's `serve --evidence-config FILE` selects a separate version-1.0.0
+configuration bound to the exact existing receiver `project_id`. Without that
+option, no source coordinator starts, no GitHub request or desktop-source read
+occurs, and the guarded v3 evidence/event routes return 404. Compact
+`/api/v3/coverage` remains available with collection off. Coverage and event routes
+accept no query parameters. Sources not
+selected in the configuration remain absent. Opening a dashboard is not source
+activation.
+
+Each selected source has an explicit collection interval, receipt TTL and strict
+domain configuration. GitHub selection is an outbound-network choice; desktop
+selection identifies a bounded local metadata file and its source binding. The
+coordinator collects away from HTTP request threads and respects source retry
+delays. Browser refresh does not set the provider polling cadence.
+
+Use the [source configuration schema](../../contracts/evidence-sources-config.schema.json)
+and [executable synthetic validation example](../reference/cli.md#synthetic-configuration-validation-without-activation)
+when preparing a candidate
+configuration. No token field, implicit credential lookup, arbitrary provider URL,
+workflow trigger or desktop-control command is added. The standalone GitHub
+collector accepts an independently supplied read credential in memory; this does
+not establish a configured private-repository credential path in the receiver.
+Private-source qualification remains pending. Keep local configuration, selected
+job names and desktop identities out of public reports when they are sensitive.
+
+## Interpret each source separately
+
+| Source | What it can report | What it does not establish |
+| --- | --- | --- |
+| Selected GitHub build jobs | Required-job coverage and outcomes for one exact repository, commit, workflow, run and attempt | Overall workflow success, publication, artifact verification, mission readiness or a current branch verdict |
+| Desktop metadata | The selected host/thread's reported turn state and the collector observation time/precision | Worker-process liveness, task execution, automatic wake, independent task acceptance or OpenRig seat ownership |
+
+### Selected GitHub build jobs
+
+The adapter binds repository ID and expected owner/name, full commit SHA, workflow
+ID/path, event, an explicit run ID and nonempty unique required job names. It does
+not discover the latest run or follow a branch. It reads the run, enumerates
+bounded attempt-specific jobs, and re-reads the run to reject changed or mixed
+evidence. Those HTTP reads are not an atomic provider transaction.
+
+Success requires complete, unambiguous selected-job coverage and successful
+completion of every required job in a completed run. Missing or duplicate
+required names, truncated enumeration and unsupported metadata remain partial or
+unknown. Failure, timeout, cancellation, action-required, stale, skipped and
+neutral remain distinct outcomes. A required skipped job is not a successful
+execution. A partial rerun does not inherit unobserved success or artifact lineage
+from an earlier attempt.
+
+An unrelated workflow job may fail while the selected build jobs succeed. The
+label therefore remains **Selected GitHub build jobs**, with the exact commit,
+run and attempt visible. A green selected-job summary is not release or deployment
+success. The collector retains allowlisted metadata rather than logs, steps,
+actors, runner details or arbitrary returned URLs.
+
+### Reported desktop turns
+
+The desktop domain reads an explicitly bound local snapshot produced from the
+desktop host observation interface. Binding includes the receiver project, host,
+source epoch, policy digest and selected thread IDs. The repaired reader checks
+the source contract, integrity and filesystem traversal before returning bounded
+metadata; the integrated configuration and failure paths still require acceptance.
+
+The separately trusted publisher supplies the strict
+`sentinel.desktop-evidence-source/1` input file. Sentinel does not invoke the
+desktop host API or gather the observations itself, and the integrity digest is
+not publisher authentication. The [CLI reference](../reference/cli.md#desktop-file-and-publisher-boundary)
+distinguishes that input wrapper from the normalized output schema.
+
+`inProgress`, `completed`, `failed` and `interrupted` are **reported turn states**.
+They are not independent process probes or acceptance judgments. A fresh local
+read of an old report does not make the reported turn current: source collection
+time, timestamp precision, receiver receipt and age remain distinct. Unknown,
+future, stale and regressing observations must remain qualified. Thread/turn IDs
+are native source identities, not an inferred OpenRig node or agent assignment.
+Prompt text, terminal contents, private paths and raw exception text are outside
+the intended projection. No controller import, automatic wake or agent command
+is introduced by this reader.
+
+## Revisions, freshness and legacy replay
+
+`GET /api/v3/evidence` has its own revision sequence. Selection changes and source
+samples advance it without fabricating a legacy observation or native sample.
+Each selected source has its own binding epoch, configuration digest, selection
+revision, sample revision, receipt timestamp and persisted TTL. A changed
+run/commit or source binding starts a new epoch in a waiting state; returning to
+an old selection does not revive its old sample as current.
+
+Outer `current` means the collection is temporally admitted and within its
+receipt TTL. The nested payload can still be unavailable, partial, pending,
+skipped, failed or unknown. Both levels must support a verdict. Future-at-receipt
+or regressing collections remain unknown; a later correctly timed sample can
+recover. An invalid current sample must not leave an older success displayed as
+current.
+
+The optional `?at=REVISION` parameter is an **evidence revision**, not the legacy
+observation slider cursor. Replay selects the source selection and sample at or
+before that revision, evaluated at its persisted receipt time. The browser may
+show these domains as **current source evidence** during legacy observation
+replay, with a visible label; it must not pass the legacy cursor to this route.
+Independent source-history navigation is a separate UI capability whose
+availability must be stated explicitly.
+
+`GET /api/v3/events` adds `evidence_revision` to its own notification schema so
+source-only changes can invalidate the view. It shares the receiver's four-stream
+capacity, pings and rotation with v2. Notifications trigger readback; they contain
+no complete history, and `Last-Event-ID` does not replay missed notices. Existing
+v2 notices retain their original strict schema.
+
+## Acceptance still to record
+
+| Boundary | Status for this prerelease guide |
+| --- | --- |
+| Isolated GitHub collector | Implemented with injected tests and a bounded public metadata collection; this does not qualify private credentials or end-to-end integration. |
+| Source selection, persistence and clock/replay rules | Code implemented; final integration and independent acceptance pending. |
+| Desktop source and identity/privacy controls | Reader/domain and UI code implemented; final installed and rendered acceptance pending. |
+| Browser source views and coverage | Code implemented for independent current-source labeling, validation, failure recovery and source-only updates; final integration/rendered verification pending. |
+| Isolated OpenRig UI patch | Separate patch work, pending acceptance; not an installed upstream change or proof of consumer adoption. |
+| Packaging and release | Final versioned artifacts, installed resources, CI matrix, publication and registry verification pending. |
+
+Keep the prior receiver environment, configuration and a consistent journal
+backup for the eventual owner-coordinated switch. Disabling optional source
+collection must preserve the legacy monitor and retained source history; verify
+feature-off compatibility and source-selection changes before declaring rollback
+accepted. Do not reset a checkpoint, drop new history or alter identities to make
+an upgrade pass. This draft performs no installation, source activation or
+service restart.
+
+## Carry forward the measured performance limits
+
+The follow-up [index comparison](../reference/async-performance.md) recommends
+**keeping `record_node_field`**. Removing it showed no repeatable ingest benefit
+and made reads slower in the measured rounds. One direct 5,376-row ingest reached
+about **6.5 seconds** on the loaded shared host; observed migration runs span
+about **18–32 seconds**. These are bounded synthetic measurements, not HTTP
+throughput or capacity guarantees. The new source coordinator's additional
+runtime and journal cost still needs its own measurement.

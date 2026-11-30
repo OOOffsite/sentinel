@@ -4,13 +4,18 @@ The local receiver defaults to `http://127.0.0.1:8766`. It trusts the local OS a
 
 Download the [OpenAPI 3.1 specification](../../contracts/openapi.json). Schema references are served beside it; the [contract catalog](contracts.md) explains compatibility.
 
+The v1/v2 features below are the 0.6.0 baseline. The additive v3 source and
+coverage routes target **0.7.0a0**, whose adapter and UI code is implemented while
+final integration, installed-artifact and rendered acceptance remain pending.
+This reference is not a prerelease publication record.
+
 ## Read routes
 
 The local application is served at `/`; `/simulation.html` is the separately labeled simulation. Both load the packaged shared components and stylesheet through an exact `/assets/` allowlist. The live and simulation adapters have separate data sources. Asset routes use the local read guards, explicit JavaScript/CSS media types and `nosniff`; they do not expose arbitrary package files or directories.
 
-The unreleased receiver also permits user-activated top-level navigation to those two HTML documents from another site. This exception requires an allowed Host, no Origin, and `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Dest: document`, `Sec-Fetch-User: ?1`. It does not admit cross-origin API, asset, event-stream, subframe or POST access. HTML responses include `Cross-Origin-Opener-Policy: same-origin`.
+Since 0.6.0, the receiver also permits user-activated top-level navigation to those two HTML documents from another site. This exception requires an allowed Host, no Origin, and `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Dest: document`, `Sec-Fetch-User: ?1`. It does not admit cross-origin API, asset, event-stream, subframe or POST access. HTML responses include `Cross-Origin-Opener-Policy: same-origin`.
 
-In the unreleased branch, each receiver pins its HTML and packaged asset bytes at startup. Replacing files does not update a running receiver. An asset absent at startup returns 503 until a coordinated receiver restart, even if that file subsequently appears. See [consumer upgrades](../guides/operations.md#upgrade-a-running-consumer).
+Since 0.6.0, each receiver pins its HTML and packaged asset bytes at startup. Replacing files does not update a running receiver. An asset absent at startup returns 503 until a coordinated receiver restart, even if that file subsequently appears. See [consumer upgrades](../guides/operations.md#upgrade-a-running-consumer).
 
 Executable scripts must come from the same origin; inline JavaScript is not permitted. The simulation page alone permits optional `ws://127.0.0.1:*` and `ws://localhost:*` mock streams, initiated by its explicit connection control. This does not open WebSocket access in the observed application, ship a mock server, or connect simulation to the journal.
 
@@ -23,8 +28,12 @@ Executable scripts must come from the same origin; inline JavaScript is not perm
 | GET | `/api/v1/history?after=0&limit=100` | Bounded ordered observations and continuation. |
 | GET | `/api/v2/snapshot` | The v1 observation plus optional, separately identified native evidence. |
 | GET | `/api/v2/snapshot?at=N` | Native evidence selected at legacy receipt cursor N. |
-| GET | `/api/v2/events` | Unreleased: bounded server-sent change notifications. |
-| GET | `/api/v2/intake` | Unreleased: current receiver-local POST request outcome counts. |
+| GET | `/api/v2/events` | Since 0.6.0: bounded server-sent change notifications. |
+| GET | `/api/v2/intake` | Since 0.6.0: current receiver-local POST request outcome counts. |
+| GET | `/api/v3/coverage` | Upcoming 0.7.0a0: compact current coverage, available with source collection off. No query parameters. |
+| GET | `/api/v3/evidence` | Upcoming 0.7.0a0: current independently selected source evidence; requires evidence configuration. |
+| GET | `/api/v3/evidence?at=N` | Replay at independent evidence revision N, not legacy observation cursor N. |
+| GET | `/api/v3/events` | Upcoming 0.7.0a0: source-aware invalidation stream; requires evidence configuration. No query parameters. |
 
 History limits are 1–500. Cursors are nonnegative integers and can have holes. A status response does not prove the source is reachable. Snapshot communication is explicitly unavailable.
 
@@ -103,7 +112,7 @@ At most four streams are admitted per receiver. An excess connection returns 503
 
 Preserve string IDs and decimal timestamp/count strings. Follow continuation fields rather than assuming dense cursors. Do not derive source event totals from normalized journal counts. See [observation semantics](../wiki/observation-model.md) for replay caveats and unknown values.
 
-The unreleased clock recovery changes derived legacy metric selection without
+The 0.6.0 clock recovery changes derived legacy metric selection without
 changing v1/v2 shapes or raw history. A source timestamp after its own persisted
 receipt is permanently excluded. If it belongs to the latest inserted row for a
 field, that field stays unknown until a later newly inserted admissible row;
@@ -114,3 +123,93 @@ these rows. See [clock admission](../wiki/observation-model.md#clock-admission-a
 ## Optional native snapshot
 
 Sentinel 0.5.0 includes `GET /api/v2/snapshot?at=<legacy cursor>`. It wraps the unchanged v1 observation with independently identified native metadata. See [native evidence](native-evidence.md) for availability, scope, replay and enabling rules. Existing v1 shapes remain unchanged. Stream notifications do not add native-only replay cursors or change the legacy `at` selection rules.
+
+## Optional evidence and coverage — upcoming 0.7.0a0
+
+All three v3 routes use the existing local Host/Origin/Fetch Metadata guards and
+`Cache-Control: no-store`. A failed guard returns 403. There is no source submission
+route, browser credential path or provider request inside a read handler.
+
+Without `--evidence-config`, `/api/v3/evidence` and `/api/v3/events` return the
+normal guarded 404. `/api/v3/coverage` remains available and reports unconfigured
+source domains explicitly. Evidence configuration is independent of legacy
+journal configuration and must match its receiver project; see the
+[CLI example](cli.md#synthetic-configuration-validation-without-activation).
+
+### Current coverage
+
+`GET /api/v3/coverage` accepts no query parameters; a nonempty query returns 400.
+The [coverage schema](../../contracts/coverage-v3.schema.json) is version 1.0.0,
+despite the route's v3 namespace. It contains receiver/project/namespace identity,
+capture time and TTL, legacy/native/evidence counters, retained observation count,
+configured roster/binding counts, observed/bound-observed identity counts, and
+ordered `github` then `desktop` domain summaries. These are separate scopes;
+their counts are not interchangeable or a fleet-health/activity percentage.
+
+Each domain has exactly `id`, `state`, `reason_code`, `revision`,
+`last_observed_ns` and `last_received_ns`. States are `disabled`, `waiting`,
+`current`, `partial`, `stale`, `unknown` or `unavailable`, with bounded fixed
+reasons. For desktop, `last_observed_ns` is adapter-read/projection time, not the
+age of a reported turn's native capture. Nested capture freshness can only narrow
+availability. Coverage carries no build outcome, thread ID, source path,
+credential, free-form error or domain payload. It gathers neither desktop reports
+nor GitHub results; it reads the receiver's retained state.
+
+An isolated OpenRig proxy/card uses this same coverage contract with a separate
+explicit binding. That UI patch is pending acceptance and is not an installed
+upstream feature, automatic rig join or proof of consumer adoption.
+
+### Independent evidence revisions
+
+`GET /api/v3/evidence` returns envelope 3.0.0 with `project_id`, `cursor`,
+`high_watermark`, `as_of_ns`, `mode` and `sources`. The `github` and `desktop`
+entries are null when unselected. A selected entry includes binding epoch, digest,
+selection revision, sample revision, receipt/source time, TTL, state, admission,
+fixed error and its bounded payload. See [the schema](../../contracts/evidence-v3.schema.json).
+
+The only supported query is one canonical nonnegative integer `at` value. Blank,
+signed, repeated, malformed or unsupported query parameters and a revision beyond
+the high watermark return 400. Revision zero represents the empty history.
+Selection changes and source samples advance this independent sequence without
+moving the legacy observation cursor. Changed bindings start a fresh epoch and
+waiting state; previous selections/history remain available for evidence replay.
+
+Outer `current` means collection admission and receipt TTL are satisfied. It
+does not imply nested success: GitHub may still be pending, failed, skipped,
+partial or unavailable, while desktop capture can be stale or unknown. A fixed
+`source_unavailable` or `source_invalid` coordinator error has null payload and
+unknown state. Future or regressing samples do not revive an older success as
+current. Desktop capture time stays distinct from adapter-read and receipt times;
+rereading an old file cannot freshen the reported turn.
+
+GitHub means **Selected GitHub build jobs** for its exact repository, commit,
+workflow, run and attempt. It is not the enclosing workflow/release verdict or
+artifact verification. Desktop means reported turn metadata from a separately
+trusted publisher, not process liveness or OpenRig ownership. The receiver reads
+an explicitly selected file; this API does not invoke the desktop host API or
+collect screen, terminal or prompt content. Source digests and identity checks do
+not authenticate an untrusted publisher.
+
+Evidence replay evaluates the selected source revision at its persisted receipt
+time. While the browser's legacy slider is replaying observations, these source
+panels may continue to show clearly labeled **current source evidence**. Consumers
+must not send that legacy cursor as the v3 `at` value. Source-history navigation
+is a separate capability, not implied by the legacy slider.
+
+### Source-aware notifications
+
+`GET /api/v3/events` accepts no query parameters; with configuration enabled, a
+nonempty query returns 400. Its named `snapshot` data has schema 3.0.0 and exactly
+`epoch`, `observation_cursor`, `native_sample_id` and `evidence_revision` beside
+`schema_version`. See [the v3 stream schema](../../contracts/stream-event-v3.schema.json).
+
+V2 and v3 share four stream slots, five-second pings, one-second counter checks,
+socket limits and the 300-second rotation target. A source-only commit changes
+the evidence revision and prompts readback without invented telemetry. Receiver
+epoch changes require a complete readback. These are invalidations, not event
+history: `Last-Event-ID` remains ignored. V2 stream fields stay unchanged.
+
+Read the [0.7.0a0 guide](../guides/release-0.7.0a0.md),
+[source contract](../design/evidence-sources-v3.md) and
+[performance follow-up](async-performance.md) before qualifying the optional
+feature. Endpoint implementation is separate from final acceptance or publication.
