@@ -66,7 +66,10 @@ supported. Restart always causes snapshot resynchronization. This endpoint sends
 invalidation metadata, not historical telemetry or raw upstream event bodies.
 
 Use a named `ping` every five seconds, so browser code can detect a silent stream.
-Coalesce current state without per-client queues, cap streams at four, return 503
+Re-read committed counters at most once per second for each stream; do not change
+the ingest transaction to signal listeners. `native_sample_id` is the highest
+inserted sample ID, including stale/late admissions. Coalesce current state
+without per-client queues, cap streams at four, return 503
 for excess streams, bound writes and release slots on disconnect. Never hold a
 SQLite connection/transaction while waiting. Emit only after successful commit;
 rollback and deduplicated inputs cannot claim a new committed cursor. A reconnect
@@ -77,7 +80,10 @@ throttle (at most one snapshot read per second) and one trailing dirty flag prev
 both abort starvation and lost updates. User seek/pause/follow retains explicit
 generation cancellation. Stream mode refreshes snapshots every ten seconds for
 TTL ageing; fallback retains two-second polling. Close/reconnect with bounded
-backoff after transport failure, and close on hidden/pagehide/replay. Initial and
+backoff after transport failure, and close on hidden/pagehide/replay. A visible
+stream with no snapshot or named ping for twenty seconds falls back and reconnects.
+The ten-second refresh can delay displaying TTL expiry by up to ten seconds; it
+does not extend the underlying sample TTL or establish producer liveness. Initial and
 reconnect events always refresh; epoch changes clear stale marks/selection.
 
 Preserve snapshot/history API shapes. Cache v2 absence until an explicit re-probe.
@@ -103,3 +109,37 @@ legacy history. Verify exact wheel resources and exact pinned exporter. Independ
 review and real consumer validation remain required before release. Existing
 polling remains the rollback path; no schema, checkpoint or consumer identity is
 rewritten. Missing producer capabilities remain open in the broader research plan.
+
+## Reviewed constraints and follow-up slices
+
+The independent source and QA audits confirm the pinned exporter retries HTTP
+429, 502, 503 and 504, and handles network errors separately. Other error statuses
+can persist a permanently blocked pending batch. Keep every currently accepted
+request accepted, including empty OTLP exports and future-dated samples. Do not
+change HTTP status classifications to improve diagnostic wording. A `retryable`
+field describes the HTTP status rule only. Successful `{}` responses and exact
+duplicate suppression remain unchanged.
+
+Intake diagnostics are in scope: add a fixed code/stage/status/retryable body for
+existing failures, with no submitted values, paths or exception strings. Empty
+successful exports need a safe no-record diagnostic, not a new rejection. Since
+the pinned exporter ignores error bodies and the browser never sees intake POSTs,
+a separately versioned receiver-readable diagnostic projection and its UI mapping
+require a small reviewed contract before implementation; error bodies alone do
+not complete failure visibility. Diagnostics are operational observations, not
+telemetry records, source identity, or proof of delivery.
+
+A reproduced legacy projection bug lets one future source timestamp mask later
+correct samples. Fix it in a separate tested slice without rejecting input or
+rewriting records/checkpoints. Persisted admission or an equivalent receipt-based
+projection must prevent a future point from winning over later valid samples;
+current-time filtering of only the existing maximum is insufficient. Keep late,
+equal, missing and stale samples distinct and preserve deterministic replay.
+The concrete index/migration design must pass QA before integration.
+
+A future project-proof adapter uses a separate config digest, scope and projection;
+it must not broaden or rewrite native schema 1.0.0 or its pinned configuration.
+Proof-only commits need their own persisted revision in a separately negotiated
+notification contract. The first notification schema must not silently acquire
+proof semantics. Mission readiness, accepted proof requirements, authored status,
+publication and CI outcomes remain separate.
