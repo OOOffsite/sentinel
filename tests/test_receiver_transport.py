@@ -248,5 +248,44 @@ class EventStream(Case):
                 self.assertEqual(fetch(base + '/api/v2/events', headers=headers)[0], 403)
 
 
+class DocumentNavigation(Case):
+    CLICK = {'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-User': '?1'}
+
+    def test_user_navigation_from_another_loopback_page_opens_only_the_two_documents(self):
+        with receiver(self.folder) as base:
+            for site in ('same-site', 'cross-site'):
+                for path in ('/', '/simulation.html'):
+                    with self.subTest(site=site, path=path):
+                        request = urllib.request.Request(base + path, headers={**self.CLICK, 'Sec-Fetch-Site': site})
+                        with urllib.request.urlopen(request, timeout=8) as response:
+                            self.assertEqual(response.status, 200)
+                            self.assertEqual(response.headers['Cross-Origin-Opener-Policy'], 'same-origin')
+
+    def test_every_other_cross_page_request_stays_refused(self):
+        with receiver(self.folder) as base:
+            for site in ('same-site', 'cross-site'):
+                click = {**self.CLICK, 'Sec-Fetch-Site': site}
+                cases = {
+                    'no mode': {**click, 'Sec-Fetch-Mode': None}, 'fetch': {**click, 'Sec-Fetch-Mode': 'cors'},
+                    'nested navigation': {**click, 'Sec-Fetch-Mode': 'nested-navigate'},
+                    'iframe': {**click, 'Sec-Fetch-Dest': 'iframe'}, 'no dest': {**click, 'Sec-Fetch-Dest': None},
+                    'script navigation': {**click, 'Sec-Fetch-User': None}, 'user ?0': {**click, 'Sec-Fetch-User': '?0'},
+                    'foreign origin': {**click, 'Origin': 'https://other.example'},
+                    'own origin': {**click, 'Origin': base}, 'null origin': {**click, 'Origin': 'null'},
+                    'bad host': {**click, 'Host': 'other.example'},
+                }
+                for label, headers in cases.items():
+                    with self.subTest(site=site, case=label):
+                        sent = {key: value for key, value in headers.items() if value is not None}
+                        self.assertEqual(fetch(base + '/', headers=sent)[0], 403)
+                for path in ('/assets/live-adapter.js', '/api/v1/status', '/api/v1/roster', '/api/v1/snapshot',
+                             '/api/v1/history', '/api/v2/snapshot', '/api/v2/events', '/missing'):
+                    with self.subTest(site=site, path=path):
+                        self.assertEqual(fetch(base + path, headers=click)[0], 403)
+                with self.subTest(site=site, method='POST'):
+                    self.assertEqual(post(base, log_batch(), headers=click)[0], 403)
+                    self.assertEqual(fetch(base + '/', data=b'{}', headers=click)[0], 403)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -365,6 +365,7 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
             overlay_script=' http://127.0.0.1:4788/overlay.js' if overlay else ''
             overlay_frame='; frame-src http://127.0.0.1:4788' if overlay else ''
             self.send_response(status); self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(len(body))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('Content-Security-Policy',f"default-src 'self'; script-src 'self'{overlay_script}; style-src 'self' 'unsafe-inline'; connect-src {connect_src}; img-src 'self' data:; frame-ancestors 'none'{overlay_frame}")
+            if ctype.startswith('text/html'): self.send_header('Cross-Origin-Opener-Policy','same-origin')  # sever the opener
             if entry is not None:
                 self.send_header('X-Sentinel-Entry-Source',entry.source)
                 self.send_header('X-Sentinel-Entry-SHA256',entry.sha256)
@@ -393,8 +394,13 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
                         current=store.counters()
                 except (OSError,sqlite3.Error): return  # headers are out; closing makes the client resync
             finally: streams.release()
+        def user_navigation(self):
+            """A person following a link from another page: only the two documents, never data or assets."""
+            return (urlsplit(self.path).path in {'/','/simulation.html'} and self.headers.get('Host') in hosts
+                and self.headers.get('Origin') is None and self.headers.get('Sec-Fetch-Mode')=='navigate'
+                and self.headers.get('Sec-Fetch-Dest')=='document' and self.headers.get('Sec-Fetch-User')=='?1')
         def do_GET(self):
-            if not self.allowed(): return self.send(403,{'error':'local requests only'})
+            if not (self.allowed() or self.user_navigation()): return self.send(403,{'error':'local requests only'})
             p=urlsplit(self.path); q=parse_qs(p.query)
             try:
                 if p.path in WEB_ROUTES:
