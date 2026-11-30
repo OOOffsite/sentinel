@@ -466,10 +466,9 @@ test('unsupported v2 route falls back to v1 with the identical replay cursor',as
  assert.equal(h.ui.traffic.data.tag,'UNSUPPORTED');
  assert.equal(kpi(h,'messages').value,'—');
  h.emit('comparison-control',{action:'seek',value:50});
- h.reply(4,fixtureStatus);h.reply(5,fixtureRoster);h.reply(6,null,404);await settle();
- assert.equal(h.calls[6].url,'/api/v2/snapshot?at=50');
- assert.equal(h.calls[7].url,'/api/v1/snapshot?at=50');
- h.reply(7,snapshot(50));await settle();
+ // Absence is remembered: the replay goes straight to v1 with the same cursor.
+ assert.equal(h.calls[6].url,'/api/v1/snapshot?at=50');
+ h.reply(4,fixtureStatus);h.reply(5,fixtureRoster);h.reply(6,snapshot(50));await settle();
  assert.equal(h.ui.timeline.data.value,50);
 });
 
@@ -593,4 +592,100 @@ test('empty retained transport feed preserves unknown history completeness',asyn
  assert.equal(h.ui.events.data.emptyNote,'Retained receipts; history completeness unknown.');
  assert.equal(h.ui.traffic.data.available,true);
  assert.equal(kpi(h,'messages').value,0,'an available retained window can contain zero rows without claiming complete history');
+});
+
+// Failure behaviour of the polling and replay paths.
+const lastView=h=>({source:h.ui.shell.data.source,detail:h.ui.shell.data.errorDetail||''});
+
+test('a failed read names the fixed path, status and an allowlisted reason only',async()=>{
+ const h=await initialized();await h.poll();
+ h.reply(5,{error:'journal unavailable'},503);await settle();
+ assert.equal(lastView(h).source,'UNAVAILABLE · LAST VIEW');
+ assert.equal(lastView(h).detail,'GET /api/v2/snapshot: HTTP 503, journal unavailable.');
+ await h.poll();h.reply(3+3,{error:'SECRET /Users/someone token=abc'},500);await settle();
+ assert.equal(lastView(h).detail,'GET /api/v1/status: HTTP 500.');
+ assert.doesNotMatch(JSON.stringify(h.ui.shell.data),/SECRET|token=abc/);
+});
+
+test('timeout and network failures are distinguished without a query string',async()=>{
+ const h=await initialized();h.emit('comparison-control',{action:'seek',value:50});
+ h.calls[5].reject(new TypeError('fetch failed: http://127.0.0.1/private'));await settle();
+ assert.equal(lastView(h).detail,'GET /api/v2/snapshot: network error.');
+ const t=await initialized({cooperativeAbort:false});await t.poll();await t.fire(t.timeoutIds()[0]);
+ assert.equal(lastView(t).detail,'Observation read timed out.');
+});
+
+test('a failed replay read is retried at the selected cursor until it succeeds',async()=>{
+ const h=await initialized();h.emit('comparison-control',{action:'seek',value:50});
+ h.reply(5,{error:'journal unavailable'},503);await settle();
+ await h.poll();assert.equal(h.calls[8]?.url,'/api/v2/snapshot?at=50');
+ h.respond(6,snapshot(50));await settle();
+ assert.equal(h.ui.timeline.data.value,50);assert.equal(h.ui.shell.data.source,'OBSERVED · REPLAY');
+ await h.poll();assert.equal(h.calls.length,9,'a successful replay does not keep polling');
+});
+
+test('a rejected replay cursor is not retried forever',async()=>{
+ const h=await initialized();h.emit('comparison-control',{action:'seek',value:50});
+ h.reply(5,{error:'invalid query'},400);await settle();
+ await h.poll();assert.equal(h.calls.length,6);
+});
+
+test('pausing before the first snapshot still obtains one',async()=>{
+ const h=harness();h.emit('sentinel-control',{action:'pause'});await settle();
+ assert.equal(h.calls.length,6);h.respond(3,snapshot());await settle();
+ assert.equal(h.ui.shell.data.source,'OBSERVED · REPLAY');assert.equal(h.ui.timeline.data.value,100);
+});
+
+test('v2 absence is remembered until an explicit Follow re-probes it',async()=>{
+ const h=harness();
+ const legacy=async start=>{h.reply(start,fixtureStatus);h.reply(start+1,fixtureRoster);h.reply(start+2,{error:'not found'},404);await settle();h.reply(start+3,snapshot());await settle();};
+ await legacy(0);await h.poll();
+ assert.equal(h.calls[6].url,'/api/v1/snapshot');
+ h.reply(4,fixtureStatus);h.reply(5,fixtureRoster);h.reply(6,snapshot());await settle();
+ h.emit('sentinel-control',{action:'live'});
+ assert.equal(h.calls[9].url,'/api/v2/snapshot');
+});
+
+test('marks and selection survive an ordinary pause, mark and Follow cycle',async()=>{
+ const h=await initialized();h.emit('event-select',{id:'100'});h.emit('time-control',{action:'mark'});
+ h.emit('sentinel-control',{action:'pause'});h.respond(3,snapshot(100));await settle();
+ h.emit('time-control',{action:'mark'});h.emit('sentinel-control',{action:'live'});h.respond(6,snapshot(110,[log(100),log(110)]));await settle();
+ assert.equal(h.ui.comparison.data.marks.length,2);
+ assert.equal(h.ui.events.data.selected,100);assert.equal(h.detail.hidden,false);
+});
+
+test('malformed responses are rejected and the last good view is retained',async()=>{
+ const bad=[
+  [{...fixtureStatus,namespace:7},fixtureRoster,snapshot(),'/api/v1/status'],
+  [fixtureStatus,{not:'an array'},snapshot(),'/api/v1/roster'],
+  [fixtureStatus,fixtureRoster,{...snapshot(),seats:null},'/api/v2/snapshot'],
+  [fixtureStatus,fixtureRoster,{...snapshot(),cursor:'110'},'/api/v2/snapshot']];
+ for(const [status,roster,observation,path] of bad){
+  const h=await initialized();await h.poll();
+  h.reply(3,status);h.reply(4,roster);h.reply(5,{schema_version:'2.0.0',observation,native:{payload:null}});await settle();
+  assert.deepEqual(lastView(h),{source:'UNAVAILABLE · LAST VIEW',detail:'GET '+path+': invalid response.'});
+  assert.equal(h.ui.timeline.data.value,100);
+  h.emit('scope-change',{field:'search',value:'lead'});
+  assert.equal(h.ui.inspector.data.title,'foundation.lead','controls still work on the retained view');
+ }
+});
+
+test('a render failure never leaves the header claiming live success, and recovers',async()=>{
+ const h=await initialized();let broken=true,kpis=h.ui.kpis.data;
+ Object.defineProperty(h.ui.kpis,'data',{configurable:true,get:()=>kpis,set:value=>{if(broken&&value.at(-1).value==='110')throw new Error('SECRET render detail');kpis=value;}});
+ await h.poll();h.respond(3,snapshot(110));await settle();
+ assert.deepEqual(lastView(h),{source:'UNAVAILABLE · LAST VIEW',detail:'The view could not be rendered.'});
+ assert.equal(h.ui.timeline.data.value,100,'previous state is restored');
+ broken=false;await h.poll();h.respond(6,snapshot(110));await settle();
+ assert.equal(h.ui.shell.data.source,'OBSERVED · FOLLOW');assert.equal(lastView(h).detail,'');
+});
+
+test('the observed footer shows the safe failure cause and leaves simulation text alone',()=>{
+ const selectors=['#projectTitle','#clock','#clockLabel','#source','#version','#status','#namespace','#viewSummary','#connectionNote'];
+ for(const [simulated,expected] of [[false,'Monitor unavailable · last view unverified. GET /api/v1/status: HTTP 503.'],[true,'Fixture notice']]){
+  const h=componentHarness(),{instance,nodes}=h.make('sentinel-shell',selectors);
+  instance.simulated=simulated;nodes['#source'].classList={toggle(){}};
+  instance.update({available:false,notice:'Fixture notice',errorDetail:'GET /api/v1/status: HTTP 503.'});
+  assert.equal(nodes['#connectionNote'].textContent,expected);
+ }
 });
