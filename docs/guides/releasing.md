@@ -2,6 +2,46 @@
 
 This guide covers releases from **OOOffsite/sentinel** to GitHub and the **sentinel-openrig** Python distribution on PyPI. A successful local build does not by itself publish an artifact or establish registry name ownership.
 
+## 0.6.0 publication record
+
+Published on **2026-11-30**, in order: GitHub tag/release at 09:41:13 UTC, then
+PyPI package uploads at 09:41:24–26 UTC. Tag `v0.6.0` points to
+`601b22950117c41890aca06059fb9b664a04ca89`. This is the minor alpha release for
+asynchronous reporting, intake diagnostics, browser recovery and future-clock
+recovery; follow-on evidence adapters are outside its scope.
+
+- [GitHub release and artifacts](https://github.com/OOOffsite/sentinel/releases/tag/v0.6.0)
+- [PyPI 0.6.0](https://pypi.org/project/sentinel-openrig/0.6.0/)
+- [Release build and installed-wheel matrix](https://github.com/OOOffsite/sentinel/actions/runs/46392238372): build and all four Linux Python 3.11–3.14 wheel jobs passed, with 97 Python tests and 85 Node tests, zero skips, and the exact pinned exporter.
+- [Published provenance](https://github.com/OOOffsite/sentinel/releases/download/v0.6.0/PROVENANCE.json) and [checksums](https://github.com/OOOffsite/sentinel/releases/download/v0.6.0/SHA256SUMS).
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `sentinel_openrig-0.6.0-py3-none-any.whl` | `70d437df4259680a357c41524dfc215460620934ad91292707bb75c2c8508ad8` |
+| `sentinel_openrig-0.6.0.tar.gz` | `645803ca544c3bbf85cb5b2c47d81f8ddd517e067a265c2c2d7d8c7df691a8a4` |
+
+GitHub and PyPI hashes match the checked build artifacts. Registry metadata
+confirms Python 3.11+, Apache-2.0, no Python runtime dependencies and neither file
+yanked. Fresh installation directly from PyPI is tracked separately from these
+completed publication checks.
+
+Independent review passed the tested core scope. The actual PyPI-installed 0.5.0
+package verified no-future snapshot/raw-row parity, reopening a migrated journal,
+appending rows, and reopening with the new projection. An installed local 0.6.0
+candidate on an isolated real OpenRig source verified exporter outage and durable
+pending recovery, duplicate retries, checkpoint identity/history preservation,
+browser replay and automatic Follow updates. Browser console checks returned no
+warnings or errors. All 47 runtime files in the final CI wheel were byte-identical
+to that live-tested candidate; the final wheel also passed the Linux matrix.
+
+The [performance report](../PERFORMANCE.md#060-clock-recovery-measurement) records
+the completed 1,291,336-row synthetic comparison, including increased ingest and
+snapshot costs. It does not establish sustained capacity, peak WAL requirements
+or concurrent exporter timeout behavior. Real hidden-tab behavior, Safari/Firefox
+and the optional overlay under COOP were not browser-qualified. No unrelated
+consumer was upgraded or restarted. This documentation follow-up records results
+without replacing the immutable tag or package artifacts.
+
 ## 0.5.0 publication record
 
 Published on **2026-11-30 (America/New_York)**, in order: GitHub tag/release, then PyPI. Annotated tag `v0.5.0` points to `f2174d45144b8754e01a9d433e953c4049f86d86`. This is one minor alpha release; dev1–dev6 remain accurately labeled local development checkpoints.
@@ -40,7 +80,7 @@ A fresh, disposable environment installed `sentinel-openrig==0.4.0` directly fro
 
 This first publication used a securely injected publishing token. No TestPyPI upload was performed and no PyPI Trusted Publisher configuration is claimed. The tagged artifacts remain immutable; subsequent documentation updates on `main` record publication without replacing those artifacts.
 
-For the current minor release candidate, see [0.6.0 upgrade and acceptance](release-0.6.0.md).
+For the current minor release, see [0.6.0 upgrade and acceptance](release-0.6.0.md).
 
 ## Current release decisions
 
@@ -116,6 +156,11 @@ Production publication is a separate explicit selection after review. Tags and v
 
 Record the reviewed Git commit, matching version tag, artifact hashes, fixture results, TestPyPI installation result, and workflow run URL. Update [the changelog](../../CHANGELOG.md) and [status](../STATUS.md) with what actually happened. Add registry/build/deployment badges only when their targets exist and their meaning is accurate.
 
-The current prototype must still pass interoperability tests against the installed OpenRig version and exporter commit `1beecce96befec880a93f60b11d83b44d7347620` before any production-readiness claim. Actual materialization, live model sessions, remote security, retention, and sustained capacity remain independent validation work. Publishing an alpha package does not complete those gates.
+The 0.6.0 core passed the isolated real OpenRig 0.7.21 source-to-browser acceptance
+described above with exporter commit `1beecce96befec880a93f60b11d83b44d7347620`.
+That scope does not qualify every installed OpenRig version or deployment.
+Consumer-specific materialization and adoption, remote security, retention and
+sustained capacity remain independent validation work. Publishing an alpha
+package does not complete those gates.
 
 Use the [GitHub Pages guide](github-pages.md) for the static documentation site. Its deployment does not expose or start Sentinel's local receiver.
