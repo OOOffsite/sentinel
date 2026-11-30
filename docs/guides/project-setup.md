@@ -1,6 +1,6 @@
 # Project preparation
 
-`sentinel-project` validates a project definition and prepares isolated resources. It never launches agents. This standalone repository includes schemas, not the full Atlas parent project kit.
+`sentinel-project` validates a project definition and prepares isolated resources. It never launches agents. Use the supplied schemas to define your own project.
 
 ## Declare the inputs
 
@@ -12,7 +12,7 @@ A project manifest references its roster, ordered missions, mission briefs, guid
 sentinel-project validate /absolute/path/to/project.json
 ```
 
-The original `projects/atlas` and `projects/example-docs` paths belong to a separate parent kit and are not supplied here. Do not treat the minimal receiver roster as a complete project manifest.
+The minimal receiver roster is a receiver example, not a complete project-preparation manifest.
 
 ## Review a preparation plan
 

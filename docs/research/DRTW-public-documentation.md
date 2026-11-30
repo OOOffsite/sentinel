@@ -4,11 +4,11 @@
 
 ## Discovery
 
-L1: The repository is Python 3.11+ with no runtime dependencies, HTML dashboards, JSON Schema, OpenAPI, and unittest/jsonschema fixtures. An existing local development environment supplies markdown-it-py 4.2.0 and mdurl 0.1.2. No installation was needed for this work.
+L1: The repository is Python 3.11+ with no runtime dependencies, HTML dashboards, JSON Schema, OpenAPI, and unittest/jsonschema fixtures. The documentation build pins markdown-it-py 4.2.0 and mdurl 0.1.2 as build-time dependencies.
 
 L2: Python pathlib/shutil/html.parser provide static assembly and local-link validation; browsers supply responsive CSS, native disclosure controls, buttons, and reduced-motion preferences. Python does not supply a Markdown parser.
 
-L3: Installed DRTW, UI Studio, and Sites guidance favor reusable primitives, static output, original identity, and rendered verification. No existing project design system or docs generator was present.
+L3: Installed DRTW, UI Studio, and Sites guidance favor reusable primitives, static output, original identity, and rendered verification. The project uses its own visual tokens and a small static builder.
 
 L4: Primary docs and registries were fetched for markdown-it-py, Python-Markdown, MkDocs, Sphinx, and VitePress. These sources were text-inspected for architecture, compatibility, and licensing, not installed to manufacture comparison results.
 
@@ -33,9 +33,9 @@ Scores are 0–5: 1 poor fit, 3 workable with tradeoffs, 5 strong fit. Weights: 
 
 | Rank | Candidate | Pros | Cons |
 | --- | --- | --- | --- |
-| 1 | markdown-it-py | Already available; CommonMark; MIT; Python; server-rendered static HTML. | Needs thin template/link adapter. |
+| 1 | markdown-it-py | CommonMark; MIT; Python; server-rendered static HTML. | Needs thin template/link adapter. |
 | 2 | MkDocs | Complete docs system and static deployment conventions. | New generator/theme integration for a small bespoke marketing surface. |
-| 3 | Python-Markdown | Established Python parser with table/TOC extensions; BSD-3-Clause. | Not already installed here; not CommonMark. |
+| 3 | Python-Markdown | Established Python parser with table/TOC extensions; BSD-3-Clause. | Different extension model; not CommonMark. |
 
 **Adopted:** adapt markdown-it-py 4.2.0 with pinned mdurl 0.1.2 for build time only. Also adopt GitHub Pages Actions, static metadata badges, and the repository-owned wiki pattern. Choice is based on existing availability and scope fit, not a claim of audited superiority.
 

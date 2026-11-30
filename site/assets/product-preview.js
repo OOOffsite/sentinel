@@ -11,6 +11,13 @@
   }
   const ids = data.roster.map(r => `${r.team}.${r.seat}`);
   const roster = new Map(data.roster.map((r, i) => [ids[i], r]));
+  const teamNames = new Map(data.teams.map(t => [t.id, t.name]));
+  const displayId = id => {
+    if (!id) return '';
+    const [group, ...seat] = id.split('.');
+    return `${teamNames.get(group) || group} / ${seat.join('.')}`;
+  };
+  $('team').replaceChildren(new Option('All teams', 'all'), ...data.teams.map(t => new Option(t.name, t.id)));
   const tone = {idle:.28,planning:.65,coding:1,review:.85,testing:.9,syncing:.95,blocked:.65,offline:.15,unknown:.35};
   const format = time => `${String(Math.floor(time / 60000)).padStart(2, '0')}:${String(Math.floor(time / 1000) % 60).padStart(2, '0')}`;
   const text = (id, value) => { $(id).textContent = value; };
@@ -20,7 +27,7 @@
     if (value !== undefined) node.textContent = value;
     return node;
   };
-  let mode = 'simulation', moment = 0, team = 'all', selected = 'foundation.lead';
+  let mode = 'simulation', moment = 0, team = 'all', selected = ids[0];
   const host = $('shared-mesh');
   const shadow = host.attachShadow({mode:'open'});
   try {
@@ -53,7 +60,7 @@
   const meshRoster = data.planned.map(r => ({id:r.seat,team:r.team,label:r.seat.split('.').slice(1).join('.'),lead:r.seat.endsWith('.lead')}));
   const simulatedLinks = data.teams.flatMap(t => ids.filter(id => id.startsWith(t.id+'.') && id !== t.id+'.lead').map(id => ({from:t.id+'.lead',to:id,alpha:.16})));
   for (let i=0;i<data.teams.length;i++) for (let j=i+1;j<data.teams.length;j++) simulatedLinks.push({from:data.teams[i].id+'.lead',to:data.teams[j].id+'.lead',alpha:.34});
-  const describe = event => [event.data.mission,event.data.agent,event.data.target ? '→ '+event.data.target : '',event.data.state,event.data.result].filter(Boolean).join(' · ') || event.type;
+  const describe = event => [event.data.mission,displayId(event.data.agent),event.data.target ? '→ '+displayId(event.data.target) : '',event.data.state,event.data.result].filter(Boolean).join(' · ') || event.type;
 
 
   function selectionOptions() {
@@ -62,14 +69,14 @@
       for (const t of data.teams.filter(t => team === 'all' || t.id === team)) {
         const group = document.createElement('optgroup');
         group.label = t.name;
-        for (const id of ids.filter(id => id.startsWith(`${t.id}.`))) group.append(new Option(id, id));
+        for (const id of ids.filter(id => id.startsWith(`${t.id}.`))) group.append(new Option(displayId(id), id));
         $('agent').append(group);
       }
       if (team !== 'all' && !selected.startsWith(`${team}.`)) selected = `${team}.lead`;
-      if (!roster.has(selected)) selected = team === 'all' ? 'foundation.lead' : `${team}.lead`;
+      if (!roster.has(selected)) selected = team === 'all' ? ids[0] : `${team}.lead`;
     } else {
       const seats = data.observed[moment].seats;
-      for (const seat of seats) $('agent').append(new Option(seat.seat, seat.node_id));
+      for (const seat of seats) $('agent').append(new Option(displayId(seat.seat), seat.node_id));
       if (!seats.some(seat => seat.node_id === selected)) selected = seats[0].node_id;
     }
     $('agent').value = selected;
@@ -104,7 +111,7 @@
         const fixture = mode === 'observed' ? data.observed[moment].seats.find(s => s.seat === id) : null;
         const state = item?.state || fixture?.activity || 'unknown';
         const seat = make('i', 'product-seat');
-        seat.title = `${id} · ${state}`;
+        seat.title = `${displayId(id)} · ${state}`;
         seat.style.setProperty('--seat-color', state === 'blocked' ? '#ff637e' : t.color);
         seat.style.setProperty('--seat-opacity', team !== 'all' && team !== t.id ? '.08' : String(tone[state] ?? (state === 'working' ? 1 : .35)));
         strip.append(seat);
@@ -142,7 +149,7 @@
     }));
     mesh.data = {origin:simulated?'simulated':'observed', label:simulated?'RECORDED SIMULATION':'SYNTHETIC FIXTURE',
       summary:simulated?'Included fictional recording':'Example observations · no fleet connection',
-      centerTitle:simulated?'ATLAS':'SYNTHETIC PREVIEW', centerSubtitle:simulated?'RECORDED SIMULATION':'ROSTER / OBSERVATIONS',
+      centerTitle:simulated?'DEMO FLEET':'SYNTHETIC PREVIEW', centerSubtitle:simulated?'RECORDED SIMULATION':'ROSTER / OBSERVATIONS',
       teams:data.teams,roster:meshRoster,agents,visible:new Set(ids.filter(id => team === 'all' || id.startsWith(team+'.'))),
       selected:simulated?selected:snapshot.seats.find(s=>s.node_id===selected)?.seat,
       tones:simulated?tone:{working:1,idle:.48,'needs-input':.85,unknown:.35,unobserved:.15},
@@ -169,7 +176,7 @@
       text('graph-status', `${visible.length} visible / 128 logical seats`);
       text('state-tag', agent.state.toUpperCase());
       text('agent-name', r.seat);
-      text('agent-meta', `${r.team} / ${r.cell} · ${r.runtime}`);
+      text('agent-meta', `${teamNames.get(r.team)} / ${r.cell} · ${r.runtime}`);
       fields([['Activity', agent.state], ['Mission', agent.mission || '—'], ['Ownership', r.scope],
         ['Heartbeat', agent.heartbeat === null ? 'Unknown' : format(agent.heartbeat)], ['Tx / Rx', `${agent.tx} / ${agent.rx}`]]);
       renderEvents(snapshot.events);
@@ -185,7 +192,7 @@
       text('links', 'NO MESSAGE LINKS');
       text('state-tag', agent.activity.toUpperCase());
       text('agent-name', agent.seat.split('.').slice(1).join('.'));
-      text('agent-meta', `${agent.seat.split('.')[0]} · ${agent.runtime}`);
+      text('agent-meta', `${teamNames.get(agent.seat.split('.')[0])} · ${agent.runtime}`);
       fields([['Activity', agent.activity], ['Presence', agent.presence], ['Sample age', `${agent.sample_age_seconds}s`],
         ['Needs input', agent.needs_input], ['Messages', 'Unavailable']]);
       $('events').replaceChildren();
@@ -207,7 +214,7 @@
     $('mode-simulation').setAttribute('aria-pressed', String(mode === 'simulation'));
     $('mode-observed').setAttribute('aria-pressed', String(mode === 'observed'));
     $('legend').hidden = mode !== 'simulation';
-    text('origin', mode === 'simulation' ? 'Included simulation · recorded sample data' : 'Observed UI · synthetic fixtures, not live data');
+    text('origin', mode === 'simulation' ? 'Fictional team · simulated sample data' : 'Observed UI · synthetic fixtures, not live data');
     text('mode-note', mode === 'simulation' ? 'Shared UI · recorded simulation' : 'Shared UI · synthetic observation fixtures');
     text('mesh-title', mode === 'simulation' ? '128-seat constellation' : 'Observed mesh');
     text('kpi-label-seats', mode === 'simulation' ? 'Visible seats' : 'Fixture / planned seats');
@@ -216,7 +223,7 @@
     text('kpi-label-fourth', mode === 'simulation' ? 'Journal cursor' : 'Historical completeness');
     text('events-title', mode === 'simulation' ? 'Recorded events' : 'Observation boundary');
     text('moment-label', mode === 'simulation' ? 'Recorded moment' : 'Fixture freshness');
-    text('description', mode === 'simulation' ? 'Explore three frozen moments from the included Atlas simulation. All activity and message evidence shown here is fictional.' : 'Two synthetic examples rendered by the actual observed mesh: fresh supported samples, then samples older than the 90-second TTL. No directed message evidence is available.');
+    text('description', mode === 'simulation' ? 'Explore three frozen moments from a fictional software team. All activity and message evidence shown here is simulated.' : 'Two synthetic examples rendered by the actual observed mesh: fresh supported samples, then samples older than the 90-second TTL. No directed message evidence is available.');
     $('moment').value = '0';
     $('moment').max = mode === 'simulation' ? '2' : '1';
     $('ticks').replaceChildren(...(mode === 'simulation' ? ['00:45', '01:30', '02:30'] : ['Fresh sample · 5s age', 'Stale sample · 120s age']).map(label => make('span', '', label)));

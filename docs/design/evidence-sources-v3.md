@@ -1,6 +1,6 @@
 # Evidence sources v3 wire contract
 
-Date: 2026-11-30. Status: **backend implemented with source/store/HTTP tests for the 0.7.0a0 follow-on; not installed-runtime or UI acceptance.** Reuses the adopted GitHub Actions reader and the independently repaired desktop projection. No simulated source replaces missing evidence.
+Date: 2026-11-30. Status: **shipped in 0.7.0a0** with source, installed-package and bounded browser acceptance. [Release evidence](../guides/release-0.7.0a0.md) records the exact scope. Live consumer adoption, private-source qualification and sustained load remain separate.
 
 ## Explicit activation
 

@@ -10,6 +10,6 @@ Date:2026-11-30 UTC. Consumer: Sentinel live UI. The user specified the existing
 | Existing Sentinel CLI/CSP/Host guard | Existing package | Add explicit flags; allow exact loopback resources, retain default policy and exporter guards. |
 | Existing Sentinel footer/grid | Existing UI | Reserve the complete external launcher footprint after mount; do not restyle the shared shadow UI or cover primary modules. |
 
-A second monitor/proxy, exported private credentials, hardcoded Atlas scope, runtime config/schema changes, and per-harness adapters were rejected as unnecessary or incompatible with the request. The shared service owns its controlled actions; opening it does not authorize or execute an action. Sentinel's telemetry and readiness claims remain independent.
+A second monitor/proxy, exported private credentials, hardcoded consumer scope, runtime config/schema changes, and per-harness adapters were rejected as unnecessary or incompatible with the request. The shared service owns its controlled actions; opening it does not authorize or execute an action. Sentinel's telemetry and readiness claims remain independent.
 
 The observed external script SHA256 was `6ff3b5d2faa6f67b11a5814179cb46256116e82cadd4cc90519847dc26a0040f`. Its UHarnessv1 contract was inspected alongside the current UNH contract/definition-of-done/verification. This is point-in-time compatibility evidence, not a vendored/SRI pin or a guarantee about later service changes.

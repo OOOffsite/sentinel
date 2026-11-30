@@ -23,7 +23,7 @@ Missing or unsupported fields remain unknown. Old or future timestamps, stale fl
 
 The API returns `communication_available: false`. Directed-message particles and coding/testing/review claims require stronger evidence.
 
-### Clock admission and recovery — unreleased
+### Clock admission and recovery — available since 0.6.0
 
 Legacy metric projection now admits a row only when `observed_ns <= received_ns`
 for that row's persisted receipt. The allowance is zero. A row that was ahead at
@@ -58,7 +58,7 @@ Historical completeness remains unknown across daemon restarts. Keep checkpoint-
 
 Report process existence, terminal progress, and structured telemetry advancement separately. None establishes the others.
 
-## Receiver notifications and browser state — unreleased
+## Receiver notifications and browser state — available since 0.6.0
 
 The `/api/v2/events` stream reports the latest committed legacy cursor and highest
 inserted native sample ID. A native-only sample can advance the latter without

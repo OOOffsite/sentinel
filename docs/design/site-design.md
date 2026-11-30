@@ -33,7 +33,7 @@ Sources were fetched as text on 2026-11-24. These observations are about informa
 - `tools/build_product_preview.py --check` verifies the fixture data and mirrored shared module/style without Node or network access. Regeneration imports the pure shared simulation reducer for an independent projection comparison.
 - `site/docs-template.html` accepts `{{TITLE}}`, `{{CONTENT}}`, `{{TOC}}`, and `{{ROOT}}`; the root prefix ends in `/`.
 - The template expects rendered Markdown content to supply the document's `h1`.
-- The parent builder owns Markdown rendering, title escaping, local link rewriting, generated HTML, and copying source contracts and license.
+- The site builder handles Markdown rendering, title escaping, local link rewriting, generated HTML, and copying source contracts and license.
 - Documentation lives at `docs/.../*.html` with the same stem as its Markdown sources.
 - Styles and JavaScript are shared by marketing and documentation pages.
 - The dedicated brand worker supplies the self-contained README banner SVG under `site/assets/brand/`.
@@ -42,6 +42,6 @@ Sources were fetched as text on 2026-11-24. These observations are about informa
 
 ## Verification and limitations
 
-Source-level checks passed: HTML parsing with no duplicate IDs in both source pages, SVG XML parsing of the provisional favicon, and `node --check site/assets/site.js`. Calculated contrast ratios for main text pairs range from 5.82:1 to 14.09:1; the tested pairs include muted and dim text, cyan links, and dark text on lime. Keyboard focus, semantic buttons, descriptive link text, explicit illustration labels, a skip link, mobile navigation disclosure, and reduced-motion styling are implemented. Responsive breakpoints are provided for narrow, medium, and wide screens. The parent agent owns actual rendered browser verification and the integrated documentation/link build check.
+Source-level checks passed: HTML parsing with no duplicate IDs in both source pages, SVG XML parsing of the provisional favicon, and `node --check site/assets/site.js`. Calculated contrast ratios for main text pairs range from 5.82:1 to 14.09:1; the tested pairs include muted and dim text, cyan links, and dark text on lime. Keyboard focus, semantic buttons, descriptive link text, explicit illustration labels, a skip link, mobile navigation disclosure, and reduced-motion styling are implemented. Responsive breakpoints are provided for narrow, medium, and wide screens. Rendered browser verification and the integrated link check remain distinct from source-level checks.
 
 The attempted system-Python run of `tests/test_module.py` failed before running tests because `jsonschema` was not installed in that interpreter. No dependency installation, fleet launch, telemetry test, or deployment was performed by the site worker. Static-site preparation does not establish runtime adoption, upstream compatibility, sustained capacity, or accessibility conformance.

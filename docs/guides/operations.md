@@ -40,7 +40,7 @@ node "$RUN_DIR/sentinel/exporter/telemetry-otlp.mjs" \
   --poll-ms 2000 --seat-poll-ms 5000
 ```
 
-Clone once; subsequent runs use the same pinned checkout. The illustrated flags are the original Atlas defaults. For a prepared project, use its generated `exporter-plan.json`. Preserve checkpoint-bound flags on restart. These commands are documented setup, not evidence that interoperability was executed in this release preparation.
+Clone once; subsequent runs use the same pinned checkout. The illustrated flags are example settings; select values for your verified deployment. For a prepared project, use its generated `exporter-plan.json`. Preserve checkpoint-bound flags on restart. These commands are documented setup, not evidence that interoperability was executed in this release preparation.
 
 ## Establish identity
 
@@ -68,9 +68,9 @@ Read `/api/v1/status`, `/api/v1/snapshot`, and exporter output. Compare source t
 | Port already in use | Choose another free loopback port; do not stop an unrelated process. |
 | Incomplete preparation | Inspect generated receipts, worktrees, branches before retry. |
 | Fresh API, blank or broken dashboard | Compare the running receiver version with the installed package and the HTML's required asset routes. API receipt does not prove UI delivery. |
-| Browser says `local requests only` | Capture Host, Origin and Fetch Metadata headers. The unreleased receiver permits user-activated top-level navigation to the two HTML documents with an allowed Host and no Origin; API/assets keep their guards. Use the configured loopback origin and the [document navigation contract](../reference/api.md#read-routes). |
+| Browser says `local requests only` | Capture Host, Origin and Fetch Metadata headers. Since 0.6.0, the receiver permits user-activated top-level navigation to the two HTML documents with an allowed Host and no Origin; API/assets keep their guards. Use the configured loopback origin and the [document navigation contract](../reference/api.md#read-routes). |
 
-## Read failures and change notifications — unreleased
+## Read failures and change notifications — available since 0.6.0
 
 The dashboard bounds a read attempt to eight seconds and reports its GET route,
 HTTP status and a fixed receiver reason when available. Network failures,
@@ -85,7 +85,7 @@ session until an explicit Follow action re-probes v2. Normal Follow preserves
 comparison marks; a namespace change, receiver-epoch change or regressing journal
 counter clears them.
 
-The receiver also provides the optional [change notification stream](../reference/api.md#change-notifications--unreleased)
+The receiver also provides the optional [change notification stream](../reference/api.md#change-notifications--available-since-060)
 at `/api/v2/events`. It emits committed legacy/native counters and receiver pings,
 not observations. A native-only insert can notify a reader without moving the
 legacy cursor. The dashboard reads snapshots after notifications, coalesces bursts
@@ -101,7 +101,7 @@ lifetime target, which can overrun during in-flight work. Rotation does not rese
 the receiver epoch or turn notifications into replayable history. A healthy
 stream does not prove source reachability, successful intake or fresh seat evidence.
 
-Intake rejections now include fixed [diagnostic codes](../reference/api.md#intake-error-details--unreleased).
+Intake rejections now include fixed [diagnostic codes](../reference/api.md#intake-error-details--available-since-060).
 The pinned exporter does not make these bodies visible in the browser. The
 independent `/api/v2/intake` projection supplies request counts to the coverage
 panel instead: requests, rejected, empty and fixed rejection types. These are
@@ -115,12 +115,12 @@ without making the observation unavailable. A 404/405 marks the capability absen
 Follow re-probes it. Saturated counts display `≥` rather than a false exact total.
 An accepted empty batch or exact duplicate can return 200 without moving a journal
 counter. A failed response write can leave committed data uncounted. See the
-[intake scope and limits](../reference/api.md#receiver-intake-counts--unreleased).
+[intake scope and limits](../reference/api.md#receiver-intake-counts--available-since-060).
 Do not alter checkpoint identity or reset history to force visible advancement.
 
 ## Upgrade a running consumer
 
-The unreleased [clock recovery](../design/future-clock-recovery.md) uses zero
+The [clock recovery introduced in 0.6.0](../design/future-clock-recovery.md) uses zero
 allowance between source time and each row's persisted receiver time. Check clock
 alignment before switching, especially across hosts or VMs: even a small positive
 source offset can make a field unknown. Waiting for wall time or retrying an
@@ -130,8 +130,8 @@ does not establish admission for display.
 
 First open adds a per-field index, admitted metric projections and a trigger in
 one write transaction. Preserve a consistent backup and allow disk headroom and
-startup time; large-journal backfill, write-lock duration and ingest overhead are
-still awaiting measurement. The original journal version and tables remain for
+startup time. [Bounded backfill and ingest measurements](../PERFORMANCE.md#060-clock-recovery-measurement)
+are available; sustained contention, peak WAL and deployment-specific capacity remain unqualified. The original journal version and tables remain for
 rollback, but an older receiver resumes the older future-clock behavior. Do not
 erase history or alter the admission marker to make an upgrade pass.
 
@@ -142,7 +142,7 @@ with a broken dashboard. Check the version returned by that endpoint against the
 interpreter and package used to launch the process; an installed-package version
 alone is not runtime adoption evidence.
 
-The unreleased receiver pins all allowlisted UI asset bytes at startup. Once
+Since 0.6.0, the receiver pins all allowlisted UI asset bytes at startup. Once
 that receiver is running, replacing or removing files does not change the served
 generation. An asset missing at startup stays unavailable until restart. This
 prevents mixed generations in new receivers; it cannot repair an older process

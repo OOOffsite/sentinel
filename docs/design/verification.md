@@ -1,10 +1,10 @@
 # Documentation and site verification
 
-Date: 2026-11-24. Public documentation and marketing surface only. Package 0.4.0, observation 1.1.0, and simulation 1.0.0 remain unchanged.
+Historical verification from 2026-11-24 for the 0.4.0 documentation release. Counts below describe that build, not the current site. See [current status](../STATUS.md) for later release evidence. Observation 1.1.0 and simulation 1.0.0 are separate preserved contracts.
 
 ## Automated checks
 
-- All six existing module fixture tests passed using an existing development environment.
+- All six existing module fixture tests passed for that release.
 - Static build generated 21 documentation pages and validated all 24 HTML pages, including the marketing homepage and asset catalog.
 - Local links, anchors, image/script references, duplicate IDs, CSS asset references, and repository-subpath paths passed.
 - Site JavaScript passed Node syntax checking; original brand SVGs passed XML validation.

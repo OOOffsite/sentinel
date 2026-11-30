@@ -15,14 +15,14 @@ TTL must be 10–600 seconds. Bindings are immutable per journal configuration; 
 
 `--web-entry` selects one bounded, regular UTF-8 HTML file created with `materialize-entry`. Assets remain packaged; no directory is exposed. The default is the installed entry. See [project-owned web entry](../guides/project-web-entry.md) for the exact inert integration hook, source/response hashes and adoption boundaries.
 
-### Optional evidence sources — upcoming 0.7.0a0
+### Optional evidence sources — available since 0.7.0a0
 
 `--evidence-config FILE` selects a separate strict JSON configuration; it does not
 replace `--config`. Its `project_id` must exactly match the receiver's existing
 project. Without the option, no source coordinator starts and no GitHub request or
 desktop file read occurs. `/api/v3/evidence` and `/api/v3/events` return a guarded
 404, while `/api/v3/coverage` remains available. Coverage and event routes accept
-no query parameters. See the [v3 API](api.md#optional-evidence-and-coverage--upcoming-070a0).
+no query parameters. See the [v3 API](api.md#optional-evidence-and-coverage--available-since-070a0).
 
 GitHub intervals and TTLs satisfy `180 <= interval_seconds <= ttl_seconds <= 86400`.
 Desktop intervals and TTLs satisfy `5 <= interval_seconds <= ttl_seconds <= 600`,
@@ -105,7 +105,7 @@ wrapper containing project/host/epoch/policy binding, `observations` and
 with Python's `json.dumps(observations, sort_keys=True, separators=(",", ":"),
 allow_nan=False)` and UTF-8 encoding, including its default ASCII escaping.
 Its bounded observations use
-`lily.codex-host-observation/1`, source `codex.wait_threads`, an explicit collector
+the supported versioned desktop publisher format, source `codex.wait_threads`, an explicit collector
 capture time/precision, and the selected thread/latest-turn metadata. This is the
 input file contract; [desktop-evidence.schema.json](../../contracts/desktop-evidence.schema.json)
 describes the normalized output, not an arbitrary file the reader will accept.

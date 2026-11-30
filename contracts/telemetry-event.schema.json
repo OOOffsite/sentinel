@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Atlas telemetry event v1.0.0",
+  "title": "Sentinel legacy simulation telemetry event v1.0.0",
   "type": "object",
   "additionalProperties": false,
   "required": [

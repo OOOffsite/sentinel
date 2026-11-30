@@ -20,7 +20,7 @@ This is a **Python package** for Python 3.11 or newer, with no third-party Pytho
 - Retain metadata without prompts, transcripts, or message bodies.
 - Validate project declarations and review plans for isolated worktrees and AgentSpecs.
 
-OpenRig remains the agent and queue authority. Sentinel does not launch agents or enqueue work. The separate legacy Atlas simulation never substitutes for real observations, and the current observation API does not establish directed messages between agents.
+OpenRig remains the agent and queue authority. Sentinel does not launch agents or enqueue work. The separate legacy simulation never substitutes for real observations, and the current observation API does not establish directed messages between agents.
 
 ## Installation
 

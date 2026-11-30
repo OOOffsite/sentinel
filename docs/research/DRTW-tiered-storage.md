@@ -1,27 +1,20 @@
 # DRTW: durable storage, caching and accessible archives
 
-**Date:** 2026-11-30. **Consumer:** Sentinel 0.8 / DocsMax. **Status:** architecture recommendation; no database or cache was installed, started, migrated or performance-qualified by this research. [Pilot acceptance](../wiki/namespace-pilot-acceptance.md) remains the delivery gate.
+**Date:** 2026-11-30. **Scope:** proposed Sentinel 0.8 storage. **Status:** architecture recommendation; no database or cache was installed, started, migrated or performance-qualified by this research. [Pilot acceptance](../wiki/namespace-pilot-acceptance.md) remains the delivery gate.
 
 ## Recommendation and roles
 
-Use a **transactional relational database for the shared server**, with **PostgreSQL as the recommended durable hot store**, **a Redis-compatible cache for derived reads**, and **compressed Parquet archives queried by DuckDB**. Prefer Valkey for the public self-hosted cache recipe because its BSD license is straightforward; qualify the existing Redis route using the same deliberately small command subset. Keep SQLite for compatibility, local development and migration fixtures rather than silently converting existing journals.
+Use a **transactional relational database for the shared server**, with **PostgreSQL as the recommended durable hot store**, **a Redis-compatible cache for derived reads**, and **compressed Parquet archives queried by DuckDB**. Prefer Valkey for the public self-hosted cache recipe because its BSD license is straightforward; qualify Redis deployments using the same deliberately small command subset. Keep SQLite for compatibility, local development and migration fixtures rather than silently converting existing journals.
 
 These components serve different purposes. A cache miss or outage must not lose acknowledged observations; authoritative writes commit to the database first. Cold history remains accessible through Sentinel's authorized history interface, with tier/coverage and retrieval state visible. No second telemetry exporter, orchestration layer, message broker, custom database engine or archive microservice is proposed.
 
-Seven days is the selected hot-retention target. Older eligible records move to a verified archive; they are not deleted as a retention policy. No automatic archive expiration was selected. Metadata-only collection remains the current content boundary. Initial adoption order is Sentinel, Lily AI, Formuoli, then VSAD; every independently validated alpha checkpoint is to be published.
+Seven days is the selected hot-retention target. Older eligible records move to a verified archive; they are not deleted as a retention policy. No automatic archive expiration was selected. Metadata-only collection remains the current content boundary. Adoption proceeds through isolated validation and explicitly reviewed consumer rollouts; only validated alpha checkpoints should be published.
 
-## Six discovery layers
+## Reuse basis
 
-| Layer | What was inspected | Finding |
-| --- | --- | --- |
-| 1 · Installed packages | Sentinel package metadata, journal/source code and local binary/formula inventory | Shipped Python runtime has no third-party dependencies and uses SQLite. Redis 8.4.0 and PostgreSQL 18.3/16.10/14.20 binaries are installed on the development host; installation is not a running-service or patch-readiness claim. No DuckDB, Valkey or selected Python clients were found in the inspected interpreter. |
-| 2 · Platform / standard library | Python sqlite3 and existing journal transactions; OS files and atomic publication | Preserve SQLite migration/readback and existing cursor semantics. Filesystem primitives can publish bounded immutable artifacts, but do not invent a columnar format. |
-| 3 · Installed skills | Existing DRTW and DRTW-implement entries; project archive/performance guidance | No installed local Redis/PostgreSQL skill supplied a Sentinel-ready storage backend. Reuse this project's existing contracts, benchmarks and deployment ownership. |
-| 4 · Community registries | PyPI metadata for psycopg, redis, valkey, duckdb and pyarrow; official repository metadata | Maintained clients and a Parquet engine exist. No custom wire client or encoder is justified. Registry presence and stars do not prove security or compatibility. |
-| 5 · Established patterns | PostgreSQL partitioning/RLS; cache-aside with versioned keys; Parquet predicate pruning; verified archive publication | Adapt existing components and standard patterns, with Sentinel-specific identity/replay/freshness guards. |
-| 6 · Custom code | Only domain glue after the above | A narrow storage interface, archive manifest/catalog, scoped query planner and verification receipts are application responsibilities. Do not invent storage, compression, distributed locks or arbitrary plugin frameworks. |
+The current implementation uses Python's SQLite support and preserved journal contracts. The proposed shared profile reuses maintained database/cache clients, relational constraints, cache-aside reads and Parquet tooling. No custom database protocol, archive encoder or distributed queue is required.
 
-Installed versions are dated inventory, not recommended security pins. The initial PostgreSQL compatibility branch should be 18; select its reviewed supported patch and dependency lock before launch. Do not reuse an unrelated running database or cache merely because a binary exists.
+The comparison below considers public platform documentation, client registries, licensing and compatibility with namespace-bound history. Exact server/client patches, security review and measured workload qualification are required before selection. Availability on a development machine is not a deployment criterion.
 
 ## Candidate comparison
 
@@ -34,7 +27,7 @@ All seven candidates below are compared **as the primary durable shared-server s
 | TimescaleDB | PostgreSQL ecosystem plus time-series chunk/columnstore lifecycle | Extension/version/license surface; documented transparent object tier is a Tiger Cloud feature, not a free self-hosted assumption | Defer until measured time-series maintenance cost justifies it |
 | ClickHouse | Columnar telemetry analytics and TTL movement between storage volumes | Another transaction/identity model and heavier operational surface for this initial workload | Reconsider for sustained analytical scale, not the registry baseline |
 | DuckDB | Embedded analytical scans and direct compressed Parquet access | In-process writer model is not the intended multi-client transactional authority | Use as bounded cold-query engine, not primary registry |
-| Redis | Installed cache option, TTL/eviction and broad client ecosystem | In-memory primary dataset and persistence tradeoffs do not meet the proposed archive/query role by themselves | Qualified cache option; reject as sole history authority |
+| Redis | Cache option, TTL/eviction and broad client ecosystem | In-memory primary dataset and persistence tradeoffs do not meet the proposed archive/query role by themselves | Qualified cache option; reject as sole history authority |
 | Valkey | BSD-licensed in-memory cache with eviction/persistence options | Separate cache service/client qualification; also not a complete archival database | Preferred distributable cache recipe; reject as sole history authority |
 
 ### DRTW weights and provisional top three
@@ -83,11 +76,9 @@ Archive access accepts bounded typed filters, never browser-supplied SQL, arbitr
 
 ## Workload and qualification
 
-The agreed roster is 256 declared agents, 64 active agents and eight viewers across eight projects. At an **illustrative, not yet accepted** five-second sample cadence, 64 agents produce 12.8 agent-samples/second, 1,105,920/day and 7,741,440/week. These are samples, not stored rows: the current normalizer can emit several rows per sample. If nine rows/sample applied, that alone would be 69,672,960 rows/week before hook/source events, idle agents, indexes or protocol overhead. Measure actual normalized row and byte amplification; do not estimate storage from agent count alone.
+The proposed acceptance workload is 256 declared agents, 64 active agents and eight viewers across eight projects. At an **illustrative, not yet accepted** five-second sample cadence, 64 agents produce 12.8 agent-samples/second, 1,105,920/day and 7,741,440/week. These are samples, not stored rows: the current normalizer can emit several rows per sample. If nine rows/sample applied, that alone would be 69,672,960 rows/week before hook/source events, idle agents, indexes or protocol overhead. Measure actual normalized row and byte amplification; do not estimate storage from agent count alone.
 
 Fix the workload before tuning: current/replay reads, rapid namespace switching, eight viewers, steady and burst intake, repeated IDs, late/future/regressing timestamps, cold-only and mixed-tier ranges, interrupted archive publication, Redis outage, cache stampede, privilege revocation and PostgreSQL recovery. Record p50/p95 latency, normalized writes, accepted/lost/rejected records, CPU/RSS, disk/WAL growth, cache hits/misses, archive compression/lag, scanned bytes and result parity. Set budgets from the pilot hardware and operator journey before calling an improvement accepted. No throughput, compression ratio or cost saving has been measured here.
-
-The existing fixed-metric autoresearch workflow is an option once a concrete numeric target and evaluation fixture are selected; it has not been invoked or launched by this design review.
 
 ## Dependencies, licensing and rollout
 
@@ -111,4 +102,4 @@ Implement the storage abstraction and identities in 0.8.0a0; introduce the selec
 - [ClickHouse TTL](https://clickhouse.com/docs/guides/developer/ttl): movement/expiry behavior and asynchronous merge timing.
 - [Psycopg](https://pypi.org/project/psycopg/), [redis](https://pypi.org/project/redis/), [valkey](https://pypi.org/project/valkey/), [DuckDB](https://pypi.org/project/duckdb/) and [PyArrow](https://pypi.org/project/pyarrow/): current package metadata.
 
-Exact-version advisory review, provider costs, representative performance, archive corruption/recovery and cross-version installed-package acceptance remain open. The repository/wiki is the canonical project research location; no shared user-skill files were changed.
+Exact-version advisory review, provider costs, representative performance, archive corruption/recovery and cross-version installed-package acceptance remain open. This record describes a recommendation, not a deployed backend.

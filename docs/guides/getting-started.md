@@ -18,7 +18,10 @@ sentinel-openrig --help
 sentinel-project --help
 ```
 
-Source-build isolation may fetch setuptools. An offline install can use `python -m pip install --no-deps --no-index /path/to/sentinel_openrig-0.6.0-py3-none-any.whl` after obtaining reviewed release artifacts. The old local `dist/` wheel predates release preparation and is excluded from public source control; see the [release guide](releasing.md).
+The current prerelease is `0.7.0a0`; `0.6.0` is the latest release without a prerelease suffix.
+For the prerelease, install `sentinel-openrig==0.7.0a0` in the environment above.
+
+Source-build isolation may fetch setuptools. An offline install can use `python -m pip install --no-deps --no-index /path/to/sentinel_openrig-0.7.0a0-py3-none-any.whl` after obtaining reviewed release artifacts. See the [release guide](releasing.md) for artifact verification.
 
 ## Declare a small roster
 
@@ -41,7 +44,7 @@ sentinel-openrig serve --config runtime/sentinel/config.json \
   --db runtime/sentinel/observations.sqlite --port 8766
 ```
 
-Open `http://127.0.0.1:8766/`. The roster remains unknown until verified bindings and fresh telemetry exist. An empty view is a valid initial state. The separate `/simulation.html` is the legacy simulated Atlas scene, not observed evidence.
+Open `http://127.0.0.1:8766/`. The roster remains unknown until verified bindings and fresh telemetry exist. An empty view is a valid initial state. The separate `/simulation.html` is the separate simulated scene, not observed evidence.
 
 The GitHub Pages site contains static documentation only. It does not host the receiver or query visitors' local daemons.
 
@@ -49,7 +52,7 @@ The GitHub Pages site contains static documentation only. It does not host the r
 
 Follow [operations](operations.md) to verify the exporter pin, immutable rig ID, source URL, checkpoint, and seat identity. Validate exact-version interoperability before production.
 
-For project manifests, AgentSpecs, and isolated worktrees, use [project preparation](project-setup.md). This standalone checkout does not include the original parent kit's `projects/atlas` or `projects/example-docs` directories.
+For project manifests, AgentSpecs, and isolated worktrees, use [project preparation](project-setup.md).
 
 ## Stop the trial
 

@@ -2,10 +2,9 @@
 
 The package version, observation contract, initialization contract, and preserved simulation format are separate versioned surfaces. Documentation changes do not migrate runtime journals.
 
-The upcoming package target is **0.7.0a0**. The additive v3 source contracts below
-are implemented with final integration and acceptance pending; this catalog does
-not claim prerelease publication. Existing 0.6.0 publication and verification
-records remain historical evidence for that release.
+The published prerelease is **0.7.0a0**, including the additive v3 source contracts
+below. See the [release acceptance record](../guides/release-0.7.0a0.md). Older
+contract numbers remain correct because package and wire versions are independent.
 
 ## Module and observation contract 1.1.0
 
@@ -42,7 +41,7 @@ These are preserved legacy simulation specifications. The recording retains its 
 
 ## Compatibility
 
-Configuration 1.1.0 differs from the old Atlas 1.0 configuration. Preserve old journals and explicitly create or migrate configuration/history. The exporter pin and interoperability gates are in [ADR-S01](../INTEGRATION.md). Unsupported evidence stays unknown.
+Configuration 1.1.0 differs from the legacy 1.0 configuration. Preserve old journals and explicitly create or migrate configuration/history. The exporter pin and interoperability gates are in [ADR-S01](../INTEGRATION.md). Unsupported evidence stays unknown.
 
 ## Additive native evidence — available since 0.5.0
 
@@ -66,7 +65,7 @@ These do not replace observation or initialization schemas. See [source and repl
 
 The [HTTP API](api.md) defines event framing, capacity, heartbeat and reconnect behavior. A stream event is a notification to re-read evidence, not a replacement snapshot or a durable replay cursor. Its receiver epoch is independent of the source boot, namespace, exporter instance and checkpoint. The highest inserted native sample ID can differ from the latest admitted sample selected for display.
 
-The intake projection shares that receiver epoch and contains current process-lifetime counts, including while the observation view is replaying history. Its 17 exact code/stage/status/retryable tuples must not be treated as independent enums that permit arbitrary combinations. Counts are positive safe integers and saturate at `9007199254740991`; timestamps remain canonical uint64 decimal strings. TypeScript aliases cannot enforce string patterns or numeric bounds. The intake JSON Schema describes a canonical decimal string of up to 20 digits; browser validation additionally enforces the uint64 ceiling, unique outcome codes and the epoch token pattern. See [receiver intake semantics](api.md#receiver-intake-counts--unreleased) for the response-write boundary and excluded failures.
+The intake projection shares that receiver epoch and contains current process-lifetime counts, including while the observation view is replaying history. Its 17 exact code/stage/status/retryable tuples must not be treated as independent enums that permit arbitrary combinations. Counts are positive safe integers and saturate at `9007199254740991`; timestamps remain canonical uint64 decimal strings. TypeScript aliases cannot enforce string patterns or numeric bounds. The intake JSON Schema describes a canonical decimal string of up to 20 digits; browser validation additionally enforces the uint64 ceiling, unique outcome codes and the epoch token pattern. See [receiver intake semantics](api.md#receiver-intake-counts--available-since-060) for the response-write boundary and excluded failures.
 
 These additions preserve observation/configuration 1.1.0, native evidence/configuration 1.0.0, snapshot v2 2.0.0 and simulation 1.0.0. Success bodies and the upstream exporter's checkpoint transaction remain unchanged. New package installation does not restart or verify an existing consumer.
 
@@ -98,12 +97,12 @@ The [OpenRig compatibility refactor plan](../design/openrig-compatibility-refact
 Route names and schema versions are independent: `/api/v3/coverage` deliberately
 returns schema 1.0.0. Coverage and v3 event routes accept no query parameters.
 Without evidence configuration, guarded evidence/event reads return 404 while
-coverage remains available. The [API reference](api.md#optional-evidence-and-coverage--upcoming-070a0)
+coverage remains available. The [API reference](api.md#optional-evidence-and-coverage--available-since-070a0)
 defines errors, independent `at` revisions and shared stream limits.
 
 The desktop file publisher is trusted separately from its reader. Its input
 wrapper is `sentinel.desktop-evidence-source/1`, with a bound
-`lily.codex-host-observation/1` observation array and integrity digest. The output
+the supported versioned desktop publisher format observation array and integrity digest. The output
 schema above is not permission to submit arbitrary desktop data. Source identity,
 captured time/precision, adapter-read time and receiver receipt remain distinct.
 Sentinel's API does not gather desktop data or authenticate a publisher through

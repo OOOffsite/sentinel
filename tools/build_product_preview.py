@@ -8,57 +8,75 @@ host. --check needs only Python and validates every generated artifact.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
-from html.parser import HTMLParser
 from pathlib import Path
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "site/assets"
+FIXTURE = ROOT / "site/fixtures/software-team-demo.json"
 MOMENTS = (45000, 90000, 150000)
 STATES = ("idle", "planning", "coding", "review", "testing", "syncing", "blocked", "offline", "unknown")
-TEAMS = [
-    {"id": "foundation", "name": "Foundation", "color": "#47c5f4", "lead": "Codex"},
-    {"id": "intelligence", "name": "Intelligence", "color": "#ab91ff", "lead": "Claude Code"},
-    {"id": "markets", "name": "Markets", "color": "#49e7ad", "lead": "Codex"},
-    {"id": "assurance", "name": "Assurance", "color": "#ff9b77", "lead": "Claude Code"},
-]
 
 
 def digest(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-class Recording(HTMLParser):
-    """Read the named JSON data block, independently of script ordering."""
-    def __init__(self):
-        super().__init__()
-        self.active = False
-        self.parts = []
-        self.matches = 0
+def fictional_recording(fixture: dict) -> dict:
+    """Expand a public authored example, independently of any application recording.
 
-    def handle_starttag(self, tag, attrs):
-        if tag == "script" and dict(attrs).get("id") == "atlas-data":
-            self.matches += 1
-            self.active = True
+    Legacy event names and group IDs remain schema-compatible. Display labels,
+    roles, assignments and milestones are fictional and belong to this fixture.
+    """
+    if fixture["schema"] != "sentinel.public-preview-fixture/1" or fixture["origin"] != "authored-fictional-software-team":
+        raise ValueError("Expected an explicitly fictional public fixture")
+    if tuple(moment["at_ms"] for moment in fixture["moments"]) != MOMENTS:
+        raise ValueError("Public fixture must declare the three frozen moments")
+    roster = []
+    for team in fixture["teams"]:
+        for role in fixture["roles"]:
+            for index in range(role["count"]):
+                seat = role["id"] if role["count"] == 1 else f"{role['id']}-{index + 1:02d}"
+                roster.append({"team": team["id"], "seat": seat, "cell": role["cell"],
+                               "runtime": ("codex" if team["lead"] == "Codex" else "claude-code") if seat == "lead"
+                                          else ("codex" if len(roster) % 2 == 0 else "claude-code"),
+                               "scope": f"Fictional {team['name'].lower()} workstream",
+                               "role": f"Example {role['id']} for the public software-team demonstration."})
+    events = []
+    base_time = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
-    def handle_endtag(self, tag):
-        if tag == "script":
-            self.active = False
+    def event(offset, kind, data):
+        sequence = len(events) + 1
+        timestamp = (base_time + timedelta(milliseconds=offset)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        events.append({"specversion": "1.0", "id": f"public-demo-{sequence:06d}", "source": "urn:sentinel:public-preview",
+                       "type": f"atlas.{kind}.v1", "time": timestamp, "datacontenttype": "application/json",
+                       "atlasrun": fixture["scenario"]["id"], "atlasseq": sequence, "atlasorigin": "simulated",
+                       "atlasoffset": offset, "data": data})
 
-    def handle_data(self, data):
-        if self.active:
-            self.parts.append(data)
-
-
-def recording(html: str) -> dict:
-    reader = Recording()
-    reader.feed(html)
-    if reader.matches != 1:
-        raise ValueError("Expected exactly one atlas-data recording")
-    return json.loads("".join(reader.parts))
+    for phase, moment in enumerate(fixture["moments"]):
+        at = moment["at_ms"]
+        for index, member in enumerate(roster):
+            event(at - 4000, "agent.state", {"agent": f"{member['team']}.{member['seat']}",
+                  "state": moment["states"][index % len(moment["states"])],
+                  "mission": fixture["milestones"][(index + phase * 2) % len(fixture["milestones"])]["id"]})
+        for member in roster:
+            event(at - 3500, "agent.heartbeat", {"agent": f"{member['team']}.{member['seat']}"})
+        for team in fixture["teams"]:
+            event(at - 1800, "message.sent", {"agent": f"{team['id']}.lead", "target": f"{team['id']}.engineer-01",
+                  "channel": "coordination", "message_id": f"demo-message-{phase}-{team['id']}"})
+        for team in fixture["teams"]:
+            event(at - 1500, "message.delivered", {"agent": f"{team['id']}.lead", "target": f"{team['id']}.engineer-01",
+                  "message_id": f"demo-message-{phase}-{team['id']}"})
+        for index, milestone in enumerate(moment["completed"]):
+            agent = f"{fixture['teams'][index % len(fixture['teams'])]['id']}.tester-01"
+            event(at - 1000, "build.completed", {"agent": agent, "mission": milestone, "result": "pass", "duration_ms": 12000})
+            event(at - 1000, "task.transition", {"agent": agent, "mission": milestone, "state": "accepted"})
+    return {"roster": roster, "backlog": fixture["milestones"],
+            "scenarios": [{"version": "1.0.0", **fixture["scenario"], "events": events}]}
 
 
 def kind(event: dict) -> str:
@@ -140,16 +158,17 @@ process.stdout.write(JSON.stringify(results));
 
 
 def generate(check: bool) -> dict[str, str]:
-    simulation = (ROOT / "web/simulation.html").read_text()
-    observed = (ROOT / "web/live.html").read_text()
+    fixture_text = FIXTURE.read_text()
+    fixture = json.loads(fixture_text)
     components = (ROOT / "web/assets/sentinel-elements.js").read_text()
     css = (ROOT / "web/assets/sentinel.css").read_text()
     reducer = (ROOT / "web/assets/simulation-model.js").read_text()
     if css.count(":root{") != 1:
         raise ValueError("Shared stylesheet root changed; review preview host scoping")
-    data = recording(simulation)
+    data = fictional_recording(fixture)
+    teams = fixture["teams"]
     scenario = data["scenarios"][0]
-    assert len(data["roster"]) == 128 and len(TEAMS) == 4
+    assert len(data["roster"]) == 128 and len(teams) == 4
     assert scenario["duration_ms"] >= max(MOMENTS)
     assert all(event["atlasorigin"] == "simulated" for event in scenario["events"])
     snapshots = [project(data, at) for at in MOMENTS]
@@ -159,7 +178,7 @@ def generate(check: bool) -> dict[str, str]:
     fixtures = []
     for stale in (False, True):
         seats = []
-        for team in TEAMS:
+        for team in teams:
             for index, seat in enumerate([r for r in planned if r["team"] == team["id"]][:4]):
                 seats.append({"node_id": f"fixture-{team['id']}-{index+1}", "seat": seat["seat"],
                               "runtime": seat["runtime"], "presence": "unknown" if stale else "running",
@@ -169,15 +188,15 @@ def generate(check: bool) -> dict[str, str]:
                          "ttl_seconds": 90, "communication_available": False,
                          "history_completeness": "unknown", "origin": "synthetic-preview-fixture"})
     payload = {"provenance": {
-        "simulation_sha256": digest(simulation), "observed_sha256": digest(observed),
+        "fixture_sha256": digest(fixture_text), "fixture_schema": fixture["schema"],
         "recording_sha256": digest(json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)),
         "shared_component_sha256": digest(components), "shared_stylesheet_sha256": digest(css),
         "shared_reducer_sha256": digest(reducer),
         "renderer": "sentinel-constellation", "scenario": scenario["id"], "seed": scenario["seed"],
-        "origin": "included-simulation", "moments_ms": MOMENTS,
+        "origin": fixture["origin"], "moments_ms": MOMENTS,
         "adaptations": ["shared component copied unchanged", "stylesheet :root scoped to :host",
                         "static fixture models; motion disabled; no runtime adapter loaded"]},
-        "teams": TEAMS, "roster": data["roster"], "planned": planned,
+        "teams": teams, "roster": data["roster"], "planned": planned,
         "missions": [{"id": task["id"], "title": task["title"]} for task in data["backlog"]],
         "scenario": {key: value for key, value in scenario.items() if key != "events"},
         "snapshots": snapshots, "observed": fixtures}

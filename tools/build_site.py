@@ -13,6 +13,7 @@ import sys
 import tomllib
 from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit, urlunsplit
+import publication
 
 from markdown_it import MarkdownIt
 
@@ -32,6 +33,7 @@ def walk(tokens):
 
 
 def build() -> None:
+    public = publication.load(ROOT)
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
     if json.loads((ROOT / "module.json").read_text())["version"] != version:
         raise ValueError("Package and module versions disagree; refusing stale site labels")
@@ -53,6 +55,8 @@ def build() -> None:
     def copy(source: Path, target: Path):
         if source.is_symlink():
             raise ValueError(f"Public source must not be a symlink: {source.relative_to(ROOT)}")
+        if source.suffix in publication.TEXT or source.name in {"LICENSE", "NOTICE"}:
+            publication.validate_text(str(source.relative_to(ROOT)), source.read_text())
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
         mapping[source.resolve()] = target
@@ -66,29 +70,20 @@ def build() -> None:
     if "{{VERSION}}" not in homepage:
         raise ValueError("Homepage needs the package version placeholder")
     (OUTPUT / "index.html").write_text(homepage.replace("<!-- PRODUCT_PREVIEW -->", fragment).replace("{{VERSION}}", escaped_version))
-    for source in sorted((ROOT / "site/assets").rglob("*")):
-        if source.is_file() and source.suffix.lower() in {".css", ".js", ".svg", ".png", ".webp", ".ico", ".html", ".json", ".woff2", ".txt", ".puml"}:
-            copy(source, OUTPUT / source.relative_to(ROOT / "site"))
+    for source in public["assets"]:
+        copy(source, OUTPUT / source.relative_to(ROOT / "site"))
     from build_api_explorer import build as build_api_explorer
     build_api_explorer(OUTPUT / "assets/api")
-    for directory in ("contracts", "examples"):
-        for source in sorted((ROOT / directory).glob("*")):
-            if source.is_file() and source.suffix in {".json", ".ts"}:
-                copy(source, OUTPUT / "references" / source.relative_to(ROOT))
-    for name in ("LICENSE", "NOTICE", "module.json", "pyproject.toml", "README.md", "README.pypi.md", "CHANGELOG.md", "requirements-docs.txt"):
-        source = ROOT / name
-        if source.is_file():
-            copy(source, OUTPUT / "references" / name)
-
-    for source in sorted((ROOT / "docs").rglob("*.json")):
-        copy(source, OUTPUT / source.relative_to(ROOT))
-    for source in sorted((ROOT / "docs/diagrams").rglob("*.puml")):
+    for source in public["contracts"] + public["examples"] + public["references"]:
+        copy(source, OUTPUT / "references" / source.relative_to(ROOT))
+    for source in public["resources"]:
         copy(source, OUTPUT / source.relative_to(ROOT))
 
-    sources = sorted((ROOT / "docs").rglob("*.md"))
+    sources = public["documents"]
     for source in sources:
         mapping[source.resolve()] = OUTPUT / source.relative_to(ROOT).with_suffix(".html")
     template = (ROOT / "site/docs-template.html").read_text()
+    publication.validate_text("site/docs-template.html", template)
     for key in ("TITLE", "CONTENT", "TOC", "ROOT", "VERSION"):
         if "{{" + key + "}}" not in template:
             raise ValueError(f"Missing template placeholder: {key}")

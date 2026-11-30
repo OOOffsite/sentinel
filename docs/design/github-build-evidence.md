@@ -1,6 +1,6 @@
 # Optional GitHub Actions build evidence
 
-Date: 2026-11-30. Status: **isolated adapter and projection implemented and tested; receiver, persistence, read API, scheduling and UI integration remain unwired.** This is follow-on work to the core asynchronous-reporting release. It does not turn the current Build verdict placeholder into a working feature.
+Date: 2026-11-30. Status: **shipped in 0.7.0a0** as an opt-in source. The bounded collector feeds the independent evidence store, API and dashboard through the [source coordinator](evidence-sources-v3.md). [Release acceptance](../guides/release-0.7.0a0.md) covers the integrated path; private-source and live deployment qualification remain separate.
 
 The [DRTW source report](../research/github-build-evidence.md) recommends reusing Actions REST rather than introducing a build runner. The authorized source-integration work adopts that option for this bounded slice. It adds no runtime dependency and does not change the original OpenRig exporter, native evidence 1.0, module configuration, observation schemas, or existing receiver behavior.
 
@@ -14,7 +14,7 @@ The [DRTW source report](../research/github-build-evidence.md) recommends reusin
 - Only selected job rows survive normalization. Extra provider fields, unrelated job names, steps, actors, runner metadata, descriptions, logs and returned URLs are discarded. Duplicate job IDs or changing page totals invalidate the sample; duplicate **selected names** remain ambiguous rather than being collapsed into a success.
 - The result is a bounded in-memory projection with fixed reasons, coverage, provider states/conclusions, source timestamps and local collection timestamps. There is no journal mutation, background loop, CLI, workflow trigger, retry, redirect, credential lookup or source-to-browser transport.
 
-The public contracts are [configuration](../../contracts/github-build-config.schema.json) and [evidence](../../contracts/github-build-evidence.schema.json), both version 1.0.0. They are new independent contracts, not fields added to existing strict responses. JSON Schema describes their shape; runtime checks additionally enforce identifier ranges, source binding and coverage semantics. A future receiver must not treat a shape-valid user-submitted object as authenticated GitHub evidence.
+The public contracts are [configuration](../../contracts/github-build-config.schema.json) and [evidence](../../contracts/github-build-evidence.schema.json), both version 1.0.0. They are new independent contracts, not fields added to existing strict responses. JSON Schema describes their shape; runtime checks additionally enforce identifier ranges, source binding and coverage semantics. A receiver must not treat a shape-valid user-submitted object as authenticated GitHub evidence.
 
 ## Example explicit binding
 
@@ -67,7 +67,7 @@ The stdlib transport sends `X-GitHub-Api-Version: 2026-03-10`, uses TLS verifica
 
 No credential is needed for the public example. A private-repository caller may pass an independently provisioned read credential in memory as `token`; it is never read from environment/files, placed in configuration, included in a result, printed or persisted. Injected transports own their own authentication. Private configuration and selected job names can still be sensitive and must stay local unless a separate sharing policy allows them. Public API activation is an explicit outbound-network choice, not implied by opening the dashboard.
 
-The collector does not read error bodies. HTTP 401 becomes `access_denied`; an unclassified 403 becomes `request_refused`, avoiding a false assertion that every 403 is an authorization problem. HTTP 429 or 403 with rate-limit indicators becomes `rate_limited`. Numeric Retry-After or reset headers yield a bounded `retry_after_seconds` hint (1–86,400 seconds); missing/unusable hints remain null. A future scheduler must honor provider limits, apply bounded backoff and account for longer suspensions rather than retry immediately when a capped hint expires. This module does not retry or sleep. HTTP redirects, unknown enums, malformed/duplicate-key/nonfinite JSON, invalid dates and oversized data fail closed with fixed reasons; raw exception text never enters the projection.
+The collector does not read error bodies. HTTP 401 becomes `access_denied`; an unclassified 403 becomes `request_refused`, avoiding a false assertion that every 403 is an authorization problem. HTTP 429 or 403 with rate-limit indicators becomes `rate_limited`. Numeric Retry-After or reset headers yield a bounded `retry_after_seconds` hint (1–86,400 seconds); missing/unusable hints remain null. The source coordinator must honor provider limits, apply bounded backoff and account for longer suspensions rather than retry immediately when a capped hint expires. This module does not retry or sleep. HTTP redirects, unknown enums, malformed/duplicate-key/nonfinite JSON, invalid dates and oversized data fail closed with fixed reasons; raw exception text never enters the projection.
 
 ## Verification performed
 
@@ -77,12 +77,19 @@ The collector does not read error bodies. HTTP 401 becomes `access_denied`; an u
 
 The public run's skipped publish job is intentionally outside this example's required build/test set. Nothing in the projection establishes publication, artifact digest verification, a passing current branch, or mission completion.
 
-## Small consumer seam and remaining integration
+## Integration and remaining qualification
 
-A future source coordinator can explicitly call `collect(validated_config, token=resolved_read_credential)` off the receiver request thread and hand the returned metadata to a dedicated build-evidence store. It must own the scheduler/rate budget, credential lifetime, in-flight cancellation and opt-in configuration. The receiver must independently pin the project/provider configuration digest, assign local receipt/cursor identity, preserve sampled history and reject changed bindings. No remote call belongs in a browser request handler.
+The source coordinator calls the bounded collector outside HTTP request handlers,
+persists independent source selections and samples, and applies receipt/admission
+rules. The dashboard labels the result **Selected GitHub build jobs** and displays
+binding, required-job coverage and collection state. An old successful run does
+not establish current branch, release, artifact or mission success.
 
-Before wiring a read API, define admission and replay for collection-clock regression/future timestamps, stale last-check time, changed selected run/commit, and unavailable samples. Successful history can remain visible as history while a stale current-scope summary becomes unknown. Do not infer freshness merely from terminal success or a recent local read of an old run. Finalize sample identity/deduplication and whether identical rechecks create receipt-only history; these are **not** implemented here.
+See [the v3 contract](evidence-sources-v3.md) for clock quarantine, stale/unknown
+states and evidence revisions, and [the CLI reference](../reference/cli.md) for
+explicit activation. Disabling collection retains historical samples. Existing
+native observations and their exporter checkpoint remain separate.
 
-The existing live adapter can later consume a separate read endpoint, displaying “Selected GitHub build jobs,” commit, bound run/attempt, required-job coverage and last checked. Construct provider links from validated configuration/IDs, never arbitrary returned URLs. Preserve the existing Build verdict visual treatment; missing/disabled/unavailable data keeps its explicit unavailable state. Its KPI must remain separate from mission readiness, requirement acceptance, agent activity, artifact attestation and deployment/publication success.
-
-Remaining acceptance: receiver/journal/schema admission, stale/replay behavior, scheduling and backoff, independent read-route guards, frontend refresh/rendered-state tests, installed-wheel resources, negative private-source qualification and actual opt-in consumer observation. This is an additive capability with minor-release impact when integrated. No package version or packaging entrypoint changed in this slice; main owns versioning and release sequencing. Rollback before wiring is simply leaving the module unused. After wiring, disabling only build collection/view must retain prior evidence and preserve native/proof sources and existing APIs. No GitHub, OpenRig or consumer configuration changes are part of this commit.
+Private credentials, real consumer rollout, long-running source load and broader
+provider events require additional qualification. No automatic workflow trigger,
+credential discovery, PR merge/head interpretation or build execution is provided.

@@ -92,7 +92,7 @@ See [upgrade notes and commit provenance](docs/guides/release-0.5.0.md). This re
 - Package shared native UI elements, styles and separate live/simulation adapters in both the wheel and source distribution. Serve only explicit asset routes through the existing loopback request guards.
 - Keep declared seats, explicit bindings, received observations and unavailable evidence distinct. No synthetic activity, message traffic, build or mission outcomes enter the live view.
 - Preserve observation contract 1.1.0, simulation contract 1.0.0, and existing record/config formats. Package/API release markers identify this candidate; the published 0.4.0 artifacts remain unchanged.
-- This development candidate is for local Atlas verification. No release publication is implied.
+- This development candidate is for isolated consumer verification. No release publication is implied.
 
 ## 0.4.0 — 2026-11-24
 

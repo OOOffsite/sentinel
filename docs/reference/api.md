@@ -8,10 +8,9 @@ The local receiver defaults to `http://127.0.0.1:8766`. It trusts the local OS a
 
 Download the [OpenAPI 3.1 specification](../../contracts/openapi.json). Schema references are served beside it; the [contract catalog](contracts.md) explains compatibility.
 
-The v1/v2 features below are the 0.6.0 baseline. The additive v3 source and
-coverage routes target **0.7.0a0**, whose adapter and UI code is implemented while
-final integration, installed-artifact and rendered acceptance remain pending.
-This reference is not a prerelease publication record.
+The v1/v2 features below are available in 0.6.0 and later. The additive v3 source
+and coverage routes shipped in **0.7.0a0**. See the [release acceptance record](../guides/release-0.7.0a0.md)
+for installed-package and browser checks; deployed consumer verification remains separate.
 
 ## Read routes
 
@@ -34,10 +33,10 @@ Executable scripts must come from the same origin; inline JavaScript is not perm
 | GET | `/api/v2/snapshot?at=N` | Native evidence selected at legacy receipt cursor N. |
 | GET | `/api/v2/events` | Since 0.6.0: bounded server-sent change notifications. |
 | GET | `/api/v2/intake` | Since 0.6.0: current receiver-local POST request outcome counts. |
-| GET | `/api/v3/coverage` | Upcoming 0.7.0a0: compact current coverage, available with source collection off. No query parameters. |
-| GET | `/api/v3/evidence` | Upcoming 0.7.0a0: current independently selected source evidence; requires evidence configuration. |
+| GET | `/api/v3/coverage` | Since 0.7.0a0: compact current coverage, available with source collection off. No query parameters. |
+| GET | `/api/v3/evidence` | Since 0.7.0a0: current independently selected source evidence; requires evidence configuration. |
 | GET | `/api/v3/evidence?at=N` | Replay at independent evidence revision N, not legacy observation cursor N. |
-| GET | `/api/v3/events` | Upcoming 0.7.0a0: source-aware invalidation stream; requires evidence configuration. No query parameters. |
+| GET | `/api/v3/events` | Since 0.7.0a0: source-aware invalidation stream; requires evidence configuration. No query parameters. |
 
 History limits are 1–500. Cursors are nonnegative integers and can have holes. A status response does not prove the source is reachable. Snapshot communication is explicitly unavailable.
 
@@ -57,7 +56,7 @@ History limits are 1–500. Cursors are nonnegative integers and can have holes.
 
 No route launches agents or writes OpenRig queues. Public documentation contains no interactive console connected to the local receiver.
 
-### Intake error details — unreleased
+### Intake error details — available since 0.6.0
 
 Rejected POST requests retain their existing HTTP status and `error` text, with fixed diagnostic fields added:
 
@@ -78,7 +77,7 @@ The [intake error schema](../../contracts/intake-error.schema.json) defines this
 
 The pinned exporter does not surface these response bodies to the dashboard. A browser snapshot failure and an intake rejection are separate signals. Successful responses remain `{}`; they do not contain a new-record count or a no-record diagnosis.
 
-## Receiver intake counts — unreleased
+## Receiver intake counts — available since 0.6.0
 
 `GET /api/v2/intake` uses the unchanged read guard and `Cache-Control: no-store`. The [intake schema](../../contracts/intake.schema.json) defines a separate `1.0.0` projection with the receiver `epoch`, process start time `since_ns`, and an initially empty `outcomes` array. It shares the stream's receiver epoch and resets on restart; it is not stored in the journal.
 
@@ -95,7 +94,7 @@ A request is counted only after the application handler successfully writes its 
 
 The dashboard reads this projection independently at startup and every ten seconds while visible, including during replay. Rejected, empty or duplicate requests need not advance the journal counters. Its coverage panel labels the counts as current receiver-local requests and lists fixed rejection types without claiming a latest rejection: clock regression prevents ordering types by `last_ns`. An older receiver's absent route means unavailable, not zero. Diagnostic failures mark only that diagnostic view stale or unavailable; they do not invalidate an otherwise usable observation. See the [adopted intake contract](../design/receiver-intake-diagnostics.md).
 
-## Change notifications — unreleased
+## Change notifications — available since 0.6.0
 
 `GET /api/v2/events` uses the same loopback request guards as the read API and returns `text/event-stream` with `Cache-Control: no-store`. A named `snapshot` event arrives on connection and whenever the committed journal counters change:
 
@@ -122,13 +121,13 @@ receipt is permanently excluded. If it belongs to the latest inserted row for a
 field, that field stays unknown until a later newly inserted admissible row;
 duplicate retries do not clear it. The rule has zero clock-skew allowance and
 applies at the selected replay cursor. Intake can still acknowledge and retain
-these rows. See [clock admission](../wiki/observation-model.md#clock-admission-and-recovery--unreleased).
+these rows. See [clock admission](../wiki/observation-model.md#clock-admission-and-recovery--available-since-060).
 
 ## Optional native snapshot
 
 Sentinel 0.5.0 includes `GET /api/v2/snapshot?at=<legacy cursor>`. It wraps the unchanged v1 observation with independently identified native metadata. See [native evidence](native-evidence.md) for availability, scope, replay and enabling rules. Existing v1 shapes remain unchanged. Stream notifications do not add native-only replay cursors or change the legacy `at` selection rules.
 
-## Optional evidence and coverage — upcoming 0.7.0a0
+## Optional evidence and coverage — available since 0.7.0a0
 
 All three v3 routes use the existing local Host/Origin/Fetch Metadata guards and
 `Cache-Control: no-store`. A failed guard returns 403. There is no source submission
@@ -160,7 +159,7 @@ credential, free-form error or domain payload. It gathers neither desktop report
 nor GitHub results; it reads the receiver's retained state.
 
 An isolated OpenRig proxy/card uses this same coverage contract with a separate
-explicit binding. That UI patch is pending acceptance and is not an installed
+explicit binding. That UI patch passed isolated validation and is not an installed
 upstream feature, automatic rig join or proof of consumer adoption.
 
 ### Independent evidence revisions

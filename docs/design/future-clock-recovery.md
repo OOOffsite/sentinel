@@ -1,6 +1,6 @@
 # Future-clock recovery for the legacy projection
 
-Date: 2026-11-30. Author: `research.sources`. Status: **published in 0.6.0; independent acceptance passed for the tested core scope and the bounded scale measurement is complete.** Implementation `83f8d4b` (backend `ef4c375`) follows zero allowance and the per-field blocked-state rule. The 16 independent regressions from `8427495` and `64a9bba` are included in the passing release suites. Tag `v0.6.0` identifies `601b22950117c41890aca06059fb9b664a04ca89`; see the [publication evidence](../guides/releasing.md#060-publication-record). Defect baseline: `eb74d06` (0.5.0). Deployment-specific capacity remains unqualified.
+Date: 2026-11-30. Status: **published in 0.6.0; independent acceptance passed for the tested core scope and the bounded scale measurement is complete.** Implementation `83f8d4b` (backend `ef4c375`) follows zero allowance and the per-field blocked-state rule. The 16 independent regressions from `8427495` and `64a9bba` are included in the passing release suites. Tag `v0.6.0` identifies `601b22950117c41890aca06059fb9b664a04ca89`; see the [publication evidence](../guides/releasing.md#060-publication-record). Defect baseline: `eb74d06` (0.5.0). Deployment-specific capacity remains unqualified.
 
 ## Defect
 
@@ -86,34 +86,15 @@ Snapshots, live or replayed, change where a journal holds a metric row whose sou
 ## Limits
 
 - **An exporter clock ahead of the receiver by any amount**, even microseconds across a VM or host boundary, blocks the affected field until a correctly timed new row arrives. Blocked presence also forces activity unknown. Unlike 0.5.0, waiting for wall time to pass the bad timestamp never admits that row. Consumers need clock alignment checked before upgrade.
-- Journals may already hold slightly-ahead rows. One Atlas backup holds none (below); other consumers are unmeasured.
+- Journals may already contain slightly-ahead rows. Inspect a consistent backup before adopting the admission rule; do not infer one deployment's impact from another.
 - Retrying an already stored batch never clears a blocked field.
 - A receiver clock that jumps forward can admit a future point.
 - No per-field exclusion reason or count is exposed. Existing intake diagnostics count request handling, not clock admission, and must not be relabelled as rejection of these accepted rows.
 - Log rows are not filtered; the feed shows them as received.
 
-## Measured impact: one Atlas backup
+## Deployment impact
 
-Read 2026-11-30T09:02:58Z from the static guest journal backup taken for Atlas runtime recovery (file modified 2026-11-25T00:33:50-05:00, 335,663,104 bytes, empty WAL), opened `mode=ro&immutable=1`. `quick_check` ok. Size, modification times and SHA-256 were the same before and after.
-
-| Measure | Count |
-| --- | --- |
-| Metric rows (log rows: 53) | 448,152 |
-| `observed_ns > received_ns` | 0 |
-| of which 1 ns to 5 s | 0 |
-| of which over 5 s | 0 |
-| `(node, name)` series; ever ahead; blocked at end | 17; 0; 0 |
-
-Receipt minus source time, in ms: minimum 9.311, 0.1st percentile 10.826, median 37.944, maximum 263,655.86.
-
-Limits:
-
-- Receipts span 2026-11-24T20:23:49Z to 2026-11-25T05:33:50Z only. This is not the live journal, which runs a later package and has since passed 750,000 rows.
-- One consumer. Its exporter and receiver ran in the same container, so they shared a clock. This says nothing about exporters on another host or VM.
-- Newer package versions and cross-machine clocks are unmeasured.
-- A 9 ms margin means a clock offset of that size or more could start blocking fields in a split deployment.
-- A copy into the author's worktree was attempted first and failed for lack of disk space; the partial copy was removed. The backup was read in place instead.
-- Scripts and raw count output: `async-reporting/atlas-clock/` (counts only, no identifiers or payloads).
+The public [performance record](../PERFORMANCE.md#060-clock-recovery-measurement) describes the synthetic large-journal comparison. Operators must check their own history, storage headroom and clock alignment before migration. Project-specific backup inventories and workstation diagnostics are excluded from this public design record.
 
 ## Implementation and verification status
 

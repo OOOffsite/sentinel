@@ -1,0 +1,38 @@
+{
+  "schema": "sentinel.public-preview-fixture/1",
+  "origin": "authored-fictional-software-team",
+  "scenario": {
+    "id": "software-team-demo",
+    "label": "Fictional software delivery",
+    "seed": 0,
+    "duration_ms": 150000
+  },
+  "teams": [
+    {"id": "foundation", "name": "Platform", "color": "#47c5f4", "lead": "Codex"},
+    {"id": "intelligence", "name": "Experience", "color": "#ab91ff", "lead": "Claude Code"},
+    {"id": "markets", "name": "Delivery", "color": "#49e7ad", "lead": "Codex"},
+    {"id": "assurance", "name": "Quality", "color": "#ff9b77", "lead": "Claude Code"}
+  ],
+  "roles": [
+    {"id": "lead", "count": 1, "cell": "coordination"},
+    {"id": "engineer", "count": 12, "cell": "implementation"},
+    {"id": "reviewer", "count": 8, "cell": "review"},
+    {"id": "tester", "count": 8, "cell": "validation"},
+    {"id": "writer", "count": 3, "cell": "documentation"}
+  ],
+  "milestones": [
+    {"id": "M01", "title": "Agree on example requirements"},
+    {"id": "M02", "title": "Review the sample API"},
+    {"id": "M03", "title": "Build an example settings screen"},
+    {"id": "M04", "title": "Check keyboard navigation"},
+    {"id": "M05", "title": "Exercise retry handling"},
+    {"id": "M06", "title": "Review the sample documentation"},
+    {"id": "M07", "title": "Package the demonstration build"},
+    {"id": "M08", "title": "Accept the example milestone"}
+  ],
+  "moments": [
+    {"at_ms": 45000, "states": ["planning", "coding", "coding", "review", "testing", "syncing", "idle"], "completed": ["M01", "M02"]},
+    {"at_ms": 90000, "states": ["coding", "review", "testing", "syncing", "planning", "blocked", "idle"], "completed": ["M03", "M04"]},
+    {"at_ms": 150000, "states": ["review", "testing", "testing", "syncing", "coding", "idle", "idle"], "completed": ["M05", "M06"]}
+  ]
+}

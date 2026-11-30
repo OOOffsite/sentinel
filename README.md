@@ -85,7 +85,7 @@ Next, follow [getting started](docs/guides/getting-started.md) to declare a smal
 - **Explicit identity.** Bind an immutable exported node ID to a declared seat only with authoritative host evidence.
 - **Freshness matters.** A recent receipt, a running process, and advancing source telemetry are different facts.
 - **Replay has limits.** Journal order is receipt order, not proof of source causality or complete history.
-- **Simulation stays separate.** Illustrations and the legacy Atlas simulation never stand in for missing observations.
+- **Simulation stays separate.** Illustrations and the legacy simulation never stand in for missing observations.
 
 Read the [observation model](docs/wiki/observation-model.md) and [security boundary](docs/SECURITY.md) before operating the receiver.
 

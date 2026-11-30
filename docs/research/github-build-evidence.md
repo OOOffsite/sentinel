@@ -28,7 +28,7 @@ Scores are comparative scope-fit judgments on a 1–5 scale, **not measured down
 | 5 | `@octokit/rest` SDK | 3 | 4 | 3 | 4 | 2 | 3.35 | Existing pagination/API client in Node. Introduces dependencies and a different collector runtime; not needed for this bounded Python design. |
 | 6 | `PyGithub` SDK | 3 | 3 | 4 | 3 | 2 | 3.20 | Python API client with broad coverage. Adds runtime dependencies and a broad abstraction for a small read surface. |
 
-**Recommended, not adopted:** candidate 1 for an eventual optional collector; candidate 2 for present operator research; candidate 3 where a specifically configured non-Actions producer needs support. Defer SDK adoption until real adapter complexity justifies it. Do not use candidate 4 as an Actions aggregate.
+**Decision implemented in 0.7.0a0:** candidate 1 for the optional collector; candidate 2 for present operator research; candidate 3 where a specifically configured non-Actions producer needs support. Defer SDK adoption until real adapter complexity justifies it. Do not use candidate 4 as an Actions aggregate.
 
 ## Exact inspected repository evidence
 
@@ -124,7 +124,7 @@ Store only bounded identifiers, allowlisted states, timestamps, scope/version an
 
 If separately authorized, introduce an independent build-evidence configuration and envelope/projection with explicit provider/repository/commit/job policy. Keep the original exporter pin, native evidence 1.0, project-proof schema and existing snapshot/stream shapes unchanged. Proposed file seams are a separate collector module, a separate receiver/store module and strict contracts; the existing `tools/sentinel.py` routing and `web/assets/live-adapter.js` can consume the new projection without placing remote requests in UI handlers. These are design suggestions, not assigned implementation files or accepted API names.
 
-The current Build verdict remains unavailable until data traverses verified binding → bounded collection → normalized receipt → journal/projection → read API → rendered state. A future panel can say “GitHub build: success, commit …, run … / attempt …, last checked …,” and distinguish required jobs, skipped jobs and incomplete coverage. It must retain the current visual design and the separation from fictional simulation.
+The selected-job path shipped in 0.7.0a0; its [implementation](../design/github-build-evidence.md) and [release acceptance](../guides/release-0.7.0a0.md) supersede the integration proposal below. The original research is retained as a dated decision record. A future panel can say “GitHub build: success, commit …, run … / attempt …, last checked …,” and distinguish required jobs, skipped jobs and incomplete coverage. It must retain the current visual design and the separation from fictional simulation.
 
 Before activating that feature, qualify wrong-repository/same-name cases, wrong SHA, PR head versus merge SHA, duplicate job names, matrix coverage, partial reruns, skipped build, null/unknown conclusions, pagination limits, job/run changes mid-read, deleted/expired results, rate limits, private-data redaction, replay and feature-off compatibility. These are prospective adapter acceptance conditions, **not blockers for the existing release**. Rollback disables only this collector/view, retains its provenance history, and restores the existing unavailable build state without affecting OpenRig or proof collection.
 

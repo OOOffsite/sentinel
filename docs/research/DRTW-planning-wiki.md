@@ -27,7 +27,7 @@ All ten external sources in this page returned HTTP 200 during the demonstration
 
 ## Integration and verification
 
-The parent integrated this reuse record and four editable SVG illustrations into the canonical acceptance page, retaining the original diagram sources and reconciling newer scope, storage and release decisions. Each illustration also has adjacent explanatory text. A static selector concept illustrates the requested visual treatment; behavioral implementation remains future work. The source snapshot and run receipts stay separate from public inputs because they contain local operational context.
+The public acceptance page combines this reuse record with four editable SVG illustrations and explicit delivery limits. Each illustration also has adjacent explanatory text. A static selector concept illustrates the requested visual treatment; behavioral implementation remains future work. The source snapshot and run receipts stay separate from public inputs because they contain local operational context.
 
 The existing site check validates generated local links, anchors, assets, duplicate IDs and repository-subpath paths. Rendered desktop/narrow inspection checks the actual output. Real PM keys, implementation PRs, commit hashes and deployment receipts are appended when they exist; missing identifiers remain explicit.
 
