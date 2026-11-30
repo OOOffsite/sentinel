@@ -10,7 +10,7 @@ A local observability companion for OpenRig-managed agent fleets.
 Observe sampled activity, retain metadata, and replay what was received.
 
 [![PyPI](https://img.shields.io/pypi/v/sentinel-openrig?style=flat-square&labelColor=111c26&color=c5f36b)](https://pypi.org/project/sentinel-openrig/)
-[![GitHub release](https://img.shields.io/github/v/release/OOOffsite/sentinel?include_prereleases&style=flat-square&labelColor=111c26&color=65d9ed)](https://github.com/OOOffsite/sentinel/releases/tag/v0.4.0)
+[![GitHub release](https://img.shields.io/github/v/release/OOOffsite/sentinel?include_prereleases&style=flat-square&labelColor=111c26&color=65d9ed)](https://github.com/OOOffsite/sentinel/releases/tag/v0.5.0)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-65d9ed?style=flat-square&labelColor=111c26&logo=python&logoColor=white)](pyproject.toml)
 [![Contract 1.1.0](https://img.shields.io/badge/contract-1.1.0-65d9ed?style=flat-square&labelColor=111c26)](docs/reference/contracts.md)
 [![Alpha](https://img.shields.io/badge/status-alpha-ecc77b?style=flat-square&labelColor=111c26)](docs/STATUS.md)
@@ -52,7 +52,7 @@ OpenRig remains the agent and queue authority. Sentinel does not launch agents, 
 | Python 3.11+ | Sentinel itself | No; provide a Python runtime. |
 | **OpenRig** | **Real fleet telemetry and managed agents** | No; install and verify separately. |
 | Node.js 22/24 | The upstream telemetry exporter; regenerating the product preview | No; install separately. |
-| Pinned `openrig-telemetry` exporter | Sending supported observations to Sentinel | No; pinned in `package.json`. |
+| Pinned `openrig-telemetry` exporter | Sending supported observations to Sentinel | No; optional Node/Git pin in `package.json`. |
 | Git | Exporter checkout and project preparation | No; install separately. |
 | SQLite 3.25+ | Journal queries (window functions) | No; comes with the Python runtime. |
 | `curl` | The `sentinel-monitor` skill | No; install separately. |
@@ -63,14 +63,14 @@ Zero third-party Python runtime dependencies does not mean zero system requireme
 
 **Requires Python 3.11+.** Git is needed for project preparation. Actual telemetry also requires separately installed OpenRig and Node.js 22/24 for the upstream exporter.
 
-Install the `0.4.0` alpha release in a project-local virtual environment:
+Install the `0.5.0` alpha release in a project-local virtual environment:
 
-The current source tree prepares **0.4.1.dev6**, an unpublished candidate with a [project-owned web entry](docs/guides/project-web-entry.md), project-specific evidence explanations, the optional [shared UNH overlay](docs/guides/unh-overlay.md), local port-publication support, and the existing [native metadata projection](docs/reference/native-evidence.md). The installation example below still targets the existing public release. Candidate verification uses a reviewed local wheel.
+Version **0.5.0** adds the shared fleet dashboard, [native metadata projection](docs/reference/native-evidence.md), optional [UNH overlay](docs/guides/unh-overlay.md), [project-owned web entry](docs/guides/project-web-entry.md), and indexed journal reads. See the [upgrade and provenance notes](docs/guides/release-0.5.0.md) before opening an existing journal.
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install sentinel-openrig==0.4.0
+python -m pip install sentinel-openrig==0.5.0
 sentinel-openrig --help
 sentinel-project --help
 ```
@@ -99,7 +99,7 @@ Read the [observation model](docs/wiki/observation-model.md) and [security bound
 | [Wiki and FAQ](docs/wiki/index.md) | [Schemas, types, and specifications](docs/reference/contracts.md) |
 | [GitHub Pages publishing](docs/guides/github-pages.md) | [Integration decision / ADR-S01](docs/INTEGRATION.md) |
 
-The marketing site and documentation share one static GitHub Pages build. The wiki lives in this repository so the same content is reviewable on GitHub and readable on the site. See [site source](site/index.html) and the [publishing guide](docs/guides/github-pages.md). Explore the [published site and interactive application preview](https://oooffsite.github.io/sentinel/). Release artifacts are available on [GitHub](https://github.com/OOOffsite/sentinel/releases/tag/v0.4.0) and [PyPI](https://pypi.org/project/sentinel-openrig/0.4.0/).
+The marketing site and documentation share one static GitHub Pages build. The wiki lives in this repository so the same content is reviewable on GitHub and readable on the site. See [site source](site/index.html) and the [publishing guide](docs/guides/github-pages.md). Explore the [published site and interactive application preview](https://oooffsite.github.io/sentinel/). Release artifacts are available on [GitHub](https://github.com/OOOffsite/sentinel/releases/tag/v0.5.0) and [PyPI](https://pypi.org/project/sentinel-openrig/0.5.0/).
 
 ## Development
 
@@ -117,7 +117,7 @@ The module suite covers schemas, ingestion, replay, freshness, identity/configur
 
 | Component | Current baseline |
 | :--- | :--- |
-| Sentinel package | `0.4.1.dev6` source candidate; `0.4.0` published alpha |
+| Sentinel package | `0.5.0` — alpha |
 | Observation contract | `1.1.0` |
 | Preserved simulation contract | `1.0.0` |
 | OpenRig documentation reviewed | `0.7.21`; verify the installed CLI separately |

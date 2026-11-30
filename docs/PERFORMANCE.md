@@ -2,7 +2,7 @@
 
 Large journals previously made status and snapshot requests scan accumulated history. Status combined `COUNT`, maximum sequence and maximum receipt time in one full scan; snapshots ranked every metric record and could sort every log. The receiver now maintains additive SQLite projections and reads the selected records by index.
 
-The public package version remains **0.4.0** and the observation/configuration contract remains **1.1.0**. Internal projection version **1** is separate. This change does not add an API, change source or seat identities, generate observations, implement retention, or authorize deployment.
+This optimization was developed in commit `ae6840295d3d6b3c5b168e0343a700dfc0690234` and ships with **0.5.0**. The measurements below describe that original performance change, not a new benchmark of the combined release. The observation/configuration contract remains **1.1.0**. Internal projection version **1** is separate. This change does not add an API, change source or seat identities, generate observations, implement retention, or authorize deployment.
 
 ## Stored projections
 
@@ -42,9 +42,9 @@ Keep the additive tables, index and trigger when reverting receiver source. Do n
 
 ## Bounded verification
 
-The pre-change six-test suite passed before mutation. The expanded [maintained suite](../tests/test_module.py) has 12 tests. Seven separate review fixtures checked exhaustive small-journal replay parity, old-writer compatibility, failed-batch/config/migration rollback, migration/writer serialization, snapshot high-watermark consistency, and a fresh 12,000-log query under a SQLite VM instruction budget. The independent fixtures and their outputs are retained with the review receipt; they are not part of the maintained test command.
+The pre-change six-test suite passed before mutation. The expanded [maintained suite](https://github.com/OOOffsite/sentinel/blob/main/tests/test_module.py) has 12 tests. Seven separate review fixtures checked exhaustive small-journal replay parity, old-writer compatibility, failed-batch/config/migration rollback, migration/writer serialization, snapshot high-watermark consistency, and a fresh 12,000-log query under a SQLite VM instruction budget. The independent fixtures and their outputs are retained with the review receipt; they are not part of the maintained test command.
 
-The opt-in [performance fixture](../tests/test_store_performance.py) generated **780,000 normalized metadata records across 64 nodes**, including late source samples, nulls and receipt clock regressions. It compared the complete journal-row digest before and after migration; compared legacy and candidate snapshots live and at cursors 0, 1, 390000, 779999 and 780000; exercised an additional 640-record ingest; and timed a temporary loopback HTTP receiver. No production journal or model was used by this fixture.
+The opt-in [performance fixture](https://github.com/OOOffsite/sentinel/blob/main/tests/test_store_performance.py) generated **780,000 normalized metadata records across 64 nodes**, including late source samples, nulls and receipt clock regressions. It compared the complete journal-row digest before and after migration; compared legacy and candidate snapshots live and at cursors 0, 1, 390000, 779999 and 780000; exercised an additional 640-record ingest; and timed a temporary loopback HTTP receiver. No production journal or model was used by this fixture.
 
 Measured on Python 3.12 / SQLite 3.49.1:
 

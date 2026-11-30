@@ -2,6 +2,19 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
+## 0.5.0 — 2026-11-30
+
+Minor alpha release consolidating the previously unpublished dev1–dev6 candidates and the canonical journal-performance work. The full commit ancestry is retained; these development checkpoints are not backdated public releases.
+
+- Ship shared dashboard components for live observation, simulation and the site preview, with compact desktop composition and responsive document flow.
+- Add opt-in retained native transport and rig-scoped health projections through `/api/v2/snapshot`; unavailable identity, mission, outcome and coverage evidence remains explicit.
+- Add optional shared UNH overlay, explicit loopback publication origin and a project-owned HTML entry with source/response hashes. Defaults remain standalone and package-owned.
+- Index status, current series and replay winners so reads avoid ranking accumulated observation history. First open adds transactional projections; back up large journals and allow startup time and storage headroom.
+- Preserve v1 observation/configuration **1.1.0**, simulation **1.0.0**, immutable row history and explicit exporter scope. No automatic consumer upgrade, agent launch or service restart.
+- Expand release checks to every Python/Node suite and installed package resources, using the exact exporter pin.
+
+See [upgrade notes and commit provenance](docs/guides/release-0.5.0.md). This remains alpha software; publication does not establish production capacity or complete telemetry.
+
 ## 0.4.1.dev6 — local candidate
 
 - Materialize a project-owned HTML entry and select it explicitly with `serve --web-entry`, reusing the installed UI assets and default page.

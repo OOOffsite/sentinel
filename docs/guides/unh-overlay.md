@@ -1,6 +1,6 @@
 # Optional Unified Live Harness overlay
 
-The unpublished 0.4.1.dev4 candidate can mount the existing Unified Live Harness (UNH) UI in Sentinel's real live page. Standalone Sentinel remains the default. This is a browser integration, not a replacement monitor, exporter, queue, orchestrator or separate harness connection.
+Sentinel 0.5.0 can mount the existing Unified Live Harness (UNH) UI in Sentinel's real live page. Standalone Sentinel remains the default. This is a browser integration, not a replacement monitor, exporter, queue, orchestrator or separate harness connection.
 
 ## Enable explicitly
 
@@ -33,7 +33,7 @@ The bind address stays `127.0.0.1`. Only explicit HTTP origins with a port on `1
 
 Both flags are process options, outside the checkpoint-bound configuration. Observation/configuration1.1.0, simulation1.0.0, initialization1.0.0 and native evidence schemas remain unchanged. Removing `--unh-overlay` restores default same-origin serving with no overlay request. Removing `--public-origin` removes the added publication origin. Preserve the journal, checkpoint, namespace and bindings throughout adoption or rollback.
 
-The dev4 package does not add missing telemetry. Retained transport and bounded rig health use the existing dev3 `/api/v2/snapshot`; v1 deliberately excludes native evidence. Address-only receipts cannot become seat links or cross-pod traffic. Project-unbound mission metadata, accepted outcomes and build verdicts remain unavailable.
+This integration does not add missing telemetry. Retained transport and bounded rig health use the additive `/api/v2/snapshot`; v1 deliberately excludes native evidence. Address-only receipts cannot become seat links or cross-pod traffic. Project-unbound mission metadata, accepted outcomes and build verdicts remain unavailable.
 
 ## Verification scope
 

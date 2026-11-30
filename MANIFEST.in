@@ -1,6 +1,6 @@
 # Public source distribution: exclude workstation instructions and runtime state.
 include pyproject.toml README.md README.pypi.md CHANGELOG.md LICENSE
-include module.json __init__.py
+include module.json __init__.py package.json
 include requirements-dev.txt requirements-docs.txt requirements-release.txt
 recursive-include tools *.py
 recursive-include tests *.py *.mjs

@@ -1,6 +1,6 @@
 # Project-owned web entry
 
-The unpublished 0.4.1.dev6 candidate supports one project-owned HTML entry while retaining Sentinel's installed components, assets, APIs and optional UNH loader. Without `--web-entry`, the installed `web/live.html` remains the default. There is no extra server, asset copy, directory mount or replacement dashboard.
+Sentinel 0.5.0 supports one project-owned HTML entry while retaining Sentinel's installed components, assets, APIs and optional UNH loader. Without `--web-entry`, the installed `web/live.html` remains the default. There is no extra server, asset copy, directory mount or replacement dashboard.
 
 ## Prepare the actual entry
 
@@ -55,4 +55,4 @@ For `unh.project/1`, the consuming project can declare `overlay.entry: "sentinel
 
 ## Upgrades and rollback
 
-The materializer never refreshes an existing file automatically. On package upgrades, generate a temporary entry, review differences and deliberately retain or update the owned source; verify it against the candidate before adoption. Removing `--web-entry` restores the installed entry on the next reviewed restart. Removing `--unh-overlay` disables the shared overlay without deleting the project file. No data migration, schema change, hook installation or global harness change is involved.
+The materializer never refreshes an existing file automatically. On package upgrades, generate a temporary entry, review differences and deliberately retain or update the owned source; verify it against the new package before adoption. Removing `--web-entry` restores the installed entry on the next reviewed restart. Removing `--unh-overlay` disables the shared overlay without deleting the project file. No data migration, schema change, hook installation or global harness change is involved.

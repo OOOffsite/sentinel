@@ -12,7 +12,7 @@ on:
       version:
         description: Exact package version to validate
         type: string
-        default: '0.4.0'
+        default: '0.5.0'
         required: true
 
 permissions:
@@ -21,6 +21,10 @@ permissions:
 concurrency:
   group: release-${{ github.ref }}-${{ inputs.target }}
   cancel-in-progress: false
+
+env:
+  SENTINEL_UPSTREAM_PATH: ${{ github.workspace }}/build/test-exporter.mjs
+  SENTINEL_TEST_NODE: node
 
 jobs:
   build:
@@ -32,6 +36,14 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.11'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Fetch and verify the exact exporter fixture
+        run: |
+          mkdir -p build
+          curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/smota/openrig-telemetry/1beecce96befec880a93f60b11d83b44d7347620/telemetry-otlp.mjs -o "$SENTINEL_UPSTREAM_PATH"
+          echo "c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7  $SENTINEL_UPSTREAM_PATH" | sha256sum --check --strict
       - name: Validate selected version and publication ref
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -47,10 +59,10 @@ jobs:
           PY
       - name: Install build and fixture tools in the disposable runner
         run: python -m pip install -r requirements-release.txt -r requirements-dev.txt
-      - name: Run module fixtures
-        run: python tests/test_module.py
-      - name: Run UI adapter and interaction regressions
-        run: node --test tests/test_live_adapter.mjs
+      - name: Run complete Python fixtures
+        run: python -m unittest discover -s tests -p 'test_*.py'
+      - name: Run complete Node fixtures
+        run: node --test tests/*.mjs
       - name: Build source distribution and wheel
         run: python -m build --outdir release-dist
       - name: Check package metadata and rendered description
@@ -79,6 +91,14 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Fetch and verify the exact exporter fixture
+        run: |
+          mkdir -p build
+          curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/smota/openrig-telemetry/1beecce96befec880a93f60b11d83b44d7347620/telemetry-otlp.mjs -o "$SENTINEL_UPSTREAM_PATH"
+          echo "c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7  $SENTINEL_UPSTREAM_PATH" | sha256sum --check --strict
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: python-distributions
@@ -92,18 +112,7 @@ jobs:
       - name: Run fixtures against the installed package
         run: |
           python -m pip install -r requirements-dev.txt
-          python - <<'PY'
-          from pathlib import Path
-          import subprocess, sys, tempfile
-          source = Path('tests/test_module.py').read_text()
-          old = "sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/'tools'));import sentinel as s"
-          assert old in source, 'Fixture import changed; review installed-package test adapter'
-          source = source.replace(old, 'from atlas_sentinel.tools import sentinel as s')
-          with tempfile.TemporaryDirectory() as directory:
-              test = Path(directory) / 'test_installed_module.py'
-              test.write_text(source)
-              subprocess.run([sys.executable, str(test)], cwd=directory, check=True)
-          PY
+          python tools/check_installed.py
 
   publish:
     if: inputs.target != 'build-only'

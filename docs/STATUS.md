@@ -1,60 +1,43 @@
 # Status and readiness
 
-Last reviewed: **2026-11-30 UTC**. This source tree prepares **0.4.1.dev6**, an unpublished development candidate following the **0.4.0** alpha. This page describes implementation readiness; GitHub release and PyPI records are the authority for publication status.
+Last reviewed: **2026-11-30 (America/New_York)**. Current package: **0.5.0 alpha**. GitHub and PyPI records establish publication; package metadata alone does not.
 
-## Publication
+## Distribution and provenance
 
-[GitHub v0.4.0](https://github.com/OOOffsite/sentinel/releases/tag/v0.4.0), [PyPI 0.4.0](https://pypi.org/project/sentinel-openrig/0.4.0/), and the [documentation site](https://oooffsite.github.io/sentinel/) are published. Registry hashes match, and a clean installation from PyPI passed. See the [publication record](guides/releasing.md#040-publication-record) for commit, artifacts, and validation evidence.
+- [GitHub 0.5.0 release](https://github.com/OOOffsite/sentinel/releases/tag/v0.5.0)
+- [PyPI 0.5.0](https://pypi.org/project/sentinel-openrig/0.5.0/)
+- [Documentation site](https://oooffsite.github.io/sentinel/)
+- [Upgrade instructions and development provenance](guides/release-0.5.0.md)
 
-## Compatibility baseline
+The release consolidates dev1–dev6 and canonical journal-performance work. Those local candidates retain their commit history and known artifact hashes; they were not intermediate public releases. The initial 0.4.0 [publication record](guides/releasing.md#040-publication-record) remains historical evidence.
 
-| Surface | Version / status |
+## Compatibility
+
+| Surface | Current baseline |
 | --- | --- |
-| Python package | 0.4.1.dev6 candidate; published 0.4.0, Python 3.11+, zero third-party Python runtime dependencies |
-| Observation contract | 1.1.0 |
-| Preserved simulation | 1.0.0, unchanged |
-| Project initialization | 1.0.0 |
-| OpenRig documentation | Reviewed at 0.7.21; installed CLI must be verified |
-| Exporter | Pin `1beecce96befec880a93f60b11d83b44d7347620` |
-| Runtime requirements | OpenRig plus Node.js 22/24 and the exporter for real telemetry |
+| Python | 3.11+, no third-party Python runtime dependencies |
+| Observation/configuration | 1.1.0; preserved |
+| Simulation | 1.0.0; separate and preserved |
+| Combined snapshot | Additive v2 API, envelope 2.0.0 |
+| Internal journal projections | Version 1; transactional first-open backfill |
+| OpenRig native API reviewed | 0.7.21; verify the installed version |
+| Exporter commit | `1beecce96befec880a93f60b11d83b44d7347620` |
+| Integration prerequisites | OpenRig, Node.js 22/24 and the separately obtained exporter |
 
-## Verified locally
+## Verification
 
-- Six existing module fixture tests pass: schemas, HTTP receiver guards, ingestion, replay, freshness, namespace/instance/configuration behavior, and skill projection.
-- Release preparation checks are described in the [release guide](guides/releasing.md).
-- Documentation/site validation is recorded in [site verification](design/verification.md).
-- The 0.4.1.dev1 candidate adds twelve Node adapter/component regressions and extends the HTTP fixtures to cover packaged assets, traversal rejection and content policies. The 0.4.1.dev2 follow-up adds three regressions for visible simulation connection feedback and dialog validation. Candidate package and UI evidence is recorded in [package UI verification](design/package-ui-verification.md).
+The complete local release suite passes **39 Python tests and 54 Node tests, zero skips**, with the exact pinned upstream exporter. Coverage includes ingestion/replay, uint64 ordering, dedupe, old-journal migration, preserved native samples, request guards, shared UI adapters, native projections, UNH opt-in and project-owned entry boundaries. The generated product preview and documentation build are checked independently.
 
-Fixture results establish local behavior, not real upstream integration, provider capacity, or production readiness.
+The release workflow runs all suites against the installed wheel on Python 3.11–3.14. Its exact run and outcome belong in the release provenance receipt; a workflow definition alone is not a successful run. Prior dev6 consumer browser adoption established its own source hash, overlay and telemetry evidence. A new consumer still verifies its own installed artifact and runtime.
 
-## Release validation and production gates
+The [performance report](PERFORMANCE.md) attributes the original synthetic 780,000-record benchmark to its source commit. Those warm sequential measurements do not establish sustained production throughput or capacity. First-open backfill needs a consistent backup, storage headroom and a controlled service-owner rollout.
 
-The published 0.4.0 release preparation passed strict wheel/source metadata checks, archive validation, and clean isolated installation on Python 3.11, 3.12, 3.13, and 3.14. The six fixtures also passed against each installed wheel. See the [release guide](guides/releasing.md) for the exact scope and publishing procedure. These historical checks are not evidence for the development candidate.
+## Supported evidence and limits
 
-Before production use:
+Shared native UI components power observation, simulation and the static product preview. Observed mode never fills missing activity from simulation. Native evidence is opt-in and limited to retained transport receipts and bounded rig health. Immutable communication edges, accepted task/build outcomes and project-bound mission outcomes remain unavailable where authoritative evidence is absent.
 
-- Test the exact pinned exporter against the actual installed OpenRig version.
-- Establish immutable seat bindings and approve a measured pilot before real fleet operations.
-- Validate retention, backpressure, bounded journal growth, boot/staleness behavior, and sustained capacity before production claims.
+UNH overlay and project-owned entry selection are explicit. Source inspection, successful file creation, a listening port and a passing build are distinct from runtime adoption. Global harness configuration and live sessions are outside package publication. See the [overlay guide](guides/unh-overlay.md) and [entry guide](guides/project-web-entry.md).
 
-Publication does not establish live exporter interoperability or production readiness. The 128-seat ceiling is an implementation limit, not a tested performance level. Future automated PyPI publication requires separately configured Trusted Publishing.
+The 128-seat ceiling is an implementation limit, not a validated capacity claim. Retention, backpressure, bounded journal growth, remote authentication and sustained contention require separate work. Verify the installed OpenRig version, exporter, immutable identity bindings and measured pilot before production use.
 
-## License
-
-The maintainer selected [Apache-2.0](../LICENSE). Sentinel and the upstream exporter are separate projects with separate provenance. Brand guidelines do not claim trademark registration.
-
-## Harness readiness
-
-Public documentation and package preparation do not establish Unified Live Harness adoption. No project adoption manifest or runtime acceptance evidence was established by this work. Global harness configuration and live sessions remain outside the release preparation scope; readiness remains unverified.
-
-## Documentation change record
-
-The 0.4.0 release added the public README, consistent branding, marketing site, wiki, guides, reference catalog, static-site checks, and release packaging controls. The 0.4.1.dev1 candidate reuses shared native UI components across live observation, simulation, and the static preview, and includes their assets in the installable package. The 0.4.1.dev2 candidate adds a bounded desktop composition with all modules visible and compact observed controls in an in-flow footer; narrow viewports retain normal document scrolling. Observation contract 1.1.0 and simulation 1.0.0 remain unchanged; no implicit schema migration is introduced. See the [presentation parity record](design/live-observed-parity.md) for verification boundaries.
-
-Native evidence is an opt-in local candidate: retained transport receipts and rig-scoped health metadata only. Project mission indexing is unbound, immutable communication edges and accepted outcomes remain unavailable. See [the contract and enabling guide](reference/native-evidence.md).
-
-The dev4 candidate adds default-off shared UNH UI and explicit loopback publication flags. It leaves telemetry/configuration contracts unchanged. Overlay visibility establishes neither harness adoption nor service-control authority; see [the opt-in guide](guides/unh-overlay.md).
-
-## Project entry candidate
-
-The dev6 source supports materializing and explicitly serving a project-owned HTML entry with packaged assets. Source and response hashes make the selected entry inspectable. This adds no telemetry, runtime dependency or data-schema change. Consumer source inspection, installed-artifact verification and browser/runtime adoption remain separate checks; file creation alone is not adoption. See [project-owned entry](guides/project-web-entry.md).
+Licensed under [Apache-2.0](../LICENSE). Publication does not certify production readiness.

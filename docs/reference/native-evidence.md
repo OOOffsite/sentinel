@@ -1,6 +1,6 @@
 # Optional native metadata evidence
 
-The unpublished 0.4.1.dev3 candidate adds a bounded native metadata projection to the existing pinned exporter process. It does not replace the upstream exporter or OpenRig's queues, agent control, or harness integrations. It supports the inspected OpenRig 0.7.21 API surface only. Installation does not enable collection.
+Sentinel 0.5.0 includes a bounded native metadata projection to the existing pinned exporter process. It does not replace the upstream exporter or OpenRig's queues, agent control, or harness integrations. It supports the inspected OpenRig 0.7.21 API surface only. Installation does not enable collection.
 
 ## Contracts and source boundaries
 

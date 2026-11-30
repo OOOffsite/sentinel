@@ -49,6 +49,12 @@ def timings(fn,n=5):
 
 def file_digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
+def status_observations(status):
+    # Package markers may change across releases; every observation field must match.
+    values=dict(status);version=values.pop('version')
+    assert isinstance(version,str) and version,'Missing package version'
+    return values
+
 def journal_digest(c):
     digest=hashlib.sha256()
     for values in c.execute('SELECT * FROM records ORDER BY seq'):
@@ -79,6 +85,7 @@ def main():
     cursors=[0,1,args.rows//2,args.rows-1,args.rows]
     with patch.object(old.time,'time_ns',return_value=now):
         expected={at:legacy.snapshot(at) for at in cursors};expected_live=legacy.snapshot();expected_status=legacy.status()
+        report['baseline_version']=expected_status['version']
         report['baseline_status']=timings(legacy.status,3)
         report['baseline_snapshot']=timings(legacy.snapshot,3)
         report['baseline_replay']=timings(lambda:legacy.snapshot(args.rows//2),3)
@@ -87,7 +94,8 @@ def main():
     with store.db() as c:report['journal_digest_after']=journal_digest(c)
     assert report['journal_digest_before']==report['journal_digest_after'],'Migration changed journal rows'
     with patch.object(candidate.time,'time_ns',return_value=now):
-        assert store.status()==expected_status and store.snapshot()==expected_live
+        current_status=store.status();report['candidate_version']=current_status['version']
+        assert status_observations(current_status)==status_observations(expected_status) and store.snapshot()==expected_live
         for at in cursors:assert store.snapshot(at)==expected[at],f'Replay mismatch at {at}'
         report['candidate_status']=timings(store.status)
         report['candidate_snapshot']=timings(store.snapshot)
@@ -95,7 +103,7 @@ def main():
         report['candidate_early_replay']=timings(lambda:store.snapshot(1))
         batch=[row(i,base) for i in range(args.rows,args.rows+640)]
         start=time.perf_counter();store.ingest(batch);report['ingest_640_seconds']=time.perf_counter()-start
-        assert store.status()==legacy.status() and store.snapshot()==legacy.snapshot()
+        assert status_observations(store.status())==status_observations(legacy.status()) and store.snapshot()==legacy.snapshot()
     with store.db() as c:
         report['projection_rows']={name:c.execute('SELECT COUNT(*) FROM '+name).fetchone()[0] for name in ['sentinel_metric_heads','sentinel_metric_winners','sentinel_receipt_highs']}
         report['log_query_plan']=c.execute("EXPLAIN QUERY PLAN SELECT seq,record FROM records INDEXED BY record_log_seq WHERE seq<=? AND kind='log' ORDER BY seq DESC LIMIT 40",(args.rows,)).fetchall()

@@ -22,13 +22,15 @@ A fresh, disposable environment installed `sentinel-openrig==0.4.0` directly fro
 
 This first publication used a securely injected publishing token. No TestPyPI upload was performed and no PyPI Trusted Publisher configuration is claimed. The tagged artifacts remain immutable; subsequent documentation updates on `main` record publication without replacing those artifacts.
 
+For the current minor release, see [0.5.0 upgrade and provenance](release-0.5.0.md).
+
 ## Current release decisions
 
 | Item | Decision |
 | --- | --- |
 | Package | `sentinel-openrig` |
 | Import package | `atlas_sentinel` (preserved for compatibility) |
-| Version | `0.4.0` |
+| Version | `0.5.0` |
 | License | Apache-2.0, selected by the maintainer |
 | GitHub repository | `https://github.com/OOOffsite/sentinel` |
 | GitHub Pages | [Published site](https://oooffsite.github.io/sentinel/) |
@@ -71,7 +73,7 @@ Follow the official [PyPA publishing guide](https://packaging.python.org/en/late
 
 ## Publish the same checked artifacts
 
-Create the reviewed version tag and GitHub release first, attaching the checked wheel, source archive, and their SHA-256 checksum file. For this initial local prototype, identify the GitHub release as an alpha/prerelease; preserve the package's `0.4.0` version and development-status metadata.
+Create the reviewed version tag and GitHub release first, attaching the checked wheel, source archive, and their SHA-256 checksum file. For this initial local prototype, identify the GitHub release as an alpha/prerelease; use the reviewed package version and preserve its development-status metadata.
 
 Then upload those same two package files to PyPI. A local release runner may retrieve an authorized publishing token from a secret manager and pass it to Twine through the child process environment (`TWINE_USERNAME=__token__`, `TWINE_PASSWORD` supplied in memory). Do not print the token, place it in shell history, save it to `.pypirc`, or include it in public evidence. Run Twine noninteractively so failures cannot hang on credential prompts.
 

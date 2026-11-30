@@ -36,4 +36,6 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 - [Brand and style guide](brand/style-guide.md)
 - [Documentation reuse research](research/DRTW-public-documentation.md)
 
-Package **0.4.0**, observation contract **1.1.0**, preserved simulation contract **1.0.0**. Read the status page for the distinction between local fixture validation and real upstream interoperability.
+Package **0.5.0**, observation contract **1.1.0**, preserved simulation contract **1.0.0**. Read the status page for the distinction between local fixture validation and real upstream interoperability.
+
+- [0.5.0 upgrade and release provenance](guides/release-0.5.0.md)

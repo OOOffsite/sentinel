@@ -1,0 +1,11 @@
+{
+  "name": "sentinel-openrig-exporter-deps",
+  "private": true,
+  "description": "Pins the Node exporter that feeds Sentinel. The Python package has no runtime dependencies.",
+  "engines": {
+    "node": "^22 || ^24"
+  },
+  "dependencies": {
+    "openrig-telemetry": "github:smota/openrig-telemetry#1beecce96befec880a93f60b11d83b44d7347620"
+  }
+}
