@@ -123,15 +123,17 @@ function renderCoverage(){
  ui.coverage.data={fields:[intakeSummary(),{label:'Observed IDs',value:snapshot?all.length:'—'},{label:'Running',value:runningKnown?all.filter(s=>s.presence==='running').length:'—'},{label:'Needs input',value:inputKnown?all.filter(s=>s.needs_input==='yes').length:'—'},{label:'Bindings',value:status?.bindings??'—'},{label:'Bound IDs',value:snapshot?all.filter(s=>s.seat).length:'—'},{label:follow?'Receipt UTC':'Latest receipt UTC',value:timeLabel(status?.last_received_ns)},{label:'TTL',value:snapshot?snapshot.ttl_seconds+'s':'—'},...intakeFields()],note:'— = unknown, not zero. Intake: receiver-local counts from all local clients, including duplicates; not producer delivery.',unmapped:items.filter(i=>!i.declared).map(i=>({id:i.id,label:i.name}))};
 }
 // Intake diagnostics describe this receiver now. They never change observation availability.
-const INTAKE_ERRORS=new Set(['request_forbidden','unsupported_signal','unsupported_media','invalid_length','malformed_json','invalid_envelope','unsupported_scope','unsupported_record','source_mismatch','batch_limit','native_payload_invalid','invalid_batch','instance_changed','native_config_changed','journal_unavailable']);
-const INTAKE_SUCCESS={records_received:'commit',no_record:'validate'};
-const INTAKE_STAGES=new Set(['guard','route','headers','parse','validate','commit']);
-const INTAKE_ERROR_STATUS=new Set([400,403,404,413,415,503]);
+// Mirrors the receiver's closed set (contracts/intake.schema.json): code → stage, status.
+const INTAKE_OUTCOMES=new Map([
+ ['records_received','commit 200'],['no_record','validate 200'],['request_forbidden','guard 403'],['unsupported_signal','route 404'],
+ ['unsupported_media','headers 415'],['invalid_length','headers 413'],['malformed_json','parse 400'],
+ ['instance_changed','commit 400'],['native_config_changed','commit 400'],['journal_unavailable','commit 503'],
+ ...['invalid_envelope','unsupported_scope','unsupported_record','source_mismatch','batch_limit','native_payload_invalid','invalid_batch'].map(code=>[code,'validate 400'])]);
 const hasOnly=(value,keys)=>isObject(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
-const isStamp=value=>typeof value==='string'&&/^\d{1,19}$/.test(value);
-const validOutcome=row=>hasOnly(row,['code','stage','status','retryable','count','last_ns'])&&typeof row.retryable==='boolean'&&Number.isSafeInteger(row.count)&&row.count>=0&&isStamp(row.last_ns)&&
- (Object.hasOwn(INTAKE_SUCCESS,row.code)?row.stage===INTAKE_SUCCESS[row.code]&&row.status===200&&!row.retryable:INTAKE_ERRORS.has(row.code)&&INTAKE_STAGES.has(row.stage)&&INTAKE_ERROR_STATUS.has(row.status));
-const validIntake=value=>hasOnly(value,['schema_version','epoch','since_ns','outcomes'])&&value.schema_version==='1.0.0'&&typeof value.epoch==='string'&&isStamp(value.since_ns)&&Array.isArray(value.outcomes)&&value.outcomes.length<=64&&value.outcomes.every(validOutcome);
+const isStamp=value=>typeof value==='string'&&/^(0|[1-9][0-9]{0,19})$/.test(value)&&BigInt(value)<=18446744073709551615n;
+const validOutcome=row=>hasOnly(row,['code','stage','status','retryable','count','last_ns'])&&INTAKE_OUTCOMES.get(row.code)===row.stage+' '+row.status&&typeof row.status==='number'&&row.retryable===(row.status===503)&&Number.isSafeInteger(row.count)&&row.count>=0&&isStamp(row.last_ns);
+// One code has exactly one tuple, so a repeated code would double count.
+const validIntake=value=>hasOnly(value,['schema_version','epoch','since_ns','outcomes'])&&value.schema_version==='1.0.0'&&typeof value.epoch==='string'&&/^[A-Za-z0-9._:-]{1,256}$/.test(value.epoch)&&isStamp(value.since_ns)&&Array.isArray(value.outcomes)&&value.outcomes.length<=INTAKE_OUTCOMES.size&&value.outcomes.every(validOutcome)&&new Set(value.outcomes.map(row=>row.code)).size===value.outcomes.length;
 function intakeTotal(rows){
  let total=0,bounded=false;
  for(const row of rows){total+=row.count;if(row.count===Number.MAX_SAFE_INTEGER||total>=Number.MAX_SAFE_INTEGER){bounded=true;total=Math.min(total,Number.MAX_SAFE_INTEGER);}}
@@ -143,9 +145,10 @@ function intakeSummary(){
 }
 function intakeFields(){
  const rows=intake?.outcomes,rejected=rows?.filter(row=>row.status!==200);
- const latest=rejected?.reduce((found,row)=>row.count&&(!found||BigInt(row.last_ns)>BigInt(found.last_ns))?row:found,null);
+ // Receiver clocks may regress, so rejections are listed by type and none is called latest.
+ const types=rejected?.filter(row=>row.count).map(row=>({label:row.code,value:row.stage+' · '+row.status+' · ×'+intakeTotal([row])}));
  const state=intakeState==='current'?(follow?'Current · since '+timeLabel(intake.since_ns):'Current, not replay'):intakeState==='absent'?'Not offered by this receiver':intakeState==='loading'?'Loading':(intake?'Stale · ':'Unavailable · ')+intakeReason;
- return [{label:'Intake now',value:state},{label:'Requests',value:rows?intakeTotal(rows):'—'},{label:'Rejected',value:rows?intakeTotal(rejected):'—'},{label:'Empty',value:rows?intakeTotal(rows.filter(row=>row.code==='no_record')):'—'},{label:'Last rejection',value:!rows?'—':latest?latest.code+' · '+latest.stage+' · '+latest.status:'None counted'}];
+ return [{label:'Intake now',value:state},{label:'Requests',value:rows?intakeTotal(rows):'—'},{label:'Rejected',value:rows?intakeTotal(rejected):'—'},{label:'Empty',value:rows?intakeTotal(rows.filter(row=>row.code==='no_record')):'—'},...(types?.length?types:[{label:'Rejection types',value:rows?'None counted':'—'}])];
 }
 async function readIntake(){
  if(intakeBusy||intakeState==='absent'||hidden())return;

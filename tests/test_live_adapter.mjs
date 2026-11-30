@@ -807,19 +807,22 @@ const intakeBody=(outcomes=[],extra={})=>({schema_version:'1.0.0',epoch:'a1',sin
 const field=(h,label)=>h.ui.coverage.data.fields.find(row=>row.label===label)?.value;
 const mixed=[outcome('records_received','commit',200,7),outcome('no_record','validate',200,2),outcome('source_mismatch','validate',400,3,'2000000000000'),outcome('malformed_json','parse',400,1,'1500000000000')];
 
-test('intake counts and the latest rejection are shown as current receiver-local data',async()=>{
+test('intake counts and each rejection type are shown as current receiver-local data',async()=>{
  const h=await initialized();assert.equal(h.intakeCalls.length,1);
  assert.equal(field(h,'Intake now'),'Loading');assert.equal(field(h,'Rejected'),'—');
  await h.intake(intakeBody(mixed));
  assert.deepEqual([field(h,'Requests'),field(h,'Rejected'),field(h,'Empty')],['13','4','2']);
- assert.equal(field(h,'Last rejection'),'source_mismatch · validate · 400');
+ assert.equal(field(h,'source_mismatch'),'validate · 400 · ×3');
+ assert.equal(field(h,'malformed_json'),'parse · 400 · ×1');
+ assert.equal(field(h,'records_received'),undefined);
+ assert.ok(!h.ui.coverage.data.fields.some(row=>/last|latest rejection/i.test(row.label)),'receiver clocks may regress: nothing is claimed to be latest');
  assert.match(field(h,'Intake now'),/Current/);
  assert.match(h.ui.coverage.data.note,/all local clients.*duplicates.*not producer delivery/);
 });
 
 test('an empty counter set is a known zero, distinct from unknown',async()=>{
  const h=await initialized();await h.intake(intakeBody());
- assert.deepEqual([field(h,'Requests'),field(h,'Rejected'),field(h,'Empty'),field(h,'Last rejection')],['0','0','0','None counted']);
+ assert.deepEqual([field(h,'Requests'),field(h,'Rejected'),field(h,'Empty'),field(h,'Rejection types')],['0','0','0','None counted']);
 });
 
 test('diagnostics keep refreshing during replay and are labeled as current, not replay',async()=>{
@@ -852,7 +855,7 @@ test('a receiver without the route shows unknown, never zero, and is re-probed b
  for(const status of [404,405]){
   const h=await initialized();await h.intake({error:'not found'},status);
   assert.equal(field(h,'Intake now'),'Not offered by this receiver');
-  assert.deepEqual([field(h,'Requests'),field(h,'Rejected'),field(h,'Empty'),field(h,'Last rejection')],['—','—','—','—']);
+  assert.deepEqual([field(h,'Requests'),field(h,'Rejected'),field(h,'Empty'),field(h,'Rejection types')],['—','—','—','—']);
   await h.intakeTick();assert.equal(h.intakeCalls.length,1);
   h.emit('sentinel-control',{action:'live'});assert.equal(h.intakeCalls.length,2);
  }
@@ -883,4 +886,24 @@ test('the rejection summary is the first coverage row so the short panel shows i
  await h.intakeTick();await h.intake({},503);assert.deepEqual(first(),['Intake rejected','4 of 13 · stale']);
  h.emit('comparison-control',{action:'seek',value:50});h.respond(3,snapshot(50));await settle();
  await h.intakeTick();await h.intake(intakeBody(mixed));assert.deepEqual(first(),['Intake rejected','4 of 13 · now']);
+});
+
+test('only the receiver\'s exact outcome tuples are accepted, each at most once',async()=>{
+ const good=outcome('source_mismatch','validate',400,1),journal=outcome('journal_unavailable','commit',503,1);
+ for(const outcomes of [[{...good,stage:'parse'}],[{...good,status:403}],[{...good,retryable:true}],[{...journal,retryable:false}],[good,{...good,count:2}],[outcome('instance_changed','validate',400,1)]]){
+  const h=await initialized();await h.intake(intakeBody(outcomes));
+  assert.equal(field(h,'Rejected'),'—',JSON.stringify(outcomes));assert.match(field(h,'Intake now'),/invalid response/);
+ }
+ const h=await initialized();await h.intake(intakeBody([good,journal,outcome('native_config_changed','commit',400,1)]));
+ assert.equal(field(h,'Rejected'),'3');
+});
+
+test('epoch tokens and uint64 timestamps follow the receiver schema bounds',async()=>{
+ const max='18446744073709551615',row=extra=>[outcome('no_record','validate',200,1,extra)];
+ for(const body of [intakeBody([],{since_ns:'01'}),intakeBody([],{since_ns:'18446744073709551616'}),intakeBody(row('007')),intakeBody(row('1'.repeat(21))),
+  intakeBody([],{epoch:''}),intakeBody([],{epoch:'has space'}),intakeBody([],{epoch:'a'.repeat(257)})]){
+  const h=await initialized();await h.intake(body);assert.match(field(h,'Intake now'),/invalid response/,JSON.stringify(body));
+ }
+ const h=await initialized();await h.intake(intakeBody(row(max),{since_ns:max,epoch:'A.b_c:-'+'9'.repeat(200)}));
+ assert.equal(field(h,'Empty'),'1');assert.match(field(h,'Intake now'),/^Current/);
 });
