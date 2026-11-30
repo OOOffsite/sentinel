@@ -14,13 +14,13 @@ def free_port():
 
 
 @contextlib.contextmanager
-def receiver(folder, tree=ROOT):
+def receiver(folder, tree=ROOT, launcher=()):
     config = folder / 'config.json'
     config.write_text(json.dumps(CFG))
     port = free_port()
     with (folder / 'stderr.txt').open('w') as stderr:
         process = subprocess.Popen(
-            [sys.executable, '-B', str(tree / 'tools/sentinel.py'), 'serve', '--config', str(config),
+            [sys.executable, '-B', *launcher, str(tree / 'tools/sentinel.py'), 'serve', '--config', str(config),
              '--db', str(folder / 'journal.sqlite'), '--port', str(port)],
             stdout=subprocess.PIPE, stderr=stderr)
         try:
@@ -246,6 +246,19 @@ class EventStream(Case):
         with receiver(self.folder) as base:
             for headers in ({'Origin': 'https://other.example'}, {'Sec-Fetch-Site': 'same-site'}):
                 self.assertEqual(fetch(base + '/api/v2/events', headers=headers)[0], 403)
+
+
+class HighDescriptors(Case):
+    def test_stream_survives_descriptors_above_the_select_limit(self):
+        # Hold 1100 descriptors before serving, so every accepted socket is numbered above FD_SETSIZE.
+        launcher = ('import os,resource,runpy,sys;'
+                    'resource.setrlimit(resource.RLIMIT_NOFILE,(4096,resource.getrlimit(resource.RLIMIT_NOFILE)[1]));'
+                    'held=[os.open(os.devnull,os.O_RDONLY) for _ in range(1100)];'
+                    'sys.argv=sys.argv[1:];sys.path.insert(0,os.path.dirname(sys.argv[0]));'
+                    "runpy.run_path(sys.argv[0],run_name='__main__')")
+        with receiver(self.folder, launcher=['-c', launcher]) as base, stream(base) as events:
+            next_snapshot(events)
+            self.assertEqual(next_event(events), ('ping', {}))
 
 
 class DocumentNavigation(Case):

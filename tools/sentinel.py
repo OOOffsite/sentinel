@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sentinel OpenRig companion. Local-only, metadata-only, no harness writes."""
-import argparse, hashlib, json, os, re, secrets, select, sqlite3, sys, threading, time
+import argparse, hashlib, json, os, re, secrets, selectors, sqlite3, sys, threading, time
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs
@@ -375,6 +375,7 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
         def events(self):
             """Invalidation notices only: clients re-read snapshots. No per-client queue."""
             if not streams.acquire(blocking=False): return self.send(503,{'error':'stream capacity reached','code':'stream_capacity'})
+            closed=None
             try:
                 current=store.counters()  # a journal failure here is still an ordinary 503
                 try:
@@ -382,6 +383,8 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
                     for name,value in (('Content-Type','text/event-stream'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer')): self.send_header(name,value)
                     self.end_headers()
                     sent=None; ping_due=time.monotonic()+PING_SECONDS
+                    # selectors, not select(): descriptors above FD_SETSIZE must not end the stream.
+                    closed=selectors.DefaultSelector(); closed.register(self.connection,selectors.EVENT_READ)
                     while True:
                         if current!=sent:
                             data=canon({'schema_version':'1.0.0','epoch':epoch,**current})
@@ -390,10 +393,12 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
                             # EventSource drops an event without a data line.
                             self.wfile.write(b'event: ping\ndata: {}\n\n'); ping_due=time.monotonic()+PING_SECONDS
                         # A client sends nothing after its request, so readable means it closed.
-                        if select.select([self.connection],[],[],1)[0]: return
+                        if closed.select(1): return
                         current=store.counters()
                 except (OSError,sqlite3.Error): return  # headers are out; closing makes the client resync
-            finally: streams.release()
+            finally:
+                if closed: closed.close()
+                streams.release()
         def user_navigation(self):
             """A person following a link from another page: only the two documents, never data or assets."""
             return (urlsplit(self.path).path in {'/','/simulation.html'} and self.headers.get('Host') in hosts
