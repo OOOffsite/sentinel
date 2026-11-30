@@ -8,9 +8,12 @@ The installed package exposes two commands. The source equivalents are `python t
 | --- | --- | --- | --- |
 | `init` | `--config`, `--namespace`, `--project-id`, `--title`, `--roster` | `--ttl` (90 seconds) | Creates a new config; no overwrite. |
 | `bind` | `--config`, `--node`, `--seat` | None | Adds a unique verified identity binding. |
-| `serve` | `--config`, `--db` | `--port` (8766) | Starts the foreground loopback receiver and read UI. |
+| `serve` | `--config`, `--db` | `--port` (8766), `--unh-overlay`, `--public-origin`, `--web-entry` | Starts the foreground loopback receiver and read UI. |
+| `materialize-entry` | `--output` | None | Creates a new project-owned HTML entry; no overwrite or runtime start. |
 
 TTL must be 10–600 seconds. Bindings are immutable per journal configuration; stop the receiver and plan configuration/journal migration before changing identity. `bind` refuses reused nodes or seats.
+
+`--web-entry` selects one bounded, regular UTF-8 HTML file created with `materialize-entry`. Assets remain packaged; no directory is exposed. The default is the installed entry. See [project-owned web entry](../guides/project-web-entry.md) for the exact inert integration hook, source/response hashes and adoption boundaries.
 
 ## sentinel-project
 

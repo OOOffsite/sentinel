@@ -18,6 +18,8 @@ The shared script owns its launcher, Shadow DOM, dialog, iframe, keyboard/focus 
 
 ## Explicit local port publication
 
+When a consumer needs a project-relative application entry for source inspection, use the [project-owned entry](project-web-entry.md) workflow. It reuses this loader and its existing opt-in behavior; an unused copied snippet is not runtime adoption.
+
 When a container or local tunnel publishes Sentinel on another loopback port, add its exact browser origin:
 
 ```bash

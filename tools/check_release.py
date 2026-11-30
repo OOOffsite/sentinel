@@ -125,7 +125,7 @@ def check(directory: Path, require_publishable: bool) -> dict:
     require(dict(entrypoints["console_scripts"]) == COMMANDS, "Console entry points differ")
     must_ship = ["__init__.py", "module.json", "README.pypi.md", "CHANGELOG.md",
                  "web/live.html", "web/simulation.html", "tools/sentinel.py", "tools/bootstrap.py",
-                 "tools/project_skill.py", "tools/native_evidence.py", "tools/native_exporter.py", "exporter/native-evidence.mjs", "plugin/skills/sentinel-monitor/SKILL.md", "plugin/plugin.json",
+                 "tools/project_skill.py", "tools/web_entry.py", "tools/native_evidence.py", "tools/native_exporter.py", "exporter/native-evidence.mjs", "plugin/skills/sentinel-monitor/SKILL.md", "plugin/plugin.json",
                  "plugin/.claude-plugin/plugin.json", "plugin/.codex-plugin/plugin.json"]
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "web" / "assets").rglob("*") if path.is_file()]
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "contracts").iterdir() if path.is_file()]

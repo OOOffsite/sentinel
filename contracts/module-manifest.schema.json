@@ -7,7 +7,7 @@
       "const": "sentinel-openrig"
     },
     "version": {
-      "const": "0.4.1.dev5"
+      "const": "0.4.1.dev6"
     },
     "contract_version": {
       "const": "1.1.0"

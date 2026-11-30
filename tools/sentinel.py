@@ -5,11 +5,12 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs
 from contextlib import contextmanager
-from html import escape
 try:
     from . import native_evidence
+    from . import web_entry as entry_ui
 except ImportError:
     import native_evidence
+    import web_entry as entry_ui
 ROOT=Path(__file__).resolve().parents[1]
 TOKEN=re.compile(r'^[A-Za-z0-9._:-]{1,256}$')
 DEC=re.compile(r'^(0|[1-9][0-9]{0,19})$')
@@ -185,7 +186,7 @@ class Store:
     def status(self):
         with self.db() as c:
             n,high,latest=c.execute('SELECT COUNT(*),COALESCE(MAX(seq),0),MAX(received_ns) FROM records').fetchone()
-        return {'module':'sentinel-openrig','version':'0.4.1.dev5','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
+        return {'module':'sentinel-openrig','version':'0.4.1.dev6','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
     def history(self,after,limit):
         with self.db() as c: records=c.execute('SELECT seq,received_ns,record FROM records WHERE seq>? ORDER BY seq LIMIT ?',(after,limit+1)).fetchall()
         rows=[{'seq':s,'received_ns':ts,**json.loads(rec)} for s,ts,rec in records[:limit]]
@@ -237,7 +238,8 @@ def local_public_origin(value):
     if not match or not 1<=int(match[2])<=65535:raise argparse.ArgumentTypeError('public origin must be an explicit loopback HTTP origin with port (127.0.0.1, localhost or [::1])')
     number=int(match[2]);return 'http://'+match[1]+(':'+str(number) if number!=80 else '')
 
-def server(store,port,unh_overlay=False,public_origin=None):
+def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
+    live_entry=live_entry or entry_ui.load_entry(ROOT/'web/live.html')
     hosts={f'127.0.0.1:{port}',f'localhost:{port}'}
     origins={None,f'http://127.0.0.1:{port}',f'http://localhost:{port}'}
     if public_origin is not None:
@@ -247,12 +249,17 @@ def server(store,port,unh_overlay=False,public_origin=None):
     class Handler(BaseHTTPRequestHandler):
         def setup(self): super().setup(); self.connection.settimeout(10)
         def log_message(self,*a): pass
-        def send(self,status,obj,ctype='application/json',mock_connections=False,overlay=False):
+        def send(self,status,obj,ctype='application/json',mock_connections=False,overlay=False,entry=None):
             body=canon(obj).encode() if ctype=='application/json' else obj
             connect_src="'self' ws://127.0.0.1:* ws://localhost:*" if mock_connections else "'self'"
             overlay_script=' http://127.0.0.1:4788/overlay.js' if overlay else ''
             overlay_frame='; frame-src http://127.0.0.1:4788' if overlay else ''
-            self.send_response(status); self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(len(body))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('Content-Security-Policy',f"default-src 'self'; script-src 'self'{overlay_script}; style-src 'self' 'unsafe-inline'; connect-src {connect_src}; img-src 'self' data:; frame-ancestors 'none'{overlay_frame}"); self.end_headers(); self.wfile.write(body)
+            self.send_response(status); self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(len(body))); self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('X-Frame-Options','DENY'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('Content-Security-Policy',f"default-src 'self'; script-src 'self'{overlay_script}; style-src 'self' 'unsafe-inline'; connect-src {connect_src}; img-src 'self' data:; frame-ancestors 'none'{overlay_frame}")
+            if entry is not None:
+                self.send_header('X-Sentinel-Entry-Source',entry.source)
+                self.send_header('X-Sentinel-Entry-SHA256',entry.sha256)
+                self.send_header('X-Sentinel-Rendered-SHA256',hashlib.sha256(body).hexdigest())
+            self.end_headers(); self.wfile.write(body)
         def allowed(self): return self.headers.get('Host') in hosts and self.headers.get('Origin') in origins and self.headers.get('Sec-Fetch-Site') not in {'cross-site','same-site'}
         def do_GET(self):
             if not self.allowed(): return self.send(403,{'error':'local requests only'})
@@ -260,13 +267,11 @@ def server(store,port,unh_overlay=False,public_origin=None):
             try:
                 if p.path in WEB_ROUTES:
                     relative,ctype=WEB_ROUTES[p.path]
+                    if p.path=='/':
+                        return self.send(200,live_entry.render(store.config['project_id'],unh_overlay),ctype,overlay=unh_overlay,entry=live_entry)
                     try: body=(ROOT/'web'/relative).read_bytes()
                     except OSError: return self.send(503,{'error':'packaged UI unavailable'})
-                    enabled=unh_overlay and p.path=='/'
-                    if enabled:
-                        marker=('<script type="module" src="./assets/unh-overlay.js" data-sentinel-unh data-project="'+escape(store.config['project_id'],quote=True)+'"></script>\n').encode()
-                        body=body.replace(b'</body>',marker+b'</body>')
-                    return self.send(200,body,ctype,mock_connections=p.path=='/simulation.html',overlay=enabled)
+                    return self.send(200,body,ctype,mock_connections=p.path=='/simulation.html')
                 if p.path=='/api/v1/status': return self.send(200,store.status())
                 if p.path=='/api/v1/roster': return self.send(200,store.config['roster'])
                 if p.path in {'/api/v1/snapshot','/api/v2/snapshot'}:
@@ -291,7 +296,9 @@ def server(store,port,unh_overlay=False,public_origin=None):
                 return self.send(200,{})
             except (ValueError,KeyError,TypeError,AttributeError,OverflowError,RecursionError): return self.send(400,{'error':'unsupported or malformed telemetry batch'})
             except sqlite3.Error: return self.send(503,{'error':'journal unavailable'})
-    httpd=ThreadingHTTPServer(('127.0.0.1',port),Handler); print(f'Sentinel http://127.0.0.1:{port}/',flush=True); httpd.serve_forever()
+    httpd=ThreadingHTTPServer(('127.0.0.1',port),Handler); print(f'Sentinel http://127.0.0.1:{port}/',flush=True)
+    print('Sentinel entry '+canon({'source':live_entry.source,'path':str(live_entry.path),'sha256':live_entry.sha256}),flush=True)
+    httpd.serve_forever()
 
 def main():
     os.umask(0o077); p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='cmd',required=True)
@@ -299,6 +306,9 @@ def main():
     b=sub.add_parser('bind'); b.add_argument('--config',type=Path,required=True); b.add_argument('--node',required=True); b.add_argument('--seat',required=True)
     s=sub.add_parser('serve'); s.add_argument('--config',type=Path,required=True); s.add_argument('--db',type=Path,required=True); s.add_argument('--port',type=int,default=8766); s.add_argument('--unh-overlay',action='store_true',help='Opt in to the shared loopback UNH overlay (4788) for this configured project; off by default')
     s.add_argument('--public-origin',type=local_public_origin,help='Explicit loopback HTTP origin for local port forwarding, e.g. http://127.0.0.1:8772; never trusts forwarded headers')
+    s.add_argument('--web-entry',type=Path,help='Explicit project-owned HTML entry created by materialize-entry; assets remain packaged')
+    w=sub.add_parser('materialize-entry',help='Create a project-owned live HTML entry without starting a server or enabling UNH')
+    w.add_argument('--output',type=Path,required=True,help='New .html file in an existing project directory; never overwritten')
     a=p.parse_args()
     if a.cmd=='init':
         token(a.namespace)
@@ -312,6 +322,11 @@ def main():
         c['bindings'][a.node]=a.seat; tmp=a.config.with_suffix(a.config.suffix+'.new')
         with tmp.open('x') as f: json.dump(c,f,indent=2)
         tmp.replace(a.config)
+    elif a.cmd=='materialize-entry':
+        try: print(canon(entry_ui.materialize_entry(ROOT/'web/live.html',a.output)))
+        except (OSError,ValueError) as error: p.error(str(error))
     else:
-        a.db.parent.mkdir(parents=True,exist_ok=True); server(Store(a.db,load_config(a.config)),a.port,unh_overlay=a.unh_overlay,public_origin=a.public_origin)
+        try: live_entry=entry_ui.load_entry(ROOT/'web/live.html',a.web_entry)
+        except (OSError,ValueError) as error: p.error(str(error))
+        a.db.parent.mkdir(parents=True,exist_ok=True); server(Store(a.db,load_config(a.config)),a.port,unh_overlay=a.unh_overlay,public_origin=a.public_origin,live_entry=live_entry)
 if __name__=='__main__': main()

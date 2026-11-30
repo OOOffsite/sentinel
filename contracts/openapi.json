@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sentinel local observation API",
-    "version": "0.4.1.dev5",
+    "version": "0.4.1.dev6",
     "description": "Trusted local user only. No agent control methods. OTLP/HTTP JSON subset for the existing exporter."
   },
   "servers": [

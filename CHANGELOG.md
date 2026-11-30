@@ -2,6 +2,12 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
+## 0.4.1.dev6 — local candidate
+
+- Materialize a project-owned HTML entry and select it explicitly with `serve --web-entry`, reusing the installed UI assets and default page.
+- Expose source and rendered HTML hashes while keeping UNH opt-in, loopback guards, exact asset routes and data contracts intact.
+- Bound entry reads, reject special files, and preserve existing files during materialization. No consumer adoption or public publication is implied.
+
 ## 0.4.1.dev5 — local candidate, 2026-11-30 UTC
 
 - Clarify project-specific waiting and native evidence limitations in the live dashboard, preserving declared mission coverage when an index is unavailable.

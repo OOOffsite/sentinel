@@ -1,6 +1,6 @@
 # Status and readiness
 
-Last reviewed: **2026-11-30 UTC**. This source tree prepares **0.4.1.dev5**, an unpublished development candidate following the **0.4.0** alpha. This page describes implementation readiness; GitHub release and PyPI records are the authority for publication status.
+Last reviewed: **2026-11-30 UTC**. This source tree prepares **0.4.1.dev6**, an unpublished development candidate following the **0.4.0** alpha. This page describes implementation readiness; GitHub release and PyPI records are the authority for publication status.
 
 ## Publication
 
@@ -10,7 +10,7 @@ Last reviewed: **2026-11-30 UTC**. This source tree prepares **0.4.1.dev5**, an 
 
 | Surface | Version / status |
 | --- | --- |
-| Python package | 0.4.1.dev5 candidate; published 0.4.0, Python 3.11+, zero third-party Python runtime dependencies |
+| Python package | 0.4.1.dev6 candidate; published 0.4.0, Python 3.11+, zero third-party Python runtime dependencies |
 | Observation contract | 1.1.0 |
 | Preserved simulation | 1.0.0, unchanged |
 | Project initialization | 1.0.0 |
@@ -54,3 +54,7 @@ The 0.4.0 release added the public README, consistent branding, marketing site, 
 Native evidence is an opt-in local candidate: retained transport receipts and rig-scoped health metadata only. Project mission indexing is unbound, immutable communication edges and accepted outcomes remain unavailable. See [the contract and enabling guide](reference/native-evidence.md).
 
 The dev4 candidate adds default-off shared UNH UI and explicit loopback publication flags. It leaves telemetry/configuration contracts unchanged. Overlay visibility establishes neither harness adoption nor service-control authority; see [the opt-in guide](guides/unh-overlay.md).
+
+## Project entry candidate
+
+The dev6 source supports materializing and explicitly serving a project-owned HTML entry with packaged assets. Source and response hashes make the selected entry inspectable. This adds no telemetry, runtime dependency or data-schema change. Consumer source inspection, installed-artifact verification and browser/runtime adoption remain separate checks; file creation alone is not adoption. See [project-owned entry](guides/project-web-entry.md).

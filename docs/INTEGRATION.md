@@ -54,3 +54,9 @@ OpenRig 0.7.21 exposes retained address-level outbox records and rig-filtered he
 The dev4 candidate mounts the existing local UHarnessv1 overlay only with `serve --unh-overlay`, using the configured project identity before external script insertion. No wrapper server, control API, token transfer or harness adapter is introduced. Default and simulation behavior remain standalone. Live-page CSP permits only the exact shared script and fixed loopback frame origin, and the footer reserves its unmodified launcher footprint.
 
 An independent `--public-origin` option supports an explicitly reviewed loopback port mapping without weakening Host/Origin or exporter-only checks. It never trusts forwarding headers or changes bind address/configuration/journal identity. See [the integration and rollback guide](guides/unh-overlay.md) and [reuse assessment](research/DRTW-unh-overlay.md). Package capability, message delivery, runtime adoption and harness readiness remain separate evidence.
+
+## ADR-S04 — project-owned actual HTML entry
+
+The dev6 candidate adds `materialize-entry --output` and `serve --web-entry` to reuse the installed observed page with one explicitly selected project-owned HTML file. Only the entry is copied; components, assets, adapters, optional UNH loader and API routes remain packaged. An inert template is activated only by the existing `--unh-overlay` flag and configured project identity. The default installed page remains available without either new option.
+
+Bounded regular-file reads occur before listening; the process pins those bytes. HTTP source/response SHA256 headers and the startup path allow a consumer to inspect which file is actually served. No source path is exposed over HTTP and no journal/configuration or v1/v2 data schema changes. Source-reference checks and actual browser adoption remain independent. See [project entry](guides/project-web-entry.md) and [reuse rationale](research/DRTW-project-web-entry.md).
