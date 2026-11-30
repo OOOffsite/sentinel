@@ -1,0 +1,46 @@
+# Namespace vertical slice — 0.8.0a0 candidate
+
+This design record scopes the first shared-server implementation checkpoint. It
+is source work only: it is not a release, a deployment, a service declaration,
+or permission to register a real project.
+
+## Decision
+
+One local Sentinel process accepts a closed registry with two through eight
+explicit namespaces. Every namespace has a stable identifier, a mutable display
+name and an embedded, closed Sentinel configuration. Sentinel requires the
+stable identifier to equal the configured exporter namespace and rejects
+duplicate project bindings before it opens a journal or a listener.
+
+Each namespace has its own SQLite journal beneath the server data directory.
+The registry routes only an explicit namespace path to that journal; it has no
+default namespace or request-driven project discovery. This makes records,
+cursors, dedupe identities, exporter instance binding and restart recovery
+independent by construction.
+
+The registry schema is
+[`namespace-registry.schema.json`](../../contracts/namespace-registry.schema.json).
+[`two-project-registry.json`](../../examples/namespaces/two-project-registry.json)
+is a fictional fixture with intentionally overlapping node identifiers to test
+isolation. It is not a real project registration template.
+
+## Acceptance mapping
+
+| Requirement | 0.8.0a0 evidence |
+| --- | --- |
+| SA-01 — stable registered namespaces | Two fixture configurations, unique project bindings, display-name rename and restart tests. |
+| SA-02 — accessible selector | The served namespace view presents `SENTINEL //`, a true monospace namespace selector, visible bottom-border/hover/focus treatment and keyboard/mobile tests. |
+| SA-03 — request and stream isolation | Every data route names a namespace; missing, unknown, encoded or stale identifiers fail closed. Separate journals and adversarial A/B route, cursor and initial-SSE tests show no cross-namespace record projection. |
+
+## Deliberate limits
+
+This slice is loopback-only and has no authentication, remote/multi-user mode,
+TLS/trusted-proxy support, automatic registration, polling, OpenRig control,
+archive tier, or project-local hook application. A UI selector is never an
+authorization boundary; routing is enforced server-side. The initial event
+endpoint supplies a bounded namespace-specific invalidation snapshot, not a
+lossless event history.
+
+No shared server may be launched for real projects until the fixture acceptance
+tests pass and a separate reviewed service declaration names its exact command,
+data directory, port, owner and rollback procedure.

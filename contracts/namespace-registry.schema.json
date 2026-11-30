@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oooffsite.github.io/sentinel/contracts/namespace-registry.schema.json",
+  "title": "Sentinel explicit namespace registry",
+  "description": "Local 0.8.0a0 registry. Entry id must equal config.namespace and every config.project_id must be unique; those cross-entry constraints are enforced by Sentinel before a journal or listener is opened.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": "1.0.0"},
+    "namespaces": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}$",
+            "description": "Stable operator-selected namespace identifier; never inferred from a request."
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Mutable presentation label only; renaming it cannot change the stable id or journal."
+          },
+          "config": {"$ref": "module-config.schema.json"}
+        },
+        "required": ["id", "display_name", "config"]
+      }
+    }
+  },
+  "required": ["version", "namespaces"]
+}

@@ -352,7 +352,7 @@ class Store:
     def status(self):
         with self.db() as c:
             n,high,latest=c.execute('SELECT record_count,cursor,last_received_ns FROM sentinel_state WHERE id=1').fetchone()
-        return {'module':'sentinel-openrig','version':'0.7.1a0','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
+        return {'module':'sentinel-openrig','version':'0.8.0a0','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
     def counters(self,v3=False):
         """Committed change counters. One statement, so both come from the same journal state."""
         if v3:
@@ -602,6 +602,10 @@ def main():
     s.add_argument('--web-entry',type=Path,help='Explicit project-owned HTML entry created by materialize-entry; assets remain packaged')
     s.add_argument('--evidence-config',type=Path,help='Explicit optional project-bound source configuration; absent means no source collection or v3 evidence/events (coverage remains available)')
     s.add_argument('--hook-dir',type=Path,help='Explicit initialized .sentinel directory for read-only /api/v3/hooks; does not install hooks or collect events')
+    n=sub.add_parser('serve-namespaces',help='Serve 2–8 explicitly registered local namespaces with isolated journals')
+    n.add_argument('--registry',type=Path,required=True,help='Closed namespace registry; no discovery or implicit default namespace')
+    n.add_argument('--data-dir',type=Path,required=True,help='New or existing directory containing one journal per registered namespace')
+    n.add_argument('--port',type=int,default=8766)
     w=sub.add_parser('materialize-entry',help='Create a project-owned live HTML entry without starting a server or enabling UNH')
     w.add_argument('--output',type=Path,required=True,help='New .html file in an existing project directory; never overwritten')
     r=sub.add_parser('inspect-recovery',help='Read explicitly configured UNH recovery evidence once; no server or service control')
@@ -633,6 +637,16 @@ def main():
             print(canon(recovery_evidence.collect(recovery_config)))
         except recovery_evidence.RecoveryEvidenceError:
             p.error('invalid project-bound recovery configuration')
+    elif a.cmd=='serve-namespaces':
+        if __package__:
+            from . import namespaces
+        else:
+            import namespaces
+        try:
+            registry=namespaces.Registry(a.data_dir,namespaces.load_registry(a.registry))
+            namespaces.serve(registry,a.port)
+        except (OSError,ValueError,TypeError):
+            p.error('invalid explicit namespace registry or data directory')
     else:
         try: live_entry=entry_ui.load_entry(ROOT/'web/live.html',a.web_entry)
         except (OSError,ValueError) as error: p.error(str(error))

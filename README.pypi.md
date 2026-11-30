@@ -36,7 +36,7 @@ sentinel-openrig --help
 sentinel-project --help
 ```
 
-The source checkout currently identifies itself as the unreleased **0.7.1a0** recovery-observer candidate. Install it only from a reviewed checkout with `python -m pip install .`; it is not available from PyPI, GitHub Releases, or the published documentation site. To use a downloaded published wheel without resolving dependencies, run `python -m pip install --no-deps --no-index /path/to/sentinel_openrig-0.7.0a0-py3-none-any.whl`.
+The source checkout currently identifies itself as the unreleased **0.8.0a0** shared-namespace candidate, including the prior recovery-observer work. Install it only from a reviewed checkout with `python -m pip install .`; it is not available from PyPI, GitHub Releases, or the published documentation site. To use a downloaded published wheel without resolving dependencies, run `python -m pip install --no-deps --no-index /path/to/sentinel_openrig-0.7.0a0-py3-none-any.whl`.
 
 Git is needed for project preparation. No upstream binary or exporter is vendored.
 

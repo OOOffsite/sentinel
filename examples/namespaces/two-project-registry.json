@@ -1,0 +1,31 @@
+{
+  "version": "1.0.0",
+  "namespaces": [
+    {
+      "id": "aurora",
+      "display_name": "Aurora Fixture",
+      "config": {
+        "version": "1.1.0",
+        "project_id": "aurora-fixture",
+        "title": "Aurora fixture project",
+        "namespace": "aurora",
+        "ttl_seconds": 90,
+        "bindings": {"shared-node": "platform.lead"},
+        "roster": [{"seat": "platform.lead", "team": "platform", "runtime": "codex"}]
+      }
+    },
+    {
+      "id": "borealis",
+      "display_name": "Borealis Fixture",
+      "config": {
+        "version": "1.1.0",
+        "project_id": "borealis-fixture",
+        "title": "Borealis fixture project",
+        "namespace": "borealis",
+        "ttl_seconds": 90,
+        "bindings": {"shared-node": "platform.lead"},
+        "roster": [{"seat": "platform.lead", "team": "platform", "runtime": "codex"}]
+      }
+    }
+  ]
+}

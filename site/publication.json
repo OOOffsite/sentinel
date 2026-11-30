@@ -14,6 +14,7 @@
     "docs/design/live-observed-parity.md",
     "docs/design/mcp-architecture.md",
     "docs/design/native-evidence-verification.md",
+    "docs/design/namespace-vertical-slice.md",
     "docs/design/openrig-compatibility-refactor-plan.md",
     "docs/design/package-ui-verification.md",
     "docs/design/product-preview.md",
@@ -157,6 +158,7 @@
     "contracts/module-manifest.schema.json",
     "contracts/native-evidence-config.schema.json",
     "contracts/native-evidence.schema.json",
+    "contracts/namespace-registry.schema.json",
     "contracts/native-types.d.ts",
     "contracts/observation.schema.json",
     "contracts/openapi.json",
@@ -176,6 +178,7 @@
   ],
   "examples": [
     "examples/minimal-roster.json",
+    "examples/namespaces/two-project-registry.json",
     "examples/project/briefs/M01.md",
     "examples/project/context/README.md",
     "examples/project/fleet.json",

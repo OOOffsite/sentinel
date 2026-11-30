@@ -1,2 +1,2 @@
 """Project-independent Sentinel observability companion."""
-__version__ = "0.7.1a0"
+__version__ = "0.8.0a0"

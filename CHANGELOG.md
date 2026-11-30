@@ -2,6 +2,14 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
+## 0.8.0a0 — unreleased shared-namespace candidate
+
+- Add an explicit local registry for two to eight namespaces, with immutable
+  configuration bindings and separate durable journals per namespace.
+- Add strict namespace-scoped routes, fixture SSE snapshots and a keyboard
+  accessible namespace selector. Remote access, authentication, real-project
+  registration and service activation remain out of scope.
+
 ## 0.7.1a0 — unreleased recovery-observer candidate
 
 - Add an explicit `inspect-recovery` command that reads only configured UNH state-v2 and recovery-receipt files once through bounded no-follow descriptors, then emits a separate `sentinel.recovery-evidence/1` projection to stdout.
