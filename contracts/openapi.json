@@ -310,6 +310,105 @@
         }
       }
     },
+    "/api/v3/evidence": {
+      "get": {
+        "operationId": "evidencev3",
+        "description": "Guarded persisted metadata only; no source network reads. Coverage is always available; evidence is 404 when unconfigured. Evidence at uses its own independent revision.",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bound source metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "evidence-v3.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid evidence revision"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "404": {
+            "description": "Optional evidence disabled"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v3/coverage": {
+      "get": {
+        "operationId": "coveragev3",
+        "description": "Guarded persisted metadata only; no source network reads. Coverage is always available; evidence is 404 when unconfigured. Evidence at uses its own independent revision.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Bound source metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "coverage-v3.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid evidence revision"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "404": {
+            "description": "Optional evidence disabled"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v3/events": {
+      "get": {
+        "operationId": "eventsV3",
+        "description": "Independent version3 invalidation notices with evidence revision; shares four slots and lifecycle limits with v2. 404 when optional sources are disabled.",
+        "responses": {
+          "200": {
+            "description": "Event stream",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "stream-event-v3.schema.json"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "404": {
+            "description": "Optional evidence disabled"
+          },
+          "503": {
+            "description": "Shared capacity or journal unavailable"
+          }
+        }
+      }
+    },
     "/api/v2/snapshot": {
       "get": {
         "operationId": "snapshotV2",

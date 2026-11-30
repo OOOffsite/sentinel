@@ -8,9 +8,11 @@ from contextlib import contextmanager
 try:
     from . import native_evidence
     from . import web_entry as entry_ui
+    from . import evidence_sources
 except ImportError:
     import native_evidence
     import web_entry as entry_ui
+    import evidence_sources
 ROOT=Path(__file__).resolve().parents[1]
 TOKEN=re.compile(r'^[A-Za-z0-9._:-]{1,256}$')
 DEC=re.compile(r'^(0|[1-9][0-9]{0,19})$')
@@ -182,7 +184,7 @@ def validate_config(c):
 def load_config(path): return validate_config(json.loads(path.read_text()))
 
 class Store:
-    def __init__(self,path,config):
+    def __init__(self,path,config,evidence_config=None):
         self.path=path; self.config=validate_config(config); self.seats=roster_index(config['roster'])
         with self.db() as c:
             c.execute('PRAGMA journal_mode=WAL'); c.execute('BEGIN IMMEDIATE'); c.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)'); c.execute('CREATE TABLE IF NOT EXISTS records (seq INTEGER PRIMARY KEY AUTOINCREMENT, identity TEXT UNIQUE NOT NULL,received_ns TEXT NOT NULL, record TEXT NOT NULL, kind TEXT NOT NULL, node TEXT, name TEXT NOT NULL,label TEXT NOT NULL, observed_ns TEXT NOT NULL)'); c.execute('CREATE INDEX IF NOT EXISTS record_series ON records(kind,node,name,label,seq)')
@@ -192,6 +194,7 @@ class Store:
             c.execute("INSERT OR IGNORE INTO meta VALUES('config',?)",(v,))
             self._prepare_projection(c)
             self._prepare_admission(c)
+        self.evidence=evidence_sources.EvidenceStore(path,evidence_config,self.config['project_id'])
 
     def _prepare_projection(self,c):
         """Build internal indexes once, atomically with the existing config binding.
@@ -348,14 +351,34 @@ class Store:
         with self.db() as c:
             n,high,latest=c.execute('SELECT record_count,cursor,last_received_ns FROM sentinel_state WHERE id=1').fetchone()
         return {'module':'sentinel-openrig','version':'0.6.0','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
-    def counters(self):
+    def counters(self,v3=False):
         """Committed change counters. One statement, so both come from the same journal state."""
+        if v3:
+            with self.db() as c: cursor,sample,evidence=c.execute('SELECT cursor,(SELECT MAX(id) FROM native_samples),(SELECT COALESCE(MAX(revision),0) FROM evidence_revisions) FROM sentinel_state WHERE id=1').fetchone()
+            return {'observation_cursor':cursor,'native_sample_id':sample,'evidence_revision':evidence}
         with self.db() as c: cursor,sample=c.execute('SELECT cursor,(SELECT MAX(id) FROM native_samples) FROM sentinel_state WHERE id=1').fetchone()
         return {'observation_cursor':cursor,'native_sample_id':sample}
     def history(self,after,limit):
         with self.db() as c: records=c.execute('SELECT seq,received_ns,record FROM records WHERE seq>? ORDER BY seq LIMIT ?',(after,limit+1)).fetchall()
         rows=[{'seq':s,'received_ns':ts,**json.loads(rec)} for s,ts,rec in records[:limit]]
         return {'rows':rows,'next_cursor':rows[-1]['seq'] if rows else after,'has_more':len(records)>limit}
+    def coverage(self,receiver_epoch,module_version):
+        with self.db() as c:
+            c.execute('BEGIN')
+            count,cursor,last,native=c.execute('SELECT record_count,cursor,last_received_ns,(SELECT MAX(id) FROM native_samples) FROM sentinel_state WHERE id=1').fetchone()
+            bindings=list(self.config['bindings'])
+            observed,bound=c.execute('SELECT COUNT(*),COALESCE(SUM(node IN ('+(','.join('?' for _ in bindings) or 'NULL')+')),0) FROM (SELECT DISTINCT node FROM sentinel_metric_heads)',bindings).fetchone()
+            has_evidence=c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='evidence_revisions'").fetchone()
+            revision=c.execute('SELECT COALESCE(MAX(revision),0) FROM evidence_revisions').fetchone()[0] if has_evidence else 0
+            captured=time.time_ns()
+            sources=self.evidence.snapshot(_connection=c,_now=captured)['sources'] if self.evidence.enabled else {source:None for source in evidence_sources.SOURCES}
+            return {'schema_version':'1.0.0','receiver_epoch':receiver_epoch,'module_version':module_version,
+                    'project_id':self.config['project_id'],'namespace':self.config['namespace'],'captured_ns':str(captured),
+                    'ttl_seconds':self.config['ttl_seconds'],'configured_roster_count':len(self.config['roster']),
+                    'configured_binding_count':len(self.config['bindings']),'retained_observation_count':count,
+                    'observed_identity_count':observed,'bound_observed_identity_count':bound,
+                    'observation_cursor':cursor,'native_sample_id':native,'last_received_ns':last,'evidence_revision':revision,
+                    'domains':[evidence_sources.domain_summary(source,sources[source]) for source in evidence_sources.SOURCES]}
     def snapshot(self,at=None,_connection=None):
         if _connection is None:
             with self.db() as c:
@@ -423,7 +446,7 @@ def local_public_origin(value):
     if not match or not 1<=int(match[2])<=65535:raise argparse.ArgumentTypeError('public origin must be an explicit loopback HTTP origin with port (127.0.0.1, localhost or [::1])')
     number=int(match[2]);return 'http://'+match[1]+(':'+str(number) if number!=80 else '')
 
-def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
+def server(store,port,unh_overlay=False,public_origin=None,live_entry=None,evidence_coordinator=None):
     live_entry=live_entry or entry_ui.load_entry(ROOT/'web/live.html')
     # Pin packaged bytes so an in-place upgrade cannot mix generations under a running receiver.
     assets={}
@@ -437,7 +460,7 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
         # Validate programmatic callers as well as argparse. The canonical port80 form is explicit here.
         public_origin=local_public_origin(public_origin+':80' if re.fullmatch(r'http://(?:127\.0\.0\.1|localhost|\[::1\])',public_origin) else public_origin)
         hosts.add(urlsplit(public_origin).netloc);origins.add(public_origin)
-    epoch=secrets.token_hex(8); streams=threading.BoundedSemaphore(MAX_STREAMS); tally=IntakeCounts()
+    epoch=secrets.token_hex(8); streams=threading.BoundedSemaphore(MAX_STREAMS); tally=IntakeCounts(); module_version=store.status()['version']
     class Handler(BaseHTTPRequestHandler):
         def setup(self): super().setup(); self.connection.settimeout(10)
         def log_message(self,*a): pass
@@ -454,12 +477,12 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
                 self.send_header('X-Sentinel-Rendered-SHA256',hashlib.sha256(body).hexdigest())
             self.end_headers(); self.wfile.write(body)
         def allowed(self): return self.headers.get('Host') in hosts and self.headers.get('Origin') in origins and self.headers.get('Sec-Fetch-Site') not in {'cross-site','same-site'}
-        def events(self):
+        def events(self,v3=False):
             """Invalidation notices only: clients re-read snapshots. No per-client queue."""
             if not streams.acquire(blocking=False): return self.send(503,{'error':'stream capacity reached','code':'stream_capacity'})
             closed=None
             try:
-                current=store.counters()  # a journal failure here is still an ordinary 503
+                current=store.counters(True) if v3 else store.counters()  # failure before headers remains 503
                 try:
                     self.send_response(200)
                     for name,value in (('Content-Type','text/event-stream'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer')): self.send_header(name,value)
@@ -470,14 +493,15 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
                     expires=time.monotonic()+STREAM_SECONDS  # checked between operations, not a hard deadline
                     while time.monotonic()<expires:
                         if current!=sent:
-                            data=canon({'schema_version':'1.0.0','epoch':epoch,**current})
-                            self.wfile.write(f"event: snapshot\nid: {epoch}.{current['observation_cursor']}.{current['native_sample_id']}\ndata: {data}\n\n".encode()); sent=current
+                            data=canon({'schema_version':'3.0.0' if v3 else '1.0.0','epoch':epoch,**current})
+                            event_id=f"{epoch}.{current['observation_cursor']}.{current['native_sample_id']}"+(f".{current['evidence_revision']}" if v3 else '')
+                            self.wfile.write(f"event: snapshot\nid: {event_id}\ndata: {data}\n\n".encode()); sent=current
                         if time.monotonic()>=ping_due:
                             # EventSource drops an event without a data line.
                             self.wfile.write(b'event: ping\ndata: {}\n\n'); ping_due=time.monotonic()+PING_SECONDS
                         # A client sends nothing after its request, so readable means it closed.
                         if closed.select(1): return
-                        current=store.counters()
+                        current=store.counters(True) if v3 else store.counters()
                 except (OSError,sqlite3.Error): return  # headers are out; closing makes the client resync
             finally:
                 if closed: closed.close()
@@ -499,6 +523,17 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
                     if body is None: return self.send(503,{'error':'packaged UI unavailable'})
                     return self.send(200,body,ctype,mock_connections=p.path=='/simulation.html')
                 if p.path=='/api/v2/events': return self.events()
+                if p.path=='/api/v3/coverage':
+                    if p.query:raise ValueError()
+                    return self.send(200,store.coverage(epoch,module_version))
+                if p.path in {'/api/v3/events','/api/v3/evidence'}:
+                    if not store.evidence.enabled:return self.send(404,{'error':'not found'})
+                    if p.path=='/api/v3/events':
+                        if p.query:raise ValueError()
+                        return self.events(True)
+                    q=parse_qs(p.query,keep_blank_values=True)
+                    if set(q)-{'at'} or ('at' in q and (len(q['at'])!=1 or not re.fullmatch(r'0|[1-9][0-9]{0,15}',q['at'][0]))):raise ValueError()
+                    return self.send(200,store.evidence.snapshot(int(q['at'][0]) if 'at' in q else None))
                 if p.path=='/api/v2/intake': return self.send(200,{'schema_version':'1.0.0','epoch':epoch,'since_ns':tally.since,'outcomes':tally.view()})
                 if p.path=='/api/v1/status': return self.send(200,store.status())
                 if p.path=='/api/v1/roster': return self.send(200,store.config['roster'])
@@ -535,7 +570,11 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
             except sqlite3.Error: return self.refuse(503,'journal unavailable','journal_unavailable','commit')
     httpd=ThreadingHTTPServer(('127.0.0.1',port),Handler); print(f'Sentinel http://127.0.0.1:{port}/',flush=True)
     print('Sentinel entry '+canon({'source':live_entry.source,'path':str(live_entry.path),'sha256':live_entry.sha256}),flush=True)
-    httpd.serve_forever()
+    coordinator=evidence_coordinator or evidence_sources.Coordinator(store.evidence)
+    coordinator.start()
+    try:httpd.serve_forever()
+    finally:
+        coordinator.close();httpd.server_close()
 
 def main():
     os.umask(0o077); p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='cmd',required=True)
@@ -544,6 +583,7 @@ def main():
     s=sub.add_parser('serve'); s.add_argument('--config',type=Path,required=True); s.add_argument('--db',type=Path,required=True); s.add_argument('--port',type=int,default=8766); s.add_argument('--unh-overlay',action='store_true',help='Opt in to the shared loopback UNH overlay (4788) for this configured project; off by default')
     s.add_argument('--public-origin',type=local_public_origin,help='Explicit loopback HTTP origin for local port forwarding, e.g. http://127.0.0.1:8772; never trusts forwarded headers')
     s.add_argument('--web-entry',type=Path,help='Explicit project-owned HTML entry created by materialize-entry; assets remain packaged')
+    s.add_argument('--evidence-config',type=Path,help='Explicit optional project-bound source configuration; absent means no source collection or v3 evidence/events (coverage remains available)')
     w=sub.add_parser('materialize-entry',help='Create a project-owned live HTML entry without starting a server or enabling UNH')
     w.add_argument('--output',type=Path,required=True,help='New .html file in an existing project directory; never overwritten')
     a=p.parse_args()
@@ -565,5 +605,9 @@ def main():
     else:
         try: live_entry=entry_ui.load_entry(ROOT/'web/live.html',a.web_entry)
         except (OSError,ValueError) as error: p.error(str(error))
-        a.db.parent.mkdir(parents=True,exist_ok=True); server(Store(a.db,load_config(a.config)),a.port,unh_overlay=a.unh_overlay,public_origin=a.public_origin,live_entry=live_entry)
+        config=load_config(a.config)
+        try:
+            evidence_config=evidence_sources.validate_config(json.loads(a.evidence_config.read_text(),object_pairs_hook=native_evidence.strict_object),config['project_id']) if a.evidence_config else None
+        except (OSError,ValueError,TypeError):p.error('invalid project-bound evidence configuration')
+        a.db.parent.mkdir(parents=True,exist_ok=True); server(Store(a.db,config,evidence_config),a.port,unh_overlay=a.unh_overlay,public_origin=a.public_origin,live_entry=live_entry)
 if __name__=='__main__': main()

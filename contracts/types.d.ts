@@ -77,3 +77,74 @@ export interface StreamEvent {
   /** Highest inserted native sample ID, not necessarily the latest admitted sample. */
   native_sample_id: number | null;
 }
+
+/** Optional source configuration is separate from the legacy module configuration. */
+export interface GithubBuildBinding {
+  project_id:string; repository_id:string; owner:string; repository:string; commit_sha:string;
+  workflow_id:string; workflow_path:string; event:'push'|'workflow_dispatch'; run_id:string; required_jobs:string[];
+}
+export type GithubBuildConfiguration = {schema_version:'1.0.0';enabled:false} |
+  ({schema_version:'1.0.0';enabled:true} & GithubBuildBinding);
+export type GithubJobStatus = 'queued'|'in_progress'|'completed'|'waiting'|'requested'|'pending';
+export type GithubConclusion = 'success'|'failure'|'neutral'|'cancelled'|'skipped'|'timed_out'|'action_required'|'stale';
+export interface GithubBuildEvidence {
+  schema_version:'1.0.0'; provider:'github-actions'; config_digest:string;
+  state:'disabled'|'available'|'partial'|'unavailable';
+  reason:'disabled'|'complete'|'missing_jobs'|'ambiguous_jobs'|'truncated'|'source_changed'|'source_invalid'|
+    'source_unavailable'|'binding_mismatch'|'access_denied'|'not_found'|'rate_limited'|'redirect_rejected'|
+    'response_too_large'|'timeout'|'unsupported_state'|'request_refused';
+  outcome:GithubConclusion|'pending'|'unknown'; retry_after_seconds:number|null;
+  collection_start_ns:Uint64DecimalString; collection_end_ns:Uint64DecimalString;
+  binding:GithubBuildBinding|null;
+  run:{id:string;attempt:number;status:GithubJobStatus;conclusion:GithubConclusion|null;created_at:string;updated_at:string}|null;
+  jobs:Array<{id:string;name:string;status:GithubJobStatus;conclusion:GithubConclusion|null;started_at:string|null;completed_at:string|null}>;
+  coverage:{complete:boolean;truncated:boolean;jobs_seen:number;pages:number;missing:string[];ambiguous:string[]};
+}
+export interface DesktopEvidence {
+  schema:'sentinel.desktop-evidence/1';project_id:string;host_id:string;epoch_id:string;policy_sha256:string;
+  adapter_read_ns:Uint64DecimalString;state:'waiting'|'observed'|'stale'|'unknown'|'unavailable';
+  reason:null|'source_unavailable'|'source_size_or_type'|'source_changed_during_read'|'source_directory_changed'|
+    'invalid_source_contract'|'duplicate_json_key'|'source_binding_changed'|'source_integrity_failure'|'duplicate_thread';
+  source_sha256:string|null;source:'codex.wait_threads';ttl_seconds:number;
+  threads:Array<{thread_id:string;turn_id:string;reported_turn_status:'inProgress'|'completed'|'failed'|'interrupted';
+    turn_started_at:number|null;turn_completed_at:number|null;collector_observed_ns:Uint64DecimalString|null;
+    timestamp_precision:'unknown'|'one_second'|'nanosecond';collector_age_ns:Uint64DecimalString|null;
+    freshness:'fresh'|'stale'|'unknown'|'future'}>;
+  coverage:{basis:'explicit_parent_successor_binding';configured:number;observed:number;history_completeness:'unknown'};
+  claims:{task_execution:'unverified';worker_process_liveness:'unknown';automatic_wake:'unverified';independent_task_acceptance:'unverified'};
+}
+export interface EvidenceSourcesConfiguration {
+  schema_version:'1.0.0';project_id:string;
+  sources:{
+    github?:{interval_seconds:number;ttl_seconds:number;config:{schema_version:'1.0.0';enabled:true}&GithubBuildBinding};
+    desktop?:{interval_seconds:number;ttl_seconds:number;config:{project_id:string;host_id:string;epoch_id:string;
+      policy_sha256:string;thread_ids:string[];snapshot_path:string}};
+  };
+}
+export interface EvidenceSourceView<T> {
+  binding_epoch:string;config_digest:string;selection_revision:number;revision:number|null;
+  received_ns:Uint64DecimalString|null;observed_ns:Uint64DecimalString|null;ttl_seconds:number;
+  state:'waiting'|'current'|'stale'|'unknown';admission:null|'current'|'future_clock'|'clock_regression';
+  error:null|'source_unavailable'|'source_invalid';payload:T|null;
+}
+/** at/cursor are evidence revisions, never legacy observation cursors. */
+export interface EvidenceV3 {
+  schema_version:'3.0.0';project_id:string;cursor:number;high_watermark:number;as_of_ns:Uint64DecimalString;
+  mode:'current'|'replay';sources:{github:EvidenceSourceView<GithubBuildEvidence>|null;desktop:EvidenceSourceView<DesktopEvidence>|null};
+}
+export interface EvidenceStreamEvent {
+  schema_version:'3.0.0';epoch:ReceiverEpoch;observation_cursor:number;native_sample_id:number|null;evidence_revision:number;
+}
+export interface CoverageDomain<T extends 'github'|'desktop'> {
+  id:T;state:'disabled'|'waiting'|'current'|'partial'|'stale'|'unknown'|'unavailable';
+  reason_code:null|'not_configured'|'awaiting_sample'|'stale'|'partial_coverage'|'future_clock'|'clock_regression'|'source_invalid'|'source_unavailable';
+  revision:number|null;last_observed_ns:Uint64DecimalString|null;last_received_ns:Uint64DecimalString|null;
+}
+/** Counts have separate scopes; no ownership or liveness join is implied. */
+export interface CoverageV3 {
+  schema_version:'1.0.0';receiver_epoch:ReceiverEpoch;module_version:string;project_id:string;namespace:string;
+  captured_ns:Uint64DecimalString;ttl_seconds:number;configured_roster_count:number;configured_binding_count:number;
+  retained_observation_count:number;observed_identity_count:number;bound_observed_identity_count:number;
+  observation_cursor:number;native_sample_id:number|null;last_received_ns:Uint64DecimalString|null;evidence_revision:number;
+  domains:[CoverageDomain<'github'>,CoverageDomain<'desktop'>];
+}

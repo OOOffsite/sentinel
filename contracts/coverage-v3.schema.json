@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "receiver_epoch": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "module_version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "captured_ns": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "ttl_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "configured_roster_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "configured_binding_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "retained_observation_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "observed_identity_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "bound_observed_identity_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "observation_cursor": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "native_sample_id": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "last_received_ns": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence_revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "const": "github"
+            },
+            "state": {
+              "enum": [
+                "current",
+                "disabled",
+                "partial",
+                "stale",
+                "unavailable",
+                "unknown",
+                "waiting"
+              ]
+            },
+            "reason_code": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "awaiting_sample",
+                    "clock_regression",
+                    "future_clock",
+                    "not_configured",
+                    "partial_coverage",
+                    "source_invalid",
+                    "source_unavailable",
+                    "stale"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "revision": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "last_observed_ns": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "last_received_ns": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "state",
+            "reason_code",
+            "revision",
+            "last_observed_ns",
+            "last_received_ns"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "const": "desktop"
+            },
+            "state": {
+              "enum": [
+                "current",
+                "disabled",
+                "partial",
+                "stale",
+                "unavailable",
+                "unknown",
+                "waiting"
+              ]
+            },
+            "reason_code": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "awaiting_sample",
+                    "clock_regression",
+                    "future_clock",
+                    "not_configured",
+                    "partial_coverage",
+                    "source_invalid",
+                    "source_unavailable",
+                    "stale"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "revision": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "last_observed_ns": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "last_received_ns": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "state",
+            "reason_code",
+            "revision",
+            "last_observed_ns",
+            "last_received_ns"
+          ]
+        }
+      ],
+      "items": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "receiver_epoch",
+    "module_version",
+    "project_id",
+    "namespace",
+    "captured_ns",
+    "ttl_seconds",
+    "configured_roster_count",
+    "configured_binding_count",
+    "retained_observation_count",
+    "observed_identity_count",
+    "bound_observed_identity_count",
+    "observation_cursor",
+    "native_sample_id",
+    "last_received_ns",
+    "evidence_revision",
+    "domains"
+  ]
+}

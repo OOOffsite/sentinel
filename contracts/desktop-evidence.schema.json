@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Candidate opt-in Codex desktop evidence; not a legacy observation",
+  "$ref": "#/$defs/response",
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}$"},
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "uuid": {"type": "string", "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$"},
+    "ns": {"type": "string", "pattern": "^[0-9]{1,20}$"},
+    "nullable_ns": {"anyOf": [{"$ref": "#/$defs/ns"}, {"type": "null"}]},
+    "native_time": {"type": ["number", "null"], "minimum": 0},
+    "precision": {"enum": ["unknown", "one_second", "nanosecond"]},
+    "turn_status": {"enum": ["inProgress", "completed", "failed", "interrupted"]},
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "project_id", "host_id", "epoch_id", "policy_sha256", "observations", "observations_sha256"],
+      "properties": {
+        "schema": {"const": "sentinel.desktop-evidence-source/1"},
+        "project_id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,62}$"},
+        "host_id": {"$ref": "#/$defs/identifier"}, "epoch_id": {"$ref": "#/$defs/identifier"},
+        "policy_sha256": {"$ref": "#/$defs/hash"}, "observations_sha256": {"$ref": "#/$defs/hash"},
+        "observations": {"type": "array", "maxItems": 2, "items": {"$ref": "#/$defs/observation"}}
+      }
+    },
+    "observation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "source", "host_id", "collector_observed_ns", "timestamp_precision", "snapshot"],
+      "properties": {
+        "schema": {"const": "lily.codex-host-observation/1"}, "source": {"const": "codex.wait_threads"},
+        "host_id": {"$ref": "#/$defs/identifier"}, "collector_observed_ns": {"$ref": "#/$defs/nullable_ns"},
+        "timestamp_precision": {"$ref": "#/$defs/precision"}, "observed_at": {"type": "string", "maxLength": 64},
+        "observation_semantics": {"type": "string", "maxLength": 300},
+        "snapshot": {
+          "type": "object", "additionalProperties": false, "required": ["schemaVersion", "thread", "latestTurn"],
+          "properties": {
+            "schemaVersion": {"const": 1}, "cursor": {"type": "string", "maxLength": 2048},
+            "thread": {
+              "type": "object", "additionalProperties": false, "required": ["id", "hostId"],
+              "properties": {"id": {"$ref": "#/$defs/uuid"}, "hostId": {"$ref": "#/$defs/identifier"}, "status": {"type": "object"}}
+            },
+            "latestTurn": {
+              "type": "object", "additionalProperties": false, "required": ["id", "status"],
+              "properties": {
+                "id": {"$ref": "#/$defs/uuid"}, "status": {"$ref": "#/$defs/turn_status"},
+                "error": {}, "startedAt": {"$ref": "#/$defs/native_time"}, "completedAt": {"$ref": "#/$defs/native_time"},
+                "durationMs": {"$ref": "#/$defs/native_time"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "response": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "project_id", "host_id", "epoch_id", "policy_sha256", "adapter_read_ns", "state", "reason", "source_sha256", "threads", "coverage", "source", "ttl_seconds", "claims"],
+      "properties": {
+        "schema": {"const": "sentinel.desktop-evidence/1"},
+        "project_id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,62}$"},
+        "host_id": {"$ref": "#/$defs/identifier"}, "epoch_id": {"$ref": "#/$defs/identifier"},
+        "policy_sha256": {"$ref": "#/$defs/hash"}, "adapter_read_ns": {"$ref": "#/$defs/ns"},
+        "state": {"enum": ["waiting", "observed", "stale", "unknown", "unavailable"]},
+        "reason": {"enum": [null, "source_unavailable", "source_size_or_type", "source_changed_during_read", "source_directory_changed", "invalid_source_contract", "duplicate_json_key", "source_binding_changed", "source_integrity_failure", "duplicate_thread"]},
+        "source_sha256": {"anyOf": [{"$ref": "#/$defs/hash"}, {"type": "null"}]},
+        "source": {"const": "codex.wait_threads"}, "ttl_seconds": {"type": "integer", "minimum": 10, "maximum": 600},
+        "coverage": {
+          "type": "object", "additionalProperties": false, "required": ["basis", "configured", "observed", "history_completeness"],
+          "properties": {
+            "basis": {"const": "explicit_parent_successor_binding"}, "configured": {"type": "integer", "minimum": 1, "maximum": 2},
+            "observed": {"type": "integer", "minimum": 0, "maximum": 2}, "history_completeness": {"const": "unknown"}
+          }
+        },
+        "threads": {
+          "type": "array", "maxItems": 2,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["thread_id", "turn_id", "reported_turn_status", "turn_started_at", "turn_completed_at", "collector_observed_ns", "timestamp_precision", "collector_age_ns", "freshness"],
+            "properties": {
+              "thread_id": {"$ref": "#/$defs/uuid"}, "turn_id": {"$ref": "#/$defs/uuid"}, "reported_turn_status": {"$ref": "#/$defs/turn_status"},
+              "turn_started_at": {"$ref": "#/$defs/native_time"}, "turn_completed_at": {"$ref": "#/$defs/native_time"},
+              "collector_observed_ns": {"$ref": "#/$defs/nullable_ns"}, "timestamp_precision": {"$ref": "#/$defs/precision"},
+              "collector_age_ns": {"$ref": "#/$defs/nullable_ns"}, "freshness": {"enum": ["fresh", "stale", "unknown", "future"]}
+            }
+          }
+        },
+        "claims": {"const": {"task_execution": "unverified", "worker_process_liveness": "unknown", "automatic_wake": "unverified", "independent_task_acceptance": "unverified"}}
+      }
+    }
+  }
+}

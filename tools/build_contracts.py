@@ -23,6 +23,49 @@ for path,name,params in [('/api/v1/status','status',[]),('/api/v1/roster','roste
  api['paths'][path]={'get':{'operationId':name,'parameters':[{'name':p,'in':'query','schema':{'type':'integer','minimum':1 if p=='limit' else 0,**({'maximum':500} if p=='limit' else {})}} for p in params],'responses':{'200':{'description':'Observed metadata','content':{'application/json':{'schema':ref(name+'.schema.json')}}},'400':{'description':'Invalid cursor/query'},'403':{'description':'Non-local request'},'503':{'description':'Journal unavailable'}}}}
 for sig,key in [('logs','resourceLogs'),('metrics','resourceMetrics')]: api['paths']['/v1/'+sig]={'post':{'operationId':'ingest'+sig.title(),'description':'Exporter scope v1; supported fields allowlisted, max 2 MiB. Atomic durable acknowledgement. Not a general OTLP receiver.','requestBody':{'required':True,'content':{'application/json':{'schema':{'type':'object','required':[key],'properties':{key:{'type':'array','items':{'type':'object'}}}}}}},'responses':{'200':{'description':'Accepted or exact normalized duplicates'},'400':{'description':'Invalid or unsupported batch'},'403':{'description':'Local exporter only'},'413':{'description':'Too large'},'415':{'description':'Unsupported encoding'},'503':{'description':'Journal unavailable'}}}}
 dump('openapi.json',api)
+# Optional independent evidence domains; legacy schemas above remain byte-compatible.
+import evidence_sources as es
+epoch_id={'type':'string','pattern':'^[a-f0-9]{32}$'}
+safe_revision={'type':'integer','minimum':0,'maximum':s.MAX_SAFE}
+source_digest={'type':'string','pattern':'^[a-f0-9]{64}$'}
+source_view=lambda payload:nullable(obj({'binding_epoch':epoch_id,'config_digest':source_digest,
+ 'selection_revision':safe_revision,'revision':nullable(safe_revision),'received_ns':nullable(dec),'observed_ns':nullable(dec),
+ 'ttl_seconds':{'type':'integer','minimum':5,'maximum':86400},'state':en({'waiting','current','stale','unknown'}),
+ 'admission':nullable(en({'current','future_clock','clock_regression'})),
+ 'error':nullable(en({'source_unavailable','source_invalid'})),'payload':nullable(ref(payload))}))
+schema('evidence-v3.schema.json',obj({'schema_version':{'const':'3.0.0'},'project_id':slug,
+ 'cursor':safe_revision,'high_watermark':safe_revision,'as_of_ns':dec,'mode':en({'current','replay'}),
+ 'sources':obj({'github':source_view('github-build-evidence.schema.json'),'desktop':source_view('desktop-evidence.schema.json')})}))
+schema('stream-event-v3.schema.json',obj({'schema_version':{'const':'3.0.0'},'epoch':token,
+ 'observation_cursor':safe_revision,'native_sample_id':nullable(safe_revision),'evidence_revision':safe_revision}))
+domain=lambda source:obj({'id':{'const':source},'state':en(es.DOMAIN_STATES),'reason_code':nullable(en(es.DOMAIN_REASONS)),
+ 'revision':nullable(safe_revision),'last_observed_ns':nullable(dec),'last_received_ns':nullable(dec)})
+schema('coverage-v3.schema.json',obj({'schema_version':{'const':'1.0.0'},'receiver_epoch':token,'module_version':token,
+ 'project_id':slug,'namespace':token,'captured_ns':dec,'ttl_seconds':safe_revision,'configured_roster_count':safe_revision,
+ 'configured_binding_count':safe_revision,'retained_observation_count':safe_revision,'observed_identity_count':safe_revision,
+ 'bound_observed_identity_count':safe_revision,'observation_cursor':safe_revision,'native_sample_id':nullable(safe_revision),
+ 'last_received_ns':nullable(dec),'evidence_revision':safe_revision,
+ 'domains':{'type':'array','minItems':2,'maxItems':2,'prefixItems':[domain('github'),domain('desktop')],'items':False}}))
+desktop_config=obj({'project_id':slug,'host_id':{'type':'string','pattern':'^[A-Za-z0-9._:-]{1,128}$'},
+ 'epoch_id':{'type':'string','pattern':'^[A-Za-z0-9._:-]{1,128}$'},'policy_sha256':source_digest,
+ 'thread_ids':{'type':'array','minItems':1,'maxItems':2,'uniqueItems':True,'items':{'type':'string','pattern':'^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$'}},
+ 'snapshot_path':{'type':'string','minLength':2,'maxLength':4096,'pattern':'^/'}})
+source_entry=lambda payload,minimum,maximum:obj({'interval_seconds':{'type':'integer','minimum':minimum,'maximum':maximum},
+ 'ttl_seconds':{'type':'integer','minimum':max(10,minimum),'maximum':maximum},'config':payload})
+schema('evidence-sources-config.schema.json',obj({'schema_version':{'const':'1.0.0'},'project_id':slug,
+ 'sources':obj({'github':source_entry({'allOf':[ref('github-build-config.schema.json'),{'properties':{'enabled':{'const':True}}}]},180,86400),
+                'desktop':source_entry(desktop_config,5,600)},[])}))
+for path,name,version in [('/api/v3/evidence','evidence-v3','3.0.0'),('/api/v3/coverage','coverage-v3','1.0.0')]:
+ api['paths'][path]={'get':{'operationId':name.replace('-','').replace('.',''),
+  'description':'Guarded persisted metadata only; no source network reads. Coverage is always available; evidence is 404 when unconfigured. Evidence at uses its own independent revision.',
+  'parameters':[{'name':'at','in':'query','schema':safe_revision}] if path.endswith('/evidence') else [],
+  'responses':{'200':{'description':'Bound source metadata','content':{'application/json':{'schema':ref(name+'.schema.json')}}},
+               '400':{'description':'Invalid evidence revision'},'403':{'description':'Non-local request'},
+               '404':{'description':'Optional evidence disabled'},'503':{'description':'Journal unavailable'}}}}
+api['paths']['/api/v3/events']={'get':{'operationId':'eventsV3','description':'Independent version3 invalidation notices with evidence revision; shares four slots and lifecycle limits with v2. 404 when optional sources are disabled.',
+ 'responses':{'200':{'description':'Event stream','content':{'text/event-stream':{'schema':ref('stream-event-v3.schema.json')}}},
+ '403':{'description':'Non-local request'},'404':{'description':'Optional evidence disabled'},'503':{'description':'Shared capacity or journal unavailable'}}}}
+dump('openapi.json',api)
 # Additive native evidence: original observation/config schemas above are unchanged.
 import native_evidence as ne
 hash_id={'type':'string','pattern':ne.ID_HASH.pattern}
