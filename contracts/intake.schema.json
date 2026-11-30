@@ -1,0 +1,627 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "epoch": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "since_ns": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "outcomes": {
+      "type": "array",
+      "maxItems": 17,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "batch_limit"
+              },
+              "stage": {
+                "const": "validate"
+              },
+              "status": {
+                "const": 400
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "instance_changed"
+              },
+              "stage": {
+                "const": "commit"
+              },
+              "status": {
+                "const": 400
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "invalid_batch"
+              },
+              "stage": {
+                "const": "validate"
+              },
+              "status": {
+                "const": 400
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "invalid_envelope"
+              },
+              "stage": {
+                "const": "validate"
+              },
+              "status": {
+                "const": 400
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "invalid_length"
+              },
+              "stage": {
+                "const": "headers"
+              },
+              "status": {
+                "const": 413
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "journal_unavailable"
+              },
+              "stage": {
+                "const": "commit"
+              },
+              "status": {
+                "const": 503
+              },
+              "retryable": {
+                "const": true
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "malformed_json"
+              },
+              "stage": {
+                "const": "parse"
+              },
+              "status": {
+                "const": 400
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "native_config_changed"
+              },
+              "stage": {
+                "const": "commit"
+              },
+              "status": {
+                "const": 400
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "native_payload_invalid"
+              },
+              "stage": {
+                "const": "validate"
+              },
+              "status": {
+                "const": 400
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "no_record"
+              },
+              "stage": {
+                "const": "validate"
+              },
+              "status": {
+                "const": 200
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "records_received"
+              },
+              "stage": {
+                "const": "commit"
+              },
+              "status": {
+                "const": 200
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "request_forbidden"
+              },
+              "stage": {
+                "const": "guard"
+              },
+              "status": {
+                "const": 403
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "source_mismatch"
+              },
+              "stage": {
+                "const": "validate"
+              },
+              "status": {
+                "const": 400
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "unsupported_media"
+              },
+              "stage": {
+                "const": "headers"
+              },
+              "status": {
+                "const": 415
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "unsupported_record"
+              },
+              "stage": {
+                "const": "validate"
+              },
+              "status": {
+                "const": 400
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "unsupported_scope"
+              },
+              "stage": {
+                "const": "validate"
+              },
+              "status": {
+                "const": 400
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "const": "unsupported_signal"
+              },
+              "stage": {
+                "const": "route"
+              },
+              "status": {
+                "const": 404
+              },
+              "retryable": {
+                "const": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "last_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            },
+            "required": [
+              "code",
+              "stage",
+              "status",
+              "retryable",
+              "count",
+              "last_ns"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "epoch",
+    "since_ns",
+    "outcomes"
+  ]
+}

@@ -27,9 +27,22 @@ MAX_BODY=2*1024*1024; MAX_POINTS=5376; MAX_LOGS=448
 # Fixed intake diagnostics. retryable mirrors the statuses the pinned exporter retries.
 RETRYABLE={429,502,503,504}
 MAX_STREAMS=4; PING_SECONDS=5  # browsers allow about six HTTP/1.x connections per host
-STREAM_SECONDS=300  # bounds slot tenure without acknowledgements; clients just reconnect
+STREAM_SECONDS=300  # rotation target without acknowledgements; I/O timeouts bound any overrun
 INTAKE_CODES={'request_forbidden','unsupported_signal','unsupported_media','invalid_length','malformed_json','invalid_envelope','unsupported_scope','unsupported_record','source_mismatch','batch_limit','native_payload_invalid','invalid_batch','instance_changed','native_config_changed','journal_unavailable'}
 INTAKE_STAGES={'guard','route','headers','parse','validate','commit'}
+# Every (code, stage, status) the intake can produce; nothing else enters the projection.
+INTAKE_OUTCOMES={('records_received','commit',200),('no_record','validate',200),('request_forbidden','guard',403),('unsupported_signal','route',404),('unsupported_media','headers',415),('invalid_length','headers',413),('malformed_json','parse',400),('instance_changed','commit',400),('native_config_changed','commit',400),('journal_unavailable','commit',503)}|{(code,'validate',400) for code in ('invalid_envelope','unsupported_scope','unsupported_record','source_mismatch','batch_limit','native_payload_invalid','invalid_batch')}
+MAX_SAFE=9007199254740991  # JavaScript's largest exact integer; counts saturate here
+
+class IntakeCounts:
+    """Requests this receiver process answered. Not telemetry, identity or delivery proof."""
+    def __init__(self): self.lock=threading.Lock(); self.since=str(time.time_ns()); self.rows={}
+    def add(self,code,stage,status):
+        key=(code,stage,status); now=str(time.time_ns())
+        with self.lock: self.rows[key]=(min(self.rows.get(key,(0,None))[0]+1,MAX_SAFE),now)
+    def view(self):
+        with self.lock: rows=sorted(self.rows.items())
+        return [{'code':code,'stage':stage,'status':status,'retryable':status in RETRYABLE,'count':count,'last_ns':last} for (code,stage,status),(count,last) in rows]
 # Exact packaged routes only: never translate an arbitrary request path to a file.
 WEB_ROUTES={
     '/':('live.html','text/html; charset=utf-8'),
@@ -356,7 +369,7 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
         # Validate programmatic callers as well as argparse. The canonical port80 form is explicit here.
         public_origin=local_public_origin(public_origin+':80' if re.fullmatch(r'http://(?:127\.0\.0\.1|localhost|\[::1\])',public_origin) else public_origin)
         hosts.add(urlsplit(public_origin).netloc);origins.add(public_origin)
-    epoch=secrets.token_hex(8); streams=threading.BoundedSemaphore(MAX_STREAMS)
+    epoch=secrets.token_hex(8); streams=threading.BoundedSemaphore(MAX_STREAMS); tally=IntakeCounts()
     class Handler(BaseHTTPRequestHandler):
         def setup(self): super().setup(); self.connection.settimeout(10)
         def log_message(self,*a): pass
@@ -386,7 +399,7 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
                     sent=None; ping_due=time.monotonic()+PING_SECONDS
                     # selectors, not select(): descriptors above FD_SETSIZE must not end the stream.
                     closed=selectors.DefaultSelector(); closed.register(self.connection,selectors.EVENT_READ)
-                    expires=time.monotonic()+STREAM_SECONDS  # plus at most one 10s blocked write
+                    expires=time.monotonic()+STREAM_SECONDS  # checked between operations, not a hard deadline
                     while time.monotonic()<expires:
                         if current!=sent:
                             data=canon({'schema_version':'1.0.0','epoch':epoch,**current})
@@ -418,6 +431,7 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
                     if body is None: return self.send(503,{'error':'packaged UI unavailable'})
                     return self.send(200,body,ctype,mock_connections=p.path=='/simulation.html')
                 if p.path=='/api/v2/events': return self.events()
+                if p.path=='/api/v2/intake': return self.send(200,{'schema_version':'1.0.0','epoch':epoch,'since_ns':tally.since,'outcomes':tally.view()})
                 if p.path=='/api/v1/status': return self.send(200,store.status())
                 if p.path=='/api/v1/roster': return self.send(200,store.config['roster'])
                 if p.path in {'/api/v1/snapshot','/api/v2/snapshot'}:
@@ -432,7 +446,8 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
             except (ValueError,OverflowError): return self.send(400,{'error':'invalid query'})
             except sqlite3.Error: return self.send(503,{'error':'journal unavailable'})
         def refuse(self,status,error,code,stage):
-            return self.send(status,{'error':error,'code':code,'stage':stage,'status':status,'retryable':status in RETRYABLE})
+            self.send(status,{'error':error,'code':code,'stage':stage,'status':status,'retryable':status in RETRYABLE})
+            tally.add(code,stage,status)  # only reached when the response was written
         def do_POST(self):
             if not self.allowed() or self.headers.get('Origin') is not None or self.headers.get('Sec-Fetch-Site') is not None: return self.refuse(403,'local exporter only','request_forbidden','guard')
             if self.path not in {'/v1/logs','/v1/metrics'}: return self.refuse(404,'unsupported OTLP signal','unsupported_signal','route')
@@ -444,8 +459,9 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
                 raw=self.rfile.read(size)
                 try: payload=json.loads(raw)
                 except (ValueError,RecursionError): raise native_evidence.Reject('malformed_json','parse') from None
-                store.ingest(norm(self.path.split('/')[-1],payload,store.config['namespace']))
-                return self.send(200,{})
+                rows=norm(self.path.split('/')[-1],payload,store.config['namespace']); store.ingest(rows)
+                self.send(200,{})
+                return tally.add(*(('records_received','commit') if rows else ('no_record','validate')),200)
             except native_evidence.Reject as reason: return self.refuse(400,invalid,reason.code,reason.stage)
             except (ValueError,KeyError,TypeError,AttributeError,OverflowError,RecursionError): return self.refuse(400,invalid,'invalid_batch','validate')
             except sqlite3.Error: return self.refuse(503,'journal unavailable','journal_unavailable','commit')

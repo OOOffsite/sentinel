@@ -350,7 +350,7 @@
     "/api/v2/events": {
       "get": {
         "operationId": "events",
-        "description": "Server-sent events. Named snapshot events (stream-event schema) on connect and after committed changes, named ping every 5 seconds. At most 4 streams, each closed by the receiver after 300 seconds; reconnect normally. Not history replay; Last-Event-ID is ignored.",
+        "description": "Server-sent events. Named snapshot events (stream-event schema) on connect and after committed changes, named ping every 5 seconds. At most 4 streams, rotated by the receiver at about 300 seconds (checked between I/O operations, which have their own timeouts); reconnect normally. Not history replay; Last-Event-ID is ignored.",
         "responses": {
           "200": {
             "description": "Event stream",
@@ -367,6 +367,27 @@
           },
           "503": {
             "description": "Stream capacity reached or journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v2/intake": {
+      "get": {
+        "operationId": "intake",
+        "description": "Requests answered by this receiver process, by fixed outcome. Counts reset with the epoch, include duplicates and every local client, and are not telemetry, producer identity or delivery proof.",
+        "responses": {
+          "200": {
+            "description": "Intake outcome counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "intake.schema.json"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Non-local request"
           }
         }
       }

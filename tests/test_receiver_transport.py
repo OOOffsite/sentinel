@@ -1,5 +1,7 @@
 """Receiver transport behaviour over real loopback HTTP, with synthetic fixtures only."""
 import contextlib, json, pathlib, shutil, socket, sqlite3, subprocess, sys, tempfile, time, unittest, urllib.error, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
 from jsonschema import Draft202012Validator
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -261,6 +263,90 @@ class HighDescriptors(Case):
             self.assertEqual(next_event(events), ('ping', {}))
 
 
+def intake(base):
+    status, body = fetch(base + '/api/v2/intake')
+    assert status == 200, status
+    return json.loads(body)
+
+
+def counts(view):
+    return {(row['code'], row['stage'], row['status']): row['count'] for row in view['outcomes']}
+
+
+class IntakeProjection(Case):
+    def test_counts_completed_requests_by_fixed_outcome_and_nothing_submitted(self):
+        schema = json.loads((ROOT / 'contracts/intake.schema.json').read_text())
+        with receiver(self.folder) as base:
+            empty = intake(base)
+            Draft202012Validator(schema).validate(empty)
+            self.assertEqual(empty['outcomes'], [])
+            with stream(base) as events:
+                self.assertEqual(next_snapshot(events)['epoch'], empty['epoch'])
+            post(base, log_batch())
+            post(base, log_batch())  # exact duplicate still counts as a request
+            post(base, native_batch(1000))
+            post(base, {'resourceLogs': []})
+            post(base, log_batch(namespace=MARKER))
+            post(base, {}, path='/v1/' + MARKER)
+            post(base, log_batch(), headers={'Origin': 'https://other.example'})
+            fetch(base + '/api/v1/status')
+            view = intake(base)
+        Draft202012Validator(schema).validate(view)
+        self.assertEqual(counts(view), {
+            ('no_record', 'validate', 200): 1, ('records_received', 'commit', 200): 3,
+            ('request_forbidden', 'guard', 403): 1, ('source_mismatch', 'validate', 400): 1,
+            ('unsupported_signal', 'route', 404): 1})
+        keys = [(row['code'], row['stage'], row['status']) for row in view['outcomes']]
+        self.assertEqual(keys, sorted(keys))
+        self.assertNotIn(MARKER, json.dumps(view))
+        self.assertEqual((view['epoch'], view['since_ns']), (empty['epoch'], empty['since_ns']))
+        with receiver(self.folder) as base:
+            restarted = intake(base)
+        self.assertNotEqual(restarted['epoch'], view['epoch'])
+        self.assertEqual(restarted['outcomes'], [])
+
+    def test_concurrent_requests_are_all_counted(self):
+        with receiver(self.folder) as base:
+            with ThreadPoolExecutor(4) as pool:  # stay within the receiver's listen backlog
+                list(pool.map(lambda n: post(base, log_batch(observed=n) if n % 2 else {'x': 1}), range(40)))
+                views = list(pool.map(lambda _: intake(base), range(8)))
+        for view in views:
+            self.assertEqual(counts(view), {('invalid_envelope', 'validate', 400): 20,
+                                            ('records_received', 'commit', 200): 20})
+
+    def test_failed_response_write_after_commit_is_not_counted(self):
+        launcher = ('import os,socketserver,sys;sys.argv=sys.argv[1:];sys.path.insert(0,os.path.dirname(sys.argv[0]));'
+                    'write=socketserver._SocketWriter.write\n'
+                    'def broken(self,data):\n'
+                    '    if bytes(data)==b"{}": raise BrokenPipeError\n'
+                    '    return write(self,data)\n'
+                    'socketserver._SocketWriter.write=broken\n'
+                    'import sentinel;sentinel.main()')
+        with receiver(self.folder, launcher=['-c', launcher]) as base:
+            with self.assertRaises(Exception):
+                post(base, log_batch())
+            self.assertEqual(len(json.loads(fetch(base + '/api/v1/history')[1])['rows']), 1)
+            self.assertEqual(intake(base)['outcomes'], [])
+
+    def test_counts_saturate_and_keep_the_latest_occurrence_when_the_clock_regresses(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import sentinel
+        with patch.object(sentinel.time, 'time_ns', return_value=500):
+            tally = sentinel.IntakeCounts()
+            tally.add('no_record', 'validate', 200)
+        tally.rows[('no_record', 'validate', 200)] = (9007199254740991, '500')
+        with patch.object(sentinel.time, 'time_ns', return_value=100):
+            tally.add('no_record', 'validate', 200)
+        self.assertEqual(tally.view(), [{'code': 'no_record', 'stage': 'validate', 'status': 200,
+                                         'retryable': False, 'count': 9007199254740991, 'last_ns': '100'}])
+
+    def test_projection_keeps_the_read_guard(self):
+        with receiver(self.folder) as base:
+            self.assertEqual(fetch(base + '/api/v2/intake', headers={'Sec-Fetch-Site': 'same-site'})[0], 403)
+            with urllib.request.urlopen(base + '/api/v2/intake', timeout=8) as response:
+                self.assertEqual(response.headers['Cache-Control'], 'no-store')
+
+
 class StreamLifetime(Case):
     SHORT = 3
 
@@ -321,7 +407,7 @@ class DocumentNavigation(Case):
                         sent = {key: value for key, value in headers.items() if value is not None}
                         self.assertEqual(fetch(base + '/', headers=sent)[0], 403)
                 for path in ('/assets/live-adapter.js', '/api/v1/status', '/api/v1/roster', '/api/v1/snapshot',
-                             '/api/v1/history', '/api/v2/snapshot', '/api/v2/events', '/missing'):
+                             '/api/v1/history', '/api/v2/snapshot', '/api/v2/events', '/api/v2/intake', '/missing'):
                     with self.subTest(site=site, path=path):
                         self.assertEqual(fetch(base + path, headers=click)[0], 403)
                 with self.subTest(site=site, method='POST'):
