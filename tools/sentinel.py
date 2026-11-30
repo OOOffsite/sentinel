@@ -333,6 +333,12 @@ def local_public_origin(value):
 
 def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
     live_entry=live_entry or entry_ui.load_entry(ROOT/'web/live.html')
+    # Pin packaged bytes so an in-place upgrade cannot mix generations under a running receiver.
+    assets={}
+    for route,(relative,_) in WEB_ROUTES.items():
+        if route=='/': continue  # already pinned as the live entry
+        try: assets[route]=(ROOT/'web'/relative).read_bytes()
+        except OSError: pass
     hosts={f'127.0.0.1:{port}',f'localhost:{port}'}
     origins={None,f'http://127.0.0.1:{port}',f'http://localhost:{port}'}
     if public_origin is not None:
@@ -359,11 +365,11 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
             p=urlsplit(self.path); q=parse_qs(p.query)
             try:
                 if p.path in WEB_ROUTES:
-                    relative,ctype=WEB_ROUTES[p.path]
+                    ctype=WEB_ROUTES[p.path][1]
                     if p.path=='/':
                         return self.send(200,live_entry.render(store.config['project_id'],unh_overlay),ctype,overlay=unh_overlay,entry=live_entry)
-                    try: body=(ROOT/'web'/relative).read_bytes()
-                    except OSError: return self.send(503,{'error':'packaged UI unavailable'})
+                    body=assets.get(p.path)
+                    if body is None: return self.send(503,{'error':'packaged UI unavailable'})
                     return self.send(200,body,ctype,mock_connections=p.path=='/simulation.html')
                 if p.path=='/api/v1/status': return self.send(200,store.status())
                 if p.path=='/api/v1/roster': return self.send(200,store.config['roster'])
