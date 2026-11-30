@@ -1,6 +1,6 @@
 # Design proposal: future-clock recovery for the legacy projection
 
-Date: 2026-11-30. Author: `research.sources`. Status: **revised proposal; zero allowance chosen by main (08:49Z); design under QA review; not implemented.** Baseline `eb74d06`.
+Date: 2026-11-30. Author: `research.sources`. Status: **zero allowance (main, 08:49Z) and blocked-state rule (main, 09:00Z) adopted; QA review pending; not implemented.** Baseline `eb74d06`.
 
 ## Defect
 
@@ -29,7 +29,7 @@ OR (LENGTH(observed_ns) = LENGTH(received_ns) AND observed_ns <= received_ns)
 
 **Value.** Otherwise the value comes from admitted rows only, ordered as today: highest source time, later `seq` on ties. `pick()` and its TTL test are unchanged.
 
-> Interpretation for main and QA: the second rule is this author's reading of "current source clock ahead stays explicitly unknown until a correctly timed sample arrives". The alternative, exclusion only, is smaller but shows the previous value for up to one TTL.
+**Decision (main, 2026-11-30 09:00Z):** the newest received metric row being ahead of its receipt forces that field `unknown`; a later valid received row clears it. The exclusion-only alternative was not chosen.
 
 ## Unchanged
 
@@ -72,11 +72,33 @@ Snapshots, live or replayed, differ from 0.5.0 only where a journal holds a row 
 ## Limits
 
 - **An exporter clock ahead of the receiver by any amount**, even microseconds across a VM or host boundary, keeps that seat `unknown` until a correctly timed row arrives. Today such a row becomes valid once wall time passes it. Consumers need clock alignment checked before upgrade.
-- Journals may already hold slightly-ahead rows; how many is unmeasured. Count them on a copy of a real journal before adoption.
+- Journals may already hold slightly-ahead rows. One Atlas backup holds none (below); other consumers are unmeasured.
 - A late but correctly timed row (for example a resubmitted batch) clears the blocked state; TTL still limits how old a displayed value can be.
 - A receiver clock that jumps forward can admit a future point.
 - An excluded row is not announced. A count belongs in the separately reviewed diagnostic contract.
 - Log rows are not filtered; the feed shows them as received.
+
+## Measured impact: one Atlas backup
+
+Read 2026-11-30T09:02:58Z from the static guest journal backup taken for Atlas runtime recovery (file modified 2026-11-25T00:33:50-05:00, 335,663,104 bytes, empty WAL), opened `mode=ro&immutable=1`. `quick_check` ok. Size, modification times and SHA-256 were the same before and after.
+
+| Measure | Count |
+| --- | --- |
+| Metric rows (log rows: 53) | 448,152 |
+| `observed_ns > received_ns` | 0 |
+| of which 1 ns to 5 s | 0 |
+| of which over 5 s | 0 |
+| `(node, name)` series; ever ahead; blocked at end | 17; 0; 0 |
+
+Receipt minus source time, in ms: minimum 9.311, 0.1st percentile 10.826, median 37.944, maximum 263,655.86.
+
+Limits:
+
+- Receipts span 2026-11-24T20:23:49Z to 2026-11-25T05:33:50Z only. This is not the live journal, which runs a later package and has since passed 750,000 rows.
+- One consumer. Its exporter and receiver ran in the same container, so they shared a clock. This says nothing about exporters on another host or VM.
+- A 9 ms margin means a clock offset of that size or more could start blocking fields in a split deployment.
+- A copy into the author's worktree was attempted first and failed for lack of disk space; the partial copy was removed. The backup was read in place instead.
+- Scripts and raw count output: `async-reporting/atlas-clock/` (counts only, no identifiers or payloads).
 
 ## Fixture
 
