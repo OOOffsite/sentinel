@@ -9,6 +9,10 @@ The wiki lives alongside the code and is published with the site. Documentation 
 - [Integration decision](../INTEGRATION.md): ADR-S01 and proposed enhancements.
 - [OpenRig compatibility plan](../design/openrig-compatibility-refactor-plan.md): source-backed proposals for the existing UI, with version and acceptance limits.
 
+## Planned development
+
+- [Shared-server pilot acceptance and delivery plan](namespace-pilot-acceptance.md): draft 0.8 requirements, specialist teams, milestone gates, source limits and verification. Publication is not implementation or launch approval.
+
 ## Frequently asked questions
 
 ### Does Sentinel run agents?
