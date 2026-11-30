@@ -12,7 +12,7 @@ The pilot definition comes from the agreed Sentinel scope below. An earlier Appe
 
 ## Operator journey and failure paths
 
-![Draft journey: detect a project, review its instrumentation plan, apply approved project-local changes, verify actual telemetry, then observe or remove the owned changes. Unsupported sources remain explicit and failed application returns to a recoverable state.](../../site/assets/diagrams/namespace-pilot-journey.svg)
+![Draft journey: detect a project, review its instrumentation plan, apply approved project-local changes, verify actual telemetry, then observe or remove the owned changes. Unsupported sources remain explicit and failed application returns to a recoverable state.](../../site/assets/wiki/project-onboarding.svg)
 
 *Draft workflow, not a screenshot or an implemented feature. Each step produces separate evidence; installing a hook does not prove that telemetry arrived.*
 
@@ -29,9 +29,18 @@ Deterministic collectors should not require a model session per project. Optiona
 
 ## Namespace interface and architecture
 
+![Selector concept: SENTINEL // followed by a monospace namespace and downward caret; bottom border at rest and visible keyboard focus.](../../site/assets/wiki/namespace-selector.svg)
+
+*Design concept, not a live control; accessibility behavior still needs implementation checks.*
+
+
 Place the namespace selector immediately after **SENTINEL //**. Use a bottom border at rest, hover treatment, a downward caret, true monospace text and visible keyboard focus. Reuse the [existing application visual language](../brand/style-guide.md). Lucida Console or the existing monospace token meets the requested intent; Lucida Sans Unicode is proportional.
 
-Evaluate a shared registry over isolated per-namespace journals before a merged-history migration. Stable project, host, rig, exporter and agent identities remain distinct. Every request, stream, cache and cursor is bound to a namespace; switching must cancel the previous subscription and prevent late responses from rendering under the new label. Unknown namespaces fail explicitly.
+![Proposed system context: supported producers submit namespace-bound evidence to one service; the registry and access policy route to isolated history and selected-namespace views.](../../site/assets/wiki/namespace-context.svg)
+
+*Logical isolation diagram; it does not prescribe one physical database per namespace.*
+
+The [storage DRTW recommendation](../research/DRTW-tiered-storage.md) selects PostgreSQL for the shared-server design, a Redis-compatible cache and queryable Parquet/DuckDB archives, while retaining SQLite compatibility. These components remain unimplemented and unqualified for Sentinel. This supersedes the earlier assumption that the shared server should necessarily retain one physical SQLite journal per namespace. Stable project, host, rig, exporter and agent identities remain distinct. Every request, stream, cache and cursor is bound to a namespace; switching must cancel the previous subscription and prevent late responses from rendering under the new label. Unknown namespaces fail explicitly.
 
 Local use is the default. Multi-host and multi-user modes share that domain model and require separately qualified authenticated producer/viewer permissions, registration, revocation and transport boundaries. The [current security model](../SECURITY.md) remains the shipped behavior until these modes are implemented and verified.
 
@@ -133,7 +142,9 @@ The shared contract must distinguish registration intent, restart attempt/outcom
 
 ## Documentation and delivery traceability
 
-The repository wiki is canonical public documentation and is published by the existing GitHub Pages build. There is no separate GitHub Wiki repository. Private execution drafts may contain workstation/account details; their substantive product decisions, acceptance criteria, teams, missions, roadmap and capability limitations are represented here without publishing private operational data.
+![Traceability: requirement, actual PM key and mission, implementation PR/commit, verification evidence and separate publication/adoption receipts. Missing identifiers remain pending.](../../site/assets/wiki/traceability-chain.svg)
+
+The [documentation reuse record](../research/DRTW-planning-wiki.md) explains the established authoring and diagram patterns. The repository wiki is canonical public documentation and is published by the existing GitHub Pages build. There is no separate GitHub Wiki repository. Private execution drafts may contain workstation/account details; their substantive product decisions, acceptance criteria, teams, missions, roadmap and capability limitations are represented here without publishing private operational data.
 
 | Requirement or decision | Canonical specification | PM key | Delivery evidence | Verification |
 | --- | --- | --- | --- | --- |
@@ -156,4 +167,4 @@ Reviewed for planning relevance on 2026-11-30. These references establish design
 - [OpenRig pinned AgentSpec reference](https://github.com/mvschwarz/openrig/blob/255fa70888fbcb8f62df3b31c7d3b5e81e2447dc/docs/reference/agent-spec.md): existing role/model/resource composition.
 - [Diátaxis](https://diataxis.fr/) and [MADR](https://adr.github.io/madr/): reuse established documentation and decision-record patterns.
 
-A new DRTW comparison must use the existing discovery/ranking process and measured compatibility before selecting a replacement dependency or transport. No invented popularity, security, maintenance or performance score is supplied here.
+The [storage comparison](../research/DRTW-tiered-storage.md) records seven candidates, provisional weighted rankings with an explicitly unassessed security component, and the cache/archive contract. Exact-version audits and measured compatibility remain required before installation; the transport comparison is still open.

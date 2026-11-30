@@ -48,3 +48,8 @@ Published prerelease **0.7.0a0** adds optional GitHub/desktop evidence and the c
 
 - [0.6.0 async repair upgrade guide](guides/release-0.6.0.md)
 - [0.5.0 upgrade and release provenance](guides/release-0.5.0.md)
+
+## Development planning
+
+- [Shared-server pilot acceptance and roadmap](wiki/namespace-pilot-acceptance.md) — proposed 0.8 behavior, teams and selected rollout policy.
+- [Database, caching and accessible archives](research/DRTW-tiered-storage.md) — DRTW comparison and qualification plan.
