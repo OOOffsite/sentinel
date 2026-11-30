@@ -41,7 +41,7 @@ def github_payload(now,cfg=gh.CFG):
 
 class Evidence(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory();self.folder=pathlib.Path(self.temp.name)
+        self.temp=tempfile.TemporaryDirectory(dir=pathlib.Path(tempfile.gettempdir()).resolve());self.folder=pathlib.Path(self.temp.name)
         self.path=self.folder/'db';self.clock=1000*10**9
         self.legacy=s.Store(self.path,BASE)
         self.store=e.EvidenceStore(self.path,CONFIG,'sentinel',now_ns=lambda:self.clock)

@@ -12,7 +12,7 @@ h1.word{margin:0}.toolbar a{font-size:12px;padding:7px 3px}.source.observed{colo
 .team.selected{box-shadow:inset 2px 0 var(--c)}.team:focus-visible{outline-offset:-3px}.seat.unobserved{background:transparent;border:1px solid var(--c);opacity:var(--o,.68)}
 .mesh-tools button{min-width:27px;min-height:27px}.meshstage canvas:focus-visible{outline:2px solid var(--cyan);outline-offset:-3px}.meshstage canvas{cursor:grab}.meshstage canvas.dragging{cursor:grabbing}
 .timeline .time-controls{display:flex;gap:5px}.timeline .row{flex-wrap:wrap}.timeline-note{font:10px/1.6 var(--mono);color:var(--muted);margin-top:8px}.timeline input{margin-top:8px}
-.event{line-height:1.5}.event[aria-pressed="true"]{background:#16313f}.event b{overflow-wrap:anywhere}.event small{display:block;overflow-wrap:anywhere;color:var(--muted);font-size:10px}
+.event{grid-template-columns:8ch minmax(0,1fr);line-height:1.5}.event .time{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.event[aria-pressed="true"]{background:#16313f}.event b{overflow-wrap:anywhere}.event small{display:block;overflow-wrap:anywhere;color:var(--muted);font-size:10px}
 .event-detail{border-top:1px solid var(--line);font-size:11px}.event-detail summary{padding:10px 12px;cursor:pointer}.event-detail pre{margin:0;padding:0 12px 12px;max-height:150px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.5 var(--mono)}
 .coverage-list{margin:0;display:grid;grid-template-columns:1fr auto;gap:9px;font:11px var(--mono)}.coverage-list dt{color:var(--muted)}.coverage-list dd{margin:0;text-align:right;overflow-wrap:anywhere}.unmapped-list{display:grid;gap:4px;max-height:120px;overflow:auto}.unmapped-list button{text-align:left;font:10px var(--mono);overflow-wrap:anywhere}
 .unavailable-note{font:11px/1.6 var(--mono);color:var(--muted);margin:8px 0 0}.chart-empty{height:112px;display:grid;place-items:center;text-align:center;background:repeating-linear-gradient(0deg,transparent,transparent 34px,#21384555 35px,transparent 36px);font:11px/1.6 var(--mono);color:var(--muted)}
@@ -102,7 +102,7 @@ sentinel-shell .control-footer #namespace{flex:0 1 auto;max-width:20%;white-spac
  sentinel-shell .right-rail .detail strong{font-size:15px}
  sentinel-shell .right-rail .detail select{min-width:0;font-size:11px;padding:5px}
  sentinel-shell .right-rail .feed{flex:1 1 0;height:auto;min-height:0}
- sentinel-shell .right-rail .event{grid-template-columns:36px minmax(0,1fr);gap:6px;padding:7px}
+ sentinel-shell .right-rail .event{gap:6px;padding:7px}
  sentinel-shell .right-rail .event .muted{overflow-wrap:anywhere}
  sentinel-shell .right-rail #feedNote{flex:0 0 auto;padding:6px 8px;font-size:10px}
  sentinel-shell .right-rail .event-detail{flex:0 1 auto;min-height:0;max-height:45%;overflow:auto}

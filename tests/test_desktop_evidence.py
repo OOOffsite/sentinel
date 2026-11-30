@@ -66,7 +66,8 @@ def fixture_server():
 
 class Tests(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory()
+        # macOS aliases /var and /tmp; the reader intentionally refuses symlink ancestors.
+        self.tmp=tempfile.TemporaryDirectory(dir=Path(tempfile.gettempdir()).resolve())
         self.path=Path(self.tmp.name)/'source.json';self.data=envelope();self.write()
         self.reader=d.DesktopEvidence(self.path,BINDING,'lily-ai-phx')
 

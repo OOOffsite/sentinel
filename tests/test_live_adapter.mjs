@@ -970,6 +970,22 @@ test('evidence stays current and labeled during replay, and a failed read withdr
  assert.equal(builds(h).value,'stale');assert.notEqual(builds(h).tone,'ok');assert.equal(h.ui.shell.data.available,true);
 });
 
+test('failed evidence reads relabel retained feed rows and selected details until recovery',async()=>{
+ for(const filter of ['github','desktop']){
+  const value=envelope(sample(github()),sample(desktop())),h=await withEvidence(value);
+  h.emit('event-filter',{value:filter});h.emit('event-select',{id:h.ui.events.data.rows[1].id});
+  const selected=h.ui.events.data.selected,rows=h.ui.events.data.rows.length;
+  await h.evidenceTick();await h.evidence({},503);
+  assert.equal(h.ui.events.data.note,'LAST READ source evidence · evidence read failed');
+  assert.match(h.summary.textContent,/^LAST READ source evidence · evidence read failed/);
+  assert.match(JSON.parse(h.pre.textContent).note,/^LAST READ source evidence · evidence read failed/);
+  assert.equal(h.ui.events.data.rows.length,rows);assert.equal(h.ui.events.data.selected,selected);
+  await h.evidenceTick();await h.evidence(value);
+  assert.equal(h.ui.events.data.note,'CURRENT source evidence');
+  assert.match(h.summary.textContent,/^CURRENT source evidence/);
+ }
+});
+
 test('invalid evidence is rejected whole without showing its text',async()=>{
  const bad=[envelope(sample(github({SECRET:1}))),envelope(sample(github({outcome:'SECRET'}))),envelope(sample(github({},[job(1,'a\u0000SECRET')]))),
   envelope(sample(github()),null,{project_id:'other'}),envelope(sample(github({binding:{...github().binding,project_id:'other'}}))),
@@ -1121,8 +1137,12 @@ test('a hidden or restored page shows evidence as refreshing until a new read su
   assert.equal(builds(h).value,'refreshing','withdrawn on leaving, so a restored paint is never green');assert.notEqual(builds(h).tone,'ok');
   back(h);
   assert.equal(builds(h).value,'refreshing');assert.match(builds(h).note,/^LAST READ · refreshing/);assert.doesNotMatch(builds(h).note,/failed/);
+  assert.equal(h.ui.events.data.note,'LAST READ source evidence · refreshing');
+  assert.match(h.summary.textContent,/^LAST READ source evidence · refreshing/);
+  assert.match(JSON.parse(h.pre.textContent).note,/^LAST READ source evidence · refreshing/);
   assert.equal(h.ui.events.data.rows.length,3);assert.equal(h.detail.hidden,false,'retained details stay');
   await h.evidence(envelope(sample(github())));assert.equal(builds(h).value,'success');
+  assert.equal(h.ui.events.data.note,'CURRENT source evidence');
  }
 });
 
