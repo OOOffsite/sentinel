@@ -1,0 +1,26 @@
+@startuml
+!include theme.puml
+title SENTINEL / Evidence architecture
+caption 0.7.0a0 baseline · component data flow
+skinparam nodesep 25
+skinparam ranksep 30
+[OpenRig\nNative metadata authority] as rig
+[Pinned exporter\nCursor · retry · coverage] as exporter
+[Loopback receiver\nValidate · allowlist · deduplicate] as receiver
+database "SQLite metadata journal\nSeparate observation and evidence sequences" as db
+[Bounded read APIs\nStatus · snapshots · history · coverage] as api
+[Observed dashboard\nRead projections · preserve unknowns] as ui
+[Optional source coordinator\nGitHub jobs · trusted Desktop report] as sources
+rig -down-> exporter : Supported metadata API
+exporter -down-> receiver : OTLP HTTP JSON subset
+receiver -down-> db : Commit before acknowledging intake
+sources -down-> db : Independent source samples
+sources -[hidden]left- receiver
+db -down-> api : Retained, bounded projections
+api -down-> ui : JSON reads
+api -down-> ui : SSE invalidation → read again
+note bottom of ui
+  Simulation has a separate adapter.
+  No arrow represents agent-to-agent messages.
+end note
+@enduml

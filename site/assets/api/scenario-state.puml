@@ -1,0 +1,45 @@
+@startuml
+title Synthetic API walkthrough · independent state dimensions
+left to right direction
+skinparam backgroundColor #0e181f
+skinparam defaultFontName Helvetica
+skinparam defaultFontColor #f0f5f4
+skinparam ArrowColor #70dced
+skinparam ArrowFontColor #a5b7bf
+<style>
+circle {
+  BackgroundColor #beff63
+  LineColor #beff63
+}
+</style>
+skinparam state {
+  BackgroundColor #14222b
+  BorderColor #70dced
+  FontColor #f0f5f4
+}
+skinparam note {
+  BackgroundColor #14222b
+  BorderColor #273a44
+  FontColor #a5b7bf
+}
+state "Evidence projection" as Evidence {
+  [*] --> Fresh : admitted sample
+  Fresh --> Stale : TTL elapsed
+  Stale --> Fresh : new admitted sample
+}
+state "Request outcome" as Request {
+  [*] --> Read : Execute GET
+  Read --> Unavailable : journal cannot be read
+  Read --> Replay : snapshot with retained cursor
+  [*] --> Rejected : Execute POST\n[guard denies request]
+}
+note bottom of Evidence
+  Fresh does not mean complete.
+  Absent evidence remains unknown.
+end note
+note bottom of Request
+  Replay does not change current evidence.
+  Rejection does not change the journal.
+  A 503 response is not an empty success.
+end note
+@enduml

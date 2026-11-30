@@ -1,0 +1,66 @@
+' Sentinel brand tokens. Local include only; no remote renderer or font dependency.
+skinparam backgroundColor #080e13
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 16
+skinparam defaultFontColor #f0f5f4
+skinparam titleFontSize 22
+skinparam titleFontColor #beff63
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam padding 12
+skinparam ArrowColor #70dced
+skinparam ArrowFontColor #a5b7bf
+skinparam ArrowFontSize 14
+skinparam LineColor #70dced
+skinparam BorderColor #70dced
+skinparam BackgroundColor #080e13
+skinparam componentStyle rectangle
+skinparam componentBackgroundColor #14222b
+skinparam componentBorderColor #70dced
+skinparam rectangleBackgroundColor #14222b
+skinparam rectangleBorderColor #70dced
+skinparam packageBackgroundColor #0e181f
+skinparam packageBorderColor #8096a2
+skinparam databaseBackgroundColor #14222b
+skinparam databaseBorderColor #beff63
+skinparam noteBackgroundColor #0e181f
+skinparam noteBorderColor #8096a2
+skinparam noteFontColor #a5b7bf
+skinparam legendBackgroundColor #0e181f
+skinparam legendBorderColor #273a44
+skinparam legendFontColor #a5b7bf
+skinparam sequenceParticipantBackgroundColor #14222b
+skinparam sequenceParticipantBorderColor #70dced
+skinparam sequenceLifeLineBorderColor #8096a2
+skinparam sequenceLifeLineBackgroundColor #beff63
+skinparam sequenceGroupBackgroundColor #0e181f
+skinparam sequenceGroupBodyBackgroundColor #080e13
+skinparam sequenceGroupBorderColor #8096a2
+skinparam sequenceGroupHeaderFontColor #beff63
+skinparam sequenceGroupFontColor #f0f5f4
+skinparam sequenceDividerBackgroundColor #14222b
+skinparam sequenceDividerBorderColor #70dced
+skinparam activityBackgroundColor #14222b
+skinparam activityBorderColor #70dced
+skinparam activityDiamondBackgroundColor #0e181f
+skinparam activityDiamondBorderColor #70dced
+skinparam activityStartColor #beff63
+skinparam activityEndColor #beff63
+skinparam stateBackgroundColor #14222b
+skinparam stateBorderColor #70dced
+skinparam stateStartColor #beff63
+skinparam stateEndColor #beff63
+skinparam classBackgroundColor #14222b
+skinparam classBorderColor #70dced
+skinparam classFontColor #f0f5f4
+skinparam classAttributeFontColor #a5b7bf
+hide stereotype
+
+<style>
+activityDiagram {
+  circle {
+    BackgroundColor #beff63
+    LineColor #beff63
+  }
+}
+</style>

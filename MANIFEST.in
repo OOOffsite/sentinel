@@ -3,6 +3,7 @@ include pyproject.toml README.md README.pypi.md CHANGELOG.md LICENSE
 include module.json __init__.py package.json
 include requirements-dev.txt requirements-docs.txt requirements-release.txt
 recursive-include tools *.py
+include tools/render_mcp_diagrams.sh
 recursive-include tests *.py *.mjs
 recursive-include contracts *.json *.ts
 recursive-include web *.html *.js *.css
@@ -11,9 +12,9 @@ include plugin/plugin.json
 include plugin/.claude-plugin/plugin.json
 include plugin/.codex-plugin/plugin.json
 recursive-include plugin/skills *.md
-recursive-include docs *.md *.json
+recursive-include docs *.md *.json *.puml
 recursive-include examples *.json
-recursive-include site *.html *.css *.js *.svg *.png *.webp *.ico
+recursive-include site *.html *.css *.js *.svg *.png *.webp *.ico *.json *.txt *.puml
 global-exclude AGENTS.md CLAUDE.md validation.txt .DS_Store *.py[cod] *.sqlite* *.db checkpoint.json
 prune .git
 prune .agents

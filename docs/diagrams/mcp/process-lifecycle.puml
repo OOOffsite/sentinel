@@ -1,0 +1,26 @@
+@startuml
+!include theme.puml
+title SENTINEL / MCP process lifecycle
+hide empty description
+caption UML state machine · client-owned process, one call shown
+[*] --> Starting : Client starts command
+state "Validate startup configuration" as Starting
+state "Exit with diagnostic\nNo listener or data write" as Rejected
+state "Ready for MCP requests" as Ready
+state "Perform one bounded read" as Reading
+state "Close streams and client" as Closing
+Starting --> Rejected : Invalid endpoint or binding
+Rejected --> [*]
+Starting --> Ready : Valid configuration
+Ready --> Reading : Admitted read call
+Reading --> Ready : Typed result or fixed tool error
+Ready : Static resources and tool discovery
+Ready --> Closing : Client closes stdin / cancellation
+Reading --> Closing : Shutdown / cancellation
+Closing --> [*]
+note bottom of Reading
+  Receiver failure is a call result.
+  It does not launch, restart,
+  or repair the receiver.
+end note
+@enduml

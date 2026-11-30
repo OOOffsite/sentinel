@@ -1,0 +1,19 @@
+@startuml
+!include theme.puml
+title SENTINEL / Communication boundaries
+caption Component map · responsibility does not imply integration
+skinparam nodesep 20
+skinparam ranksep 32
+[OpenRig authority\nLifecycle · queue · native metadata] as rig
+[Sentinel observation boundary\nPinned exporter → receiver → journal\nRead API + SSE invalidations] as sentinel
+[Read-only MCP boundary\nClient → stdio adapter → bound GET] as mcp
+rectangle "Separate integration contracts\n\nProject-local hooks: source quality\nUNH daemon: service control / recovery\nIPC: local workflow notifications\nA2A: peer coordination" as future #0e181f
+rig -down-> sentinel : Shipped metadata path
+sentinel -down- mcp : Adapter workstream; reads only
+mcp -down[dashed]- future : Requires explicit, versioned adapters
+note bottom of future
+  Future hooks / recovery / A2A are not MCP tools.
+  No native agent messages are inferred.
+  Delivery, reachability and progress stay distinct.
+end note
+@enduml

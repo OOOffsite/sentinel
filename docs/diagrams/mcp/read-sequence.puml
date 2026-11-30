@@ -1,0 +1,43 @@
+@startuml
+!include theme.puml
+title SENTINEL / A bounded MCP read
+caption UML sequence · MCP development contract
+hide footbox
+participant "MCP\nclient" as client
+participant "Sentinel\nstdio adapter" as mcp
+participant "Loopback\nread API" as api
+client -> mcp : Call named read tool(arguments)
+activate mcp #beff63
+alt Invalid argument or cursor
+  mcp --> client : Fixed tool error; no HTTP read
+else Valid bounded request
+  mcp -> api : GET current coverage
+  api --> mcp : Project · namespace · receiver epoch
+  alt Binding or contract mismatch
+    mcp --> client : Fixed error; suppress result
+  else Expected receiver binding
+    alt Coverage tool
+      mcp --> client : Typed envelope + preflight coverage
+    else Another read tool
+    mcp -> api : GET allowlisted resource
+    api --> mcp : Bounded JSON response
+    alt Timeout / unavailable / invalid response
+      mcp --> client : Fixed error; no stale cache fallback
+    else Valid identity and schema
+      mcp -> api : GET coverage again
+      api --> mcp : Current binding and receiver epoch
+      alt Changed epoch, version or binding
+        mcp --> client : Fixed error; suppress result
+      else Same receiver incarnation
+        mcp --> client : Typed envelope + validated endpoint payload
+      end
+    end
+    end
+  end
+end
+deactivate mcp #beff63
+note over client,api
+  Read-only adapter; no collector, shell, queue control,
+  remote MCP listener, or caller-supplied URL.
+end note
+@enduml

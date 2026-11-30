@@ -1,7 +1,9 @@
-"""Run the complete fixture suites against an installed package in a scratch copy.
+"""Run runtime fixture suites against an installed package in a scratch copy.
 
 Requires the optional test dependencies and the explicitly pinned exporter path.
 Does not install packages or change the installed package's files.
+The public API explorer is a source-distribution/Pages artifact; its dedicated
+suite runs in source CI and is deliberately excluded from wheel validation.
 """
 from pathlib import Path
 import os
@@ -29,9 +31,10 @@ def main():
         shutil.copytree(source / 'tests', package / 'tests', ignore=shutil.ignore_patterns('__pycache__'))
         subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', str(package / 'tests'),
                         '-p', 'test_*.py'], cwd=folder, check=True)
-        subprocess.run([node, '--test', *map(str, sorted((package / 'tests').glob('*.mjs')))],
+        runtime_tests = [p for p in sorted((package / 'tests').glob('*.mjs')) if p.name != 'test_api_explorer.mjs']
+        subprocess.run([node, '--test', *map(str, runtime_tests)],
                        cwd=folder, check=True)
-    print(f'Installed package {atlas_sentinel.__version__}: all fixture suites passed')
+    print(f'Installed package {atlas_sentinel.__version__}: all runtime fixture suites passed; Pages explorer checked in source CI')
 
 
 if __name__ == '__main__':

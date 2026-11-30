@@ -6,6 +6,8 @@ The wiki lives alongside the code and is published with the site. Documentation 
 
 - [Architecture](architecture.md): component responsibilities and data flow.
 - [Observation model](observation-model.md): identity, freshness, replay, and uncertainty.
+- [MCP architecture](../design/mcp-architecture.md): editable UML, bounded reads and agentic integration boundaries.
+- [Interactive API explorer](../../site/api/index.html): rendered schemas and synthetic request/state examples.
 - [Integration decision](../INTEGRATION.md): ADR-S01 and proposed enhancements.
 - [OpenRig compatibility plan](../design/openrig-compatibility-refactor-plan.md): source-backed proposals for the existing UI, with version and acceptance limits.
 

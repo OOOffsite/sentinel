@@ -34,6 +34,10 @@ Changelog = "https://github.com/OOOffsite/sentinel/blob/main/CHANGELOG.md"
 [project.scripts]
 sentinel-openrig = "atlas_sentinel.tools.sentinel:main"
 sentinel-project = "atlas_sentinel.tools.bootstrap:main"
+sentinel-mcp = "atlas_sentinel.tools.mcp_server:main"
+
+[project.optional-dependencies]
+mcp = ["mcp==2.3.0", "jsonschema>=4.23,<5"]
 
 [tool.setuptools]
 packages = ["atlas_sentinel", "atlas_sentinel.tools"]
@@ -46,5 +50,6 @@ atlas_sentinel = [
   "plugin/plugin.json", "plugin/.claude-plugin/*.json", "plugin/.codex-plugin/*.json",
   "plugin/skills/*/*.md", "docs/*.md", "docs/guides/*.md", "docs/wiki/*.md",
   "docs/reference/*.md", "docs/research/*.md", "docs/research/**/*.md", "docs/design/*.md", "docs/brand/*.md", "docs/brand/*.json",
+  "docs/diagrams/mcp/*.puml", "site/assets/diagrams/mcp-*.svg",
   "examples/*.json", "README.pypi.md", "CHANGELOG.md",
 ]

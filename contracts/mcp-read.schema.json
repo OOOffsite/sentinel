@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sentinel MCP successful read envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "receiver", "data"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "receiver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "namespace", "epoch", "module_version"],
+      "properties": {
+        "project_id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,62}$"},
+        "namespace": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,256}$"},
+        "epoch": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,256}$"},
+        "module_version": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,256}$"}
+      }
+    },
+    "data": {"description": "Unchanged endpoint payload, additionally validated against the tool's existing Sentinel JSON Schema."}
+  }
+}

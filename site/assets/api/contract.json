@@ -1,0 +1,4194 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sentinel local observation API",
+    "version": "0.7.0a0",
+    "description": "Trusted local user only. No agent control methods. OTLP/HTTP JSON subset for the existing exporter.\n\n**Documentation sandbox.** Every Execute result is a deterministic synthetic fixture. No Sentinel receiver is connected. Source schemas are unchanged; the server URL, grouping and examples are a documentation overlay. Ingest tests model empty no-record batches only. SSE tests return one sample frame, then finish."
+  },
+  "servers": [
+    {
+      "url": "https://sentinel-fixture.invalid",
+      "description": "Synthetic fixture only \u2014 no network request"
+    }
+  ],
+  "paths": {
+    "/api/v1/status": {
+      "get": {
+        "operationId": "status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Observed metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/status"
+                },
+                "examples": {
+                  "fresh": {
+                    "summary": "Synthetic fresh fixture",
+                    "value": {
+                      "module": "sentinel-openrig",
+                      "version": "0.7.0a0",
+                      "project_id": "fixture",
+                      "title": "Synthetic API example",
+                      "namespace": "fixture",
+                      "record_count": 3,
+                      "cursor": 3,
+                      "last_received_ns": "1000000000001",
+                      "history_completeness": "unknown",
+                      "bindings": 1,
+                      "scope": "local_metadata_only"
+                    }
+                  },
+                  "stale": {
+                    "summary": "Synthetic stale fixture",
+                    "value": {
+                      "module": "sentinel-openrig",
+                      "version": "0.7.0a0",
+                      "project_id": "fixture",
+                      "title": "Synthetic API example",
+                      "namespace": "fixture",
+                      "record_count": 3,
+                      "cursor": 3,
+                      "last_received_ns": "1000000000001",
+                      "history_completeness": "unknown",
+                      "bindings": 1,
+                      "scope": "local_metadata_only"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor/query"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        },
+        "tags": [
+          "Observation"
+        ],
+        "summary": "Journal identity and retained counters"
+      }
+    },
+    "/api/v1/roster": {
+      "get": {
+        "operationId": "roster",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Observed metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/roster"
+                },
+                "examples": {
+                  "fresh": {
+                    "summary": "Synthetic fresh fixture",
+                    "value": [
+                      {
+                        "seat": "example.operator",
+                        "team": "example",
+                        "runtime": "codex"
+                      }
+                    ]
+                  },
+                  "stale": {
+                    "summary": "Synthetic stale fixture",
+                    "value": [
+                      {
+                        "seat": "example.operator",
+                        "team": "example",
+                        "runtime": "codex"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor/query"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        },
+        "tags": [
+          "Observation"
+        ],
+        "summary": "Declared seats"
+      }
+    },
+    "/api/v1/snapshot": {
+      "get": {
+        "operationId": "snapshot",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Observed metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/snapshot"
+                },
+                "examples": {
+                  "fresh": {
+                    "summary": "Synthetic fresh fixture",
+                    "value": {
+                      "cursor": 3,
+                      "high_watermark": 3,
+                      "as_of_ns": "1000000000002",
+                      "mode": "observed",
+                      "history_completeness": "unknown",
+                      "ttl_seconds": 90,
+                      "seats": [
+                        {
+                          "node_id": "fixture-node",
+                          "seat": "example.operator",
+                          "team": "example",
+                          "runtime": "codex",
+                          "presence": "running",
+                          "activity": "working",
+                          "needs_input": "unknown",
+                          "sample_ns": "1000000000000"
+                        }
+                      ],
+                      "recent": [
+                        {
+                          "seq": 3,
+                          "data": {
+                            "label": "historical_transitions_not_read"
+                          },
+                          "instance": "fixture-exporter",
+                          "kind": "log",
+                          "name": "openrig.telemetry.gap",
+                          "namespace": "fixture",
+                          "observed_ns": "1000000000001",
+                          "value": null
+                        }
+                      ],
+                      "communication_available": false
+                    }
+                  },
+                  "stale": {
+                    "summary": "Synthetic stale fixture",
+                    "value": {
+                      "cursor": 3,
+                      "high_watermark": 3,
+                      "as_of_ns": "1091000000000",
+                      "mode": "observed",
+                      "history_completeness": "unknown",
+                      "ttl_seconds": 90,
+                      "seats": [
+                        {
+                          "node_id": "fixture-node",
+                          "seat": "example.operator",
+                          "team": "example",
+                          "runtime": "codex",
+                          "presence": "unknown",
+                          "activity": "unknown",
+                          "needs_input": "unknown",
+                          "sample_ns": "1000000000000"
+                        }
+                      ],
+                      "recent": [
+                        {
+                          "seq": 3,
+                          "data": {
+                            "label": "historical_transitions_not_read"
+                          },
+                          "instance": "fixture-exporter",
+                          "kind": "log",
+                          "name": "openrig.telemetry.gap",
+                          "namespace": "fixture",
+                          "observed_ns": "1000000000001",
+                          "value": null
+                        }
+                      ],
+                      "communication_available": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor/query"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        },
+        "tags": [
+          "Observation"
+        ],
+        "summary": "Observed or replayed seat state"
+      }
+    },
+    "/api/v1/history": {
+      "get": {
+        "operationId": "history",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Observed metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/history"
+                },
+                "examples": {
+                  "fresh": {
+                    "summary": "Synthetic fresh fixture",
+                    "value": {
+                      "rows": [
+                        {
+                          "seq": 1,
+                          "received_ns": "1000000000000",
+                          "data": {
+                            "label": "running",
+                            "node_id": "fixture-node",
+                            "runtime": "codex"
+                          },
+                          "instance": "fixture-exporter",
+                          "kind": "metric",
+                          "name": "openrig.seat.presence",
+                          "namespace": "fixture",
+                          "observed_ns": "1000000000000",
+                          "value": "1"
+                        },
+                        {
+                          "seq": 2,
+                          "received_ns": "1000000000000",
+                          "data": {
+                            "label": "working",
+                            "node_id": "fixture-node",
+                            "runtime": "codex"
+                          },
+                          "instance": "fixture-exporter",
+                          "kind": "metric",
+                          "name": "openrig.seat.activity",
+                          "namespace": "fixture",
+                          "observed_ns": "1000000000000",
+                          "value": "1"
+                        },
+                        {
+                          "seq": 3,
+                          "received_ns": "1000000000001",
+                          "data": {
+                            "label": "historical_transitions_not_read"
+                          },
+                          "instance": "fixture-exporter",
+                          "kind": "log",
+                          "name": "openrig.telemetry.gap",
+                          "namespace": "fixture",
+                          "observed_ns": "1000000000001",
+                          "value": null
+                        }
+                      ],
+                      "next_cursor": 3,
+                      "has_more": false
+                    }
+                  },
+                  "stale": {
+                    "summary": "Synthetic stale fixture",
+                    "value": {
+                      "rows": [
+                        {
+                          "seq": 1,
+                          "received_ns": "1000000000000",
+                          "data": {
+                            "label": "running",
+                            "node_id": "fixture-node",
+                            "runtime": "codex"
+                          },
+                          "instance": "fixture-exporter",
+                          "kind": "metric",
+                          "name": "openrig.seat.presence",
+                          "namespace": "fixture",
+                          "observed_ns": "1000000000000",
+                          "value": "1"
+                        },
+                        {
+                          "seq": 2,
+                          "received_ns": "1000000000000",
+                          "data": {
+                            "label": "working",
+                            "node_id": "fixture-node",
+                            "runtime": "codex"
+                          },
+                          "instance": "fixture-exporter",
+                          "kind": "metric",
+                          "name": "openrig.seat.activity",
+                          "namespace": "fixture",
+                          "observed_ns": "1000000000000",
+                          "value": "1"
+                        },
+                        {
+                          "seq": 3,
+                          "received_ns": "1000000000001",
+                          "data": {
+                            "label": "historical_transitions_not_read"
+                          },
+                          "instance": "fixture-exporter",
+                          "kind": "log",
+                          "name": "openrig.telemetry.gap",
+                          "namespace": "fixture",
+                          "observed_ns": "1000000000001",
+                          "value": null
+                        }
+                      ],
+                      "next_cursor": 3,
+                      "has_more": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor/query"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        },
+        "tags": [
+          "Observation"
+        ],
+        "summary": "Page retained observations"
+      }
+    },
+    "/v1/logs": {
+      "post": {
+        "operationId": "ingestLogs",
+        "description": "Exporter scope v1; supported fields allowlisted, max 2 MiB. Atomic durable acknowledgement. Not a general OTLP receiver. Optional sentinel.openrig.native scope/version1 carries one strict metadata snapshot; source bodies and ownership joins are excluded.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "resourceLogs"
+                ],
+                "properties": {
+                  "resourceLogs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "resourceLogs": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted or exact normalized duplicates"
+          },
+          "400": {
+            "description": "Invalid or unsupported batch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/intake-error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Local exporter only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/intake-error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/intake-error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported encoding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/intake-error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Journal unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/intake-error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Intake"
+        ],
+        "summary": "Allowlisted OTLP JSON logs"
+      }
+    },
+    "/v1/metrics": {
+      "post": {
+        "operationId": "ingestMetrics",
+        "description": "Exporter scope v1; supported fields allowlisted, max 2 MiB. Atomic durable acknowledgement. Not a general OTLP receiver.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "resourceMetrics"
+                ],
+                "properties": {
+                  "resourceMetrics": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "resourceMetrics": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted or exact normalized duplicates"
+          },
+          "400": {
+            "description": "Invalid or unsupported batch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/intake-error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Local exporter only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/intake-error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/intake-error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported encoding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/intake-error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Journal unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/intake-error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Intake"
+        ],
+        "summary": "Allowlisted OTLP JSON metrics"
+      }
+    },
+    "/api/v3/evidence": {
+      "get": {
+        "operationId": "evidencev3",
+        "description": "Guarded persisted metadata only; no source network reads. Coverage is always available; evidence is 404 when unconfigured. Evidence at uses its own independent revision.",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bound source metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/evidence-v3"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid evidence revision"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "404": {
+            "description": "Optional evidence disabled"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        },
+        "tags": [
+          "Evidence"
+        ],
+        "summary": "Independent source revisions"
+      }
+    },
+    "/api/v3/coverage": {
+      "get": {
+        "operationId": "coveragev3",
+        "description": "Guarded persisted metadata only; no source network reads. Coverage is always available; evidence is 404 when unconfigured. Evidence at uses its own independent revision.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Bound source metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/coverage-v3"
+                },
+                "examples": {
+                  "fresh": {
+                    "summary": "Synthetic fresh fixture",
+                    "value": {
+                      "schema_version": "1.0.0",
+                      "receiver_epoch": "fixture-epoch",
+                      "module_version": "0.7.0a0",
+                      "project_id": "fixture",
+                      "namespace": "fixture",
+                      "captured_ns": "1000000000002",
+                      "ttl_seconds": 90,
+                      "configured_roster_count": 1,
+                      "configured_binding_count": 1,
+                      "retained_observation_count": 3,
+                      "observed_identity_count": 1,
+                      "bound_observed_identity_count": 1,
+                      "observation_cursor": 3,
+                      "native_sample_id": 1,
+                      "last_received_ns": "1000000000001",
+                      "evidence_revision": 0,
+                      "domains": [
+                        {
+                          "id": "github",
+                          "state": "disabled",
+                          "reason_code": "not_configured",
+                          "revision": null,
+                          "last_observed_ns": null,
+                          "last_received_ns": null
+                        },
+                        {
+                          "id": "desktop",
+                          "state": "disabled",
+                          "reason_code": "not_configured",
+                          "revision": null,
+                          "last_observed_ns": null,
+                          "last_received_ns": null
+                        }
+                      ]
+                    }
+                  },
+                  "stale": {
+                    "summary": "Synthetic stale fixture",
+                    "value": {
+                      "schema_version": "1.0.0",
+                      "receiver_epoch": "fixture-epoch",
+                      "module_version": "0.7.0a0",
+                      "project_id": "fixture",
+                      "namespace": "fixture",
+                      "captured_ns": "1091000000000",
+                      "ttl_seconds": 90,
+                      "configured_roster_count": 1,
+                      "configured_binding_count": 1,
+                      "retained_observation_count": 3,
+                      "observed_identity_count": 1,
+                      "bound_observed_identity_count": 1,
+                      "observation_cursor": 3,
+                      "native_sample_id": 1,
+                      "last_received_ns": "1000000000001",
+                      "evidence_revision": 0,
+                      "domains": [
+                        {
+                          "id": "github",
+                          "state": "disabled",
+                          "reason_code": "not_configured",
+                          "revision": null,
+                          "last_observed_ns": null,
+                          "last_received_ns": null
+                        },
+                        {
+                          "id": "desktop",
+                          "state": "disabled",
+                          "reason_code": "not_configured",
+                          "revision": null,
+                          "last_observed_ns": null,
+                          "last_received_ns": null
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid evidence revision"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "404": {
+            "description": "Optional evidence disabled"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        },
+        "tags": [
+          "Evidence"
+        ],
+        "summary": "Explicit source coverage and limits"
+      }
+    },
+    "/api/v3/events": {
+      "get": {
+        "operationId": "eventsV3",
+        "description": "Independent version3 invalidation notices with evidence revision; shares four slots and lifecycle limits with v2. 404 when optional sources are disabled.",
+        "responses": {
+          "200": {
+            "description": "Event stream",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/stream-event-v3"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "404": {
+            "description": "Optional evidence disabled"
+          },
+          "503": {
+            "description": "Shared capacity or journal unavailable"
+          }
+        },
+        "tags": [
+          "Evidence"
+        ],
+        "summary": "Source evidence invalidation notices"
+      }
+    },
+    "/api/v2/snapshot": {
+      "get": {
+        "operationId": "snapshotV2",
+        "description": "Additive native snapshots. Legacy observation cursor replay requires a prior native sequence anchor and receipt-time cutoff; live native sample has its own ID. No immutable communication or mission acceptance is inferred.",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Observation plus native metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/snapshot-v2"
+                },
+                "examples": {
+                  "fresh": {
+                    "summary": "Synthetic fresh fixture",
+                    "value": {
+                      "schema_version": "2.0.0",
+                      "observation": {
+                        "cursor": 3,
+                        "high_watermark": 3,
+                        "as_of_ns": "1000000000002",
+                        "mode": "observed",
+                        "history_completeness": "unknown",
+                        "ttl_seconds": 90,
+                        "seats": [
+                          {
+                            "node_id": "fixture-node",
+                            "seat": "example.operator",
+                            "team": "example",
+                            "runtime": "codex",
+                            "presence": "running",
+                            "activity": "working",
+                            "needs_input": "unknown",
+                            "sample_ns": "1000000000000"
+                          }
+                        ],
+                        "recent": [
+                          {
+                            "seq": 3,
+                            "data": {
+                              "label": "historical_transitions_not_read"
+                            },
+                            "instance": "fixture-exporter",
+                            "kind": "log",
+                            "name": "openrig.telemetry.gap",
+                            "namespace": "fixture",
+                            "observed_ns": "1000000000001",
+                            "value": null
+                          }
+                        ],
+                        "communication_available": false
+                      },
+                      "native": {
+                        "state": "fresh",
+                        "sample_id": 1,
+                        "received_ns": "1000000000000",
+                        "admission": "current",
+                        "payload": {
+                          "config_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "health": {
+                            "coverage": [],
+                            "coverage_scope": "source_global",
+                            "evaluated_ns": null,
+                            "reason": "native_health_coverage",
+                            "rows": [],
+                            "scope": "rig",
+                            "source_evaluated_ns": null,
+                            "state": "partial",
+                            "truncated": false
+                          },
+                          "missions": {
+                            "declared_total": 0,
+                            "indexed_count": 0,
+                            "reason": "native_mission_index",
+                            "rows": [],
+                            "state": "partial"
+                          },
+                          "observed_ns": "1000000000000",
+                          "schema_version": "1.0.0",
+                          "source_boot": "fixture-boot",
+                          "source_version": "0.7.21",
+                          "transport": {
+                            "reason": "retained_outbox_window",
+                            "rows": [],
+                            "state": "available",
+                            "truncated": false
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "stale": {
+                    "summary": "Synthetic stale fixture",
+                    "value": {
+                      "schema_version": "2.0.0",
+                      "observation": {
+                        "cursor": 3,
+                        "high_watermark": 3,
+                        "as_of_ns": "1091000000000",
+                        "mode": "observed",
+                        "history_completeness": "unknown",
+                        "ttl_seconds": 90,
+                        "seats": [
+                          {
+                            "node_id": "fixture-node",
+                            "seat": "example.operator",
+                            "team": "example",
+                            "runtime": "codex",
+                            "presence": "unknown",
+                            "activity": "unknown",
+                            "needs_input": "unknown",
+                            "sample_ns": "1000000000000"
+                          }
+                        ],
+                        "recent": [
+                          {
+                            "seq": 3,
+                            "data": {
+                              "label": "historical_transitions_not_read"
+                            },
+                            "instance": "fixture-exporter",
+                            "kind": "log",
+                            "name": "openrig.telemetry.gap",
+                            "namespace": "fixture",
+                            "observed_ns": "1000000000001",
+                            "value": null
+                          }
+                        ],
+                        "communication_available": false
+                      },
+                      "native": {
+                        "state": "stale",
+                        "sample_id": 1,
+                        "received_ns": "1000000000000",
+                        "admission": "current",
+                        "payload": {
+                          "config_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                          "health": {
+                            "coverage": [],
+                            "coverage_scope": "source_global",
+                            "evaluated_ns": null,
+                            "reason": "native_health_coverage",
+                            "rows": [],
+                            "scope": "rig",
+                            "source_evaluated_ns": null,
+                            "state": "partial",
+                            "truncated": false
+                          },
+                          "missions": {
+                            "declared_total": 0,
+                            "indexed_count": 0,
+                            "reason": "native_mission_index",
+                            "rows": [],
+                            "state": "partial"
+                          },
+                          "observed_ns": "1000000000000",
+                          "schema_version": "1.0.0",
+                          "source_boot": "fixture-boot",
+                          "source_version": "0.7.21",
+                          "transport": {
+                            "reason": "retained_outbox_window",
+                            "rows": [],
+                            "state": "available",
+                            "truncated": false
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        },
+        "tags": [
+          "Observation"
+        ],
+        "summary": "Observation and native evidence"
+      }
+    },
+    "/api/v2/events": {
+      "get": {
+        "operationId": "events",
+        "description": "Server-sent events. Named snapshot events (stream-event schema) on connect and after committed changes, named ping every 5 seconds. At most 4 streams, rotated by the receiver at about 300 seconds (checked between I/O operations, which have their own timeouts); reconnect normally. Not history replay; Last-Event-ID is ignored.",
+        "responses": {
+          "200": {
+            "description": "Event stream",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/stream-event"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "503": {
+            "description": "Stream capacity reached or journal unavailable"
+          }
+        },
+        "tags": [
+          "Observation"
+        ],
+        "summary": "Observation invalidation notices"
+      }
+    },
+    "/api/v2/intake": {
+      "get": {
+        "operationId": "intake",
+        "description": "Requests answered by this receiver process, by fixed outcome. Counts reset with the epoch, include duplicates and every local client, and are not telemetry, producer identity or delivery proof.",
+        "responses": {
+          "200": {
+            "description": "Intake outcome counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/intake"
+                },
+                "examples": {
+                  "fresh": {
+                    "summary": "Synthetic fresh fixture",
+                    "value": {
+                      "schema_version": "1.0.0",
+                      "epoch": "fixture-epoch",
+                      "since_ns": "1000000000000",
+                      "outcomes": []
+                    }
+                  },
+                  "stale": {
+                    "summary": "Synthetic stale fixture",
+                    "value": {
+                      "schema_version": "1.0.0",
+                      "epoch": "fixture-epoch",
+                      "since_ns": "1000000000000",
+                      "outcomes": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Non-local request"
+          }
+        },
+        "tags": [
+          "Observation"
+        ],
+        "summary": "Request outcomes, independent of journal rows"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "status": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "module": {
+            "const": "sentinel-openrig"
+          },
+          "version": {
+            "const": "0.7.0a0"
+          },
+          "project_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "namespace": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+          },
+          "record_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cursor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_received_ns": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history_completeness": {
+            "const": "unknown"
+          },
+          "bindings": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scope": {
+            "const": "local_metadata_only"
+          }
+        },
+        "required": [
+          "module",
+          "version",
+          "project_id",
+          "title",
+          "namespace",
+          "record_count",
+          "cursor",
+          "last_received_ns",
+          "history_completeness",
+          "bindings",
+          "scope"
+        ]
+      },
+      "roster": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "seat": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}\\.[a-z][a-z0-9-]{0,62}$"
+            },
+            "team": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "runtime": {
+              "enum": [
+                "claude-code",
+                "codex",
+                "omp",
+                "pi",
+                "stub",
+                "terminal"
+              ]
+            }
+          },
+          "required": [
+            "seat",
+            "team",
+            "runtime"
+          ]
+        }
+      },
+      "snapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "high_watermark": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "as_of_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,19})$"
+          },
+          "mode": {
+            "enum": [
+              "observed",
+              "replay"
+            ]
+          },
+          "history_completeness": {
+            "const": "unknown"
+          },
+          "ttl_seconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "seats": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "node_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                },
+                "seat": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,62}\\.[a-z][a-z0-9-]{0,62}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "team": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,62}$"
+                },
+                "runtime": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "claude-code",
+                        "codex",
+                        "omp",
+                        "pi",
+                        "stub",
+                        "terminal"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "presence": {
+                  "enum": [
+                    "detached",
+                    "exited",
+                    "running",
+                    "stopped",
+                    "unknown"
+                  ]
+                },
+                "activity": {
+                  "enum": [
+                    "idle",
+                    "needs-input",
+                    "unknown",
+                    "working"
+                  ]
+                },
+                "needs_input": {
+                  "enum": [
+                    "no",
+                    "unknown",
+                    "yes"
+                  ]
+                },
+                "sample_ns": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                }
+              },
+              "required": [
+                "node_id",
+                "seat",
+                "team",
+                "runtime",
+                "presence",
+                "activity",
+                "needs_input",
+                "sample_ns"
+              ]
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "seq": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "kind": {
+                  "enum": [
+                    "log",
+                    "metric"
+                  ]
+                },
+                "namespace": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                },
+                "instance": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                },
+                "observed_ns": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "data": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "node_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                    },
+                    "runtime": {
+                      "enum": [
+                        "claude-code",
+                        "codex",
+                        "omp",
+                        "pi",
+                        "stub",
+                        "terminal"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "departure_state": {
+                      "enum": [
+                        "blocked",
+                        "canceled",
+                        "denied",
+                        "done",
+                        "failed",
+                        "handed-off",
+                        "in-progress",
+                        "pending"
+                      ]
+                    },
+                    "closure_reason": {
+                      "enum": [
+                        "blocked_on",
+                        "canceled",
+                        "denied",
+                        "escalation",
+                        "handed_off_to",
+                        "no-follow-on",
+                        "superseded"
+                      ]
+                    },
+                    "start_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "boot_epoch": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                    },
+                    "transition_id": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "coverage": {
+                      "enum": [
+                        "partial",
+                        "retained_window",
+                        "unavailable"
+                      ]
+                    },
+                    "prior_generation": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                    },
+                    "new_generation": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                    },
+                    "continuity": {
+                      "const": "intermediate_changes_unknown"
+                    },
+                    "occurred_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "gap_id": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "gap_from": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "gap_through": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "identity_provenance": {
+                      "enum": [
+                        "claimed:v1",
+                        "origin-unknown:v1",
+                        "principal:v1",
+                        "relay:v1",
+                        "transport:v1"
+                      ]
+                    }
+                  },
+                  "required": []
+                }
+              },
+              "required": [
+                "seq",
+                "kind",
+                "namespace",
+                "instance",
+                "observed_ns",
+                "name",
+                "value",
+                "data"
+              ]
+            }
+          },
+          "communication_available": {
+            "const": false
+          }
+        },
+        "required": [
+          "cursor",
+          "high_watermark",
+          "as_of_ns",
+          "mode",
+          "history_completeness",
+          "ttl_seconds",
+          "seats",
+          "recent",
+          "communication_available"
+        ]
+      },
+      "history": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "seq": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "received_ns": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "kind": {
+                  "enum": [
+                    "log",
+                    "metric"
+                  ]
+                },
+                "namespace": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                },
+                "instance": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                },
+                "observed_ns": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "data": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "node_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                    },
+                    "runtime": {
+                      "enum": [
+                        "claude-code",
+                        "codex",
+                        "omp",
+                        "pi",
+                        "stub",
+                        "terminal"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "departure_state": {
+                      "enum": [
+                        "blocked",
+                        "canceled",
+                        "denied",
+                        "done",
+                        "failed",
+                        "handed-off",
+                        "in-progress",
+                        "pending"
+                      ]
+                    },
+                    "closure_reason": {
+                      "enum": [
+                        "blocked_on",
+                        "canceled",
+                        "denied",
+                        "escalation",
+                        "handed_off_to",
+                        "no-follow-on",
+                        "superseded"
+                      ]
+                    },
+                    "start_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "boot_epoch": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                    },
+                    "transition_id": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "coverage": {
+                      "enum": [
+                        "partial",
+                        "retained_window",
+                        "unavailable"
+                      ]
+                    },
+                    "prior_generation": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                    },
+                    "new_generation": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                    },
+                    "continuity": {
+                      "const": "intermediate_changes_unknown"
+                    },
+                    "occurred_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "gap_id": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "gap_from": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "gap_through": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "identity_provenance": {
+                      "enum": [
+                        "claimed:v1",
+                        "origin-unknown:v1",
+                        "principal:v1",
+                        "relay:v1",
+                        "transport:v1"
+                      ]
+                    }
+                  },
+                  "required": []
+                }
+              },
+              "required": [
+                "seq",
+                "received_ns",
+                "kind",
+                "namespace",
+                "instance",
+                "observed_ns",
+                "name",
+                "value",
+                "data"
+              ]
+            }
+          },
+          "next_cursor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rows",
+          "next_cursor",
+          "has_more"
+        ]
+      },
+      "intake-error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "enum": [
+              "batch_limit",
+              "instance_changed",
+              "invalid_batch",
+              "invalid_envelope",
+              "invalid_length",
+              "journal_unavailable",
+              "malformed_json",
+              "native_config_changed",
+              "native_payload_invalid",
+              "request_forbidden",
+              "source_mismatch",
+              "unsupported_media",
+              "unsupported_record",
+              "unsupported_scope",
+              "unsupported_signal"
+            ]
+          },
+          "stage": {
+            "enum": [
+              "commit",
+              "guard",
+              "headers",
+              "parse",
+              "route",
+              "validate"
+            ]
+          },
+          "status": {
+            "enum": [
+              400,
+              403,
+              404,
+              413,
+              415,
+              503
+            ]
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "error",
+          "code",
+          "stage",
+          "status",
+          "retryable"
+        ]
+      },
+      "evidence-v3": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "3.0.0"
+          },
+          "project_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}$"
+          },
+          "cursor": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "high_watermark": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "as_of_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,19})$"
+          },
+          "mode": {
+            "enum": [
+              "current",
+              "replay"
+            ]
+          },
+          "sources": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "github": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "binding_epoch": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{32}$"
+                      },
+                      "config_digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "selection_revision": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "revision": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "received_ns": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "observed_ns": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ttl_seconds": {
+                        "type": "integer",
+                        "minimum": 5,
+                        "maximum": 86400
+                      },
+                      "state": {
+                        "enum": [
+                          "current",
+                          "stale",
+                          "unknown",
+                          "waiting"
+                        ]
+                      },
+                      "admission": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "clock_regression",
+                              "current",
+                              "future_clock"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "error": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "source_invalid",
+                              "source_unavailable"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "payload": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/github-build-evidence"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "binding_epoch",
+                      "config_digest",
+                      "selection_revision",
+                      "revision",
+                      "received_ns",
+                      "observed_ns",
+                      "ttl_seconds",
+                      "state",
+                      "admission",
+                      "error",
+                      "payload"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "desktop": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "binding_epoch": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{32}$"
+                      },
+                      "config_digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "selection_revision": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "revision": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "received_ns": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "observed_ns": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ttl_seconds": {
+                        "type": "integer",
+                        "minimum": 5,
+                        "maximum": 86400
+                      },
+                      "state": {
+                        "enum": [
+                          "current",
+                          "stale",
+                          "unknown",
+                          "waiting"
+                        ]
+                      },
+                      "admission": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "clock_regression",
+                              "current",
+                              "future_clock"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "error": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "source_invalid",
+                              "source_unavailable"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "payload": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/desktop-evidence"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "binding_epoch",
+                      "config_digest",
+                      "selection_revision",
+                      "revision",
+                      "received_ns",
+                      "observed_ns",
+                      "ttl_seconds",
+                      "state",
+                      "admission",
+                      "error",
+                      "payload"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "github",
+              "desktop"
+            ]
+          }
+        },
+        "required": [
+          "schema_version",
+          "project_id",
+          "cursor",
+          "high_watermark",
+          "as_of_ns",
+          "mode",
+          "sources"
+        ]
+      },
+      "github-build-evidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0.0"
+          },
+          "provider": {
+            "const": "github-actions"
+          },
+          "config_digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "state": {
+            "enum": [
+              "available",
+              "disabled",
+              "partial",
+              "unavailable"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "access_denied",
+              "ambiguous_jobs",
+              "binding_mismatch",
+              "complete",
+              "disabled",
+              "missing_jobs",
+              "not_found",
+              "rate_limited",
+              "redirect_rejected",
+              "request_refused",
+              "response_too_large",
+              "source_changed",
+              "source_invalid",
+              "source_unavailable",
+              "timeout",
+              "truncated",
+              "unsupported_state"
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "action_required",
+              "cancelled",
+              "failure",
+              "neutral",
+              "pending",
+              "skipped",
+              "stale",
+              "success",
+              "timed_out",
+              "unknown"
+            ]
+          },
+          "collection_start_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,19})$"
+          },
+          "collection_end_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,19})$"
+          },
+          "binding": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "project_id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,62}$"
+                  },
+                  "repository_id": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,18}$"
+                  },
+                  "owner": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$"
+                  },
+                  "repository": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+                    "not": {
+                      "enum": [
+                        ".",
+                        ".."
+                      ]
+                    }
+                  },
+                  "commit_sha": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{40}$"
+                  },
+                  "workflow_id": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,18}$"
+                  },
+                  "workflow_path": {
+                    "type": "string",
+                    "pattern": "^\\.github/workflows/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}\\.ya?ml$"
+                  },
+                  "event": {
+                    "enum": [
+                      "push",
+                      "workflow_dispatch"
+                    ]
+                  },
+                  "run_id": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,18}$"
+                  },
+                  "required_jobs": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "project_id",
+                  "repository_id",
+                  "owner",
+                  "repository",
+                  "commit_sha",
+                  "workflow_id",
+                  "workflow_path",
+                  "event",
+                  "run_id",
+                  "required_jobs"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,18}$"
+                  },
+                  "attempt": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
+                  },
+                  "status": {
+                    "enum": [
+                      "completed",
+                      "in_progress",
+                      "pending",
+                      "queued",
+                      "requested",
+                      "waiting"
+                    ]
+                  },
+                  "conclusion": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "action_required",
+                          "cancelled",
+                          "failure",
+                          "neutral",
+                          "skipped",
+                          "stale",
+                          "success",
+                          "timed_out"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "attempt",
+                  "status",
+                  "conclusion",
+                  "created_at",
+                  "updated_at"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "jobs": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,18}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+                },
+                "status": {
+                  "enum": [
+                    "completed",
+                    "in_progress",
+                    "pending",
+                    "queued",
+                    "requested",
+                    "waiting"
+                  ]
+                },
+                "conclusion": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "action_required",
+                        "cancelled",
+                        "failure",
+                        "neutral",
+                        "skipped",
+                        "stale",
+                        "success",
+                        "timed_out"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "started_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "completed_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "status",
+                "conclusion",
+                "started_at",
+                "completed_at"
+              ]
+            }
+          },
+          "coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "complete": {
+                "type": "boolean"
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "jobs_seen": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "pages": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "missing": {
+                "type": "array",
+                "maxItems": 32,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+                },
+                "uniqueItems": true
+              },
+              "ambiguous": {
+                "type": "array",
+                "maxItems": 32,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "complete",
+              "truncated",
+              "jobs_seen",
+              "pages",
+              "missing",
+              "ambiguous"
+            ]
+          },
+          "retry_after_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 86400
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "schema_version",
+          "provider",
+          "config_digest",
+          "state",
+          "reason",
+          "outcome",
+          "collection_start_ns",
+          "collection_end_ns",
+          "binding",
+          "run",
+          "jobs",
+          "coverage",
+          "retry_after_seconds"
+        ]
+      },
+      "desktop-evidence": {
+        "title": "Candidate opt-in Codex desktop evidence; not a legacy observation",
+        "$ref": "#/components/schemas/desktop-evidence/$defs/response",
+        "$defs": {
+          "identifier": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "uuid": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$"
+          },
+          "ns": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$"
+          },
+          "nullable_ns": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/desktop-evidence/$defs/ns"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "native_time": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "precision": {
+            "enum": [
+              "unknown",
+              "one_second",
+              "nanosecond"
+            ]
+          },
+          "turn_status": {
+            "enum": [
+              "inProgress",
+              "completed",
+              "failed",
+              "interrupted"
+            ]
+          },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema",
+              "project_id",
+              "host_id",
+              "epoch_id",
+              "policy_sha256",
+              "observations",
+              "observations_sha256"
+            ],
+            "properties": {
+              "schema": {
+                "const": "sentinel.desktop-evidence-source/1"
+              },
+              "project_id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,62}$"
+              },
+              "host_id": {
+                "$ref": "#/components/schemas/desktop-evidence/$defs/identifier"
+              },
+              "epoch_id": {
+                "$ref": "#/components/schemas/desktop-evidence/$defs/identifier"
+              },
+              "policy_sha256": {
+                "$ref": "#/components/schemas/desktop-evidence/$defs/hash"
+              },
+              "observations_sha256": {
+                "$ref": "#/components/schemas/desktop-evidence/$defs/hash"
+              },
+              "observations": {
+                "type": "array",
+                "maxItems": 2,
+                "items": {
+                  "$ref": "#/components/schemas/desktop-evidence/$defs/observation"
+                }
+              }
+            }
+          },
+          "observation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema",
+              "source",
+              "host_id",
+              "collector_observed_ns",
+              "timestamp_precision",
+              "snapshot"
+            ],
+            "properties": {
+              "schema": {
+                "const": "lily.codex-host-observation/1"
+              },
+              "source": {
+                "const": "codex.wait_threads"
+              },
+              "host_id": {
+                "$ref": "#/components/schemas/desktop-evidence/$defs/identifier"
+              },
+              "collector_observed_ns": {
+                "$ref": "#/components/schemas/desktop-evidence/$defs/nullable_ns"
+              },
+              "timestamp_precision": {
+                "$ref": "#/components/schemas/desktop-evidence/$defs/precision"
+              },
+              "observed_at": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "observation_semantics": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "snapshot": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "schemaVersion",
+                  "thread",
+                  "latestTurn"
+                ],
+                "properties": {
+                  "schemaVersion": {
+                    "const": 1
+                  },
+                  "cursor": {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "thread": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "hostId"
+                    ],
+                    "properties": {
+                      "id": {
+                        "$ref": "#/components/schemas/desktop-evidence/$defs/uuid"
+                      },
+                      "hostId": {
+                        "$ref": "#/components/schemas/desktop-evidence/$defs/identifier"
+                      },
+                      "status": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "latestTurn": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "status"
+                    ],
+                    "properties": {
+                      "id": {
+                        "$ref": "#/components/schemas/desktop-evidence/$defs/uuid"
+                      },
+                      "status": {
+                        "$ref": "#/components/schemas/desktop-evidence/$defs/turn_status"
+                      },
+                      "error": {},
+                      "startedAt": {
+                        "$ref": "#/components/schemas/desktop-evidence/$defs/native_time"
+                      },
+                      "completedAt": {
+                        "$ref": "#/components/schemas/desktop-evidence/$defs/native_time"
+                      },
+                      "durationMs": {
+                        "$ref": "#/components/schemas/desktop-evidence/$defs/native_time"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "response": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema",
+              "project_id",
+              "host_id",
+              "epoch_id",
+              "policy_sha256",
+              "adapter_read_ns",
+              "state",
+              "reason",
+              "source_sha256",
+              "threads",
+              "coverage",
+              "source",
+              "ttl_seconds",
+              "claims"
+            ],
+            "properties": {
+              "schema": {
+                "const": "sentinel.desktop-evidence/1"
+              },
+              "project_id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,62}$"
+              },
+              "host_id": {
+                "$ref": "#/components/schemas/desktop-evidence/$defs/identifier"
+              },
+              "epoch_id": {
+                "$ref": "#/components/schemas/desktop-evidence/$defs/identifier"
+              },
+              "policy_sha256": {
+                "$ref": "#/components/schemas/desktop-evidence/$defs/hash"
+              },
+              "adapter_read_ns": {
+                "$ref": "#/components/schemas/desktop-evidence/$defs/ns"
+              },
+              "state": {
+                "enum": [
+                  "waiting",
+                  "observed",
+                  "stale",
+                  "unknown",
+                  "unavailable"
+                ]
+              },
+              "reason": {
+                "enum": [
+                  null,
+                  "source_unavailable",
+                  "source_size_or_type",
+                  "source_changed_during_read",
+                  "source_directory_changed",
+                  "invalid_source_contract",
+                  "duplicate_json_key",
+                  "source_binding_changed",
+                  "source_integrity_failure",
+                  "duplicate_thread"
+                ]
+              },
+              "source_sha256": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/desktop-evidence/$defs/hash"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "source": {
+                "const": "codex.wait_threads"
+              },
+              "ttl_seconds": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 600
+              },
+              "coverage": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "basis",
+                  "configured",
+                  "observed",
+                  "history_completeness"
+                ],
+                "properties": {
+                  "basis": {
+                    "const": "explicit_parent_successor_binding"
+                  },
+                  "configured": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2
+                  },
+                  "observed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2
+                  },
+                  "history_completeness": {
+                    "const": "unknown"
+                  }
+                }
+              },
+              "threads": {
+                "type": "array",
+                "maxItems": 2,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "thread_id",
+                    "turn_id",
+                    "reported_turn_status",
+                    "turn_started_at",
+                    "turn_completed_at",
+                    "collector_observed_ns",
+                    "timestamp_precision",
+                    "collector_age_ns",
+                    "freshness"
+                  ],
+                  "properties": {
+                    "thread_id": {
+                      "$ref": "#/components/schemas/desktop-evidence/$defs/uuid"
+                    },
+                    "turn_id": {
+                      "$ref": "#/components/schemas/desktop-evidence/$defs/uuid"
+                    },
+                    "reported_turn_status": {
+                      "$ref": "#/components/schemas/desktop-evidence/$defs/turn_status"
+                    },
+                    "turn_started_at": {
+                      "$ref": "#/components/schemas/desktop-evidence/$defs/native_time"
+                    },
+                    "turn_completed_at": {
+                      "$ref": "#/components/schemas/desktop-evidence/$defs/native_time"
+                    },
+                    "collector_observed_ns": {
+                      "$ref": "#/components/schemas/desktop-evidence/$defs/nullable_ns"
+                    },
+                    "timestamp_precision": {
+                      "$ref": "#/components/schemas/desktop-evidence/$defs/precision"
+                    },
+                    "collector_age_ns": {
+                      "$ref": "#/components/schemas/desktop-evidence/$defs/nullable_ns"
+                    },
+                    "freshness": {
+                      "enum": [
+                        "fresh",
+                        "stale",
+                        "unknown",
+                        "future"
+                      ]
+                    }
+                  }
+                }
+              },
+              "claims": {
+                "const": {
+                  "task_execution": "unverified",
+                  "worker_process_liveness": "unknown",
+                  "automatic_wake": "unverified",
+                  "independent_task_acceptance": "unverified"
+                }
+              }
+            }
+          }
+        }
+      },
+      "coverage-v3": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0.0"
+          },
+          "receiver_epoch": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+          },
+          "module_version": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+          },
+          "project_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}$"
+          },
+          "namespace": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+          },
+          "captured_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,19})$"
+          },
+          "ttl_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "configured_roster_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "configured_binding_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "retained_observation_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "observed_identity_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "bound_observed_identity_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "observation_cursor": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "native_sample_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_received_ns": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "domains": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "prefixItems": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "github"
+                  },
+                  "state": {
+                    "enum": [
+                      "current",
+                      "disabled",
+                      "partial",
+                      "stale",
+                      "unavailable",
+                      "unknown",
+                      "waiting"
+                    ]
+                  },
+                  "reason_code": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "awaiting_sample",
+                          "clock_regression",
+                          "future_clock",
+                          "not_configured",
+                          "partial_coverage",
+                          "source_invalid",
+                          "source_unavailable",
+                          "stale"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "revision": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "last_observed_ns": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "last_received_ns": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "state",
+                  "reason_code",
+                  "revision",
+                  "last_observed_ns",
+                  "last_received_ns"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "const": "desktop"
+                  },
+                  "state": {
+                    "enum": [
+                      "current",
+                      "disabled",
+                      "partial",
+                      "stale",
+                      "unavailable",
+                      "unknown",
+                      "waiting"
+                    ]
+                  },
+                  "reason_code": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "awaiting_sample",
+                          "clock_regression",
+                          "future_clock",
+                          "not_configured",
+                          "partial_coverage",
+                          "source_invalid",
+                          "source_unavailable",
+                          "stale"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "revision": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "last_observed_ns": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "last_received_ns": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "state",
+                  "reason_code",
+                  "revision",
+                  "last_observed_ns",
+                  "last_received_ns"
+                ]
+              }
+            ],
+            "items": false
+          }
+        },
+        "required": [
+          "schema_version",
+          "receiver_epoch",
+          "module_version",
+          "project_id",
+          "namespace",
+          "captured_ns",
+          "ttl_seconds",
+          "configured_roster_count",
+          "configured_binding_count",
+          "retained_observation_count",
+          "observed_identity_count",
+          "bound_observed_identity_count",
+          "observation_cursor",
+          "native_sample_id",
+          "last_received_ns",
+          "evidence_revision",
+          "domains"
+        ]
+      },
+      "stream-event-v3": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "3.0.0"
+          },
+          "epoch": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+          },
+          "observation_cursor": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "native_sample_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "schema_version",
+          "epoch",
+          "observation_cursor",
+          "native_sample_id",
+          "evidence_revision"
+        ]
+      },
+      "snapshot-v2": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "2.0.0"
+          },
+          "observation": {
+            "$ref": "#/components/schemas/snapshot"
+          },
+          "native": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "state": {
+                "enum": [
+                  "fresh",
+                  "stale",
+                  "waiting"
+                ]
+              },
+              "sample_id": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "received_ns": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "admission": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "boot_changed",
+                      "clock_regression",
+                      "current",
+                      "future_clock",
+                      "retired_boot",
+                      "unknown_boot"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "payload": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/native-evidence"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "state",
+              "sample_id",
+              "received_ns",
+              "admission",
+              "payload"
+            ]
+          }
+        },
+        "required": [
+          "schema_version",
+          "observation",
+          "native"
+        ]
+      },
+      "native-evidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0.0"
+          },
+          "config_digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "source_version": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+          },
+          "source_boot": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observed_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,19})$"
+          },
+          "transport": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "state": {
+                "enum": [
+                  "available",
+                  "partial",
+                  "unavailable",
+                  "unsupported"
+                ]
+              },
+              "reason": {
+                "enum": [
+                  "mission_scope_unverified",
+                  "native_health_coverage",
+                  "native_mission_index",
+                  "response_too_large",
+                  "retained_outbox_window",
+                  "rig_scope_mismatch",
+                  "source_boot_changed",
+                  "source_invalid",
+                  "source_unavailable",
+                  "unsupported_source_version"
+                ]
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "rows": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{32}$"
+                    },
+                    "from_address": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{32}$"
+                    },
+                    "to_address": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{32}$"
+                    },
+                    "recorded_ns": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,19})$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "delivery_ns": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,19})$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "enum": [
+                        "delivered",
+                        "failed",
+                        "indeterminate",
+                        "pending",
+                        "retained",
+                        "retired",
+                        "sending"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "from_address",
+                    "to_address",
+                    "recorded_ns",
+                    "delivery_ns",
+                    "state"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "state",
+              "reason",
+              "truncated",
+              "rows"
+            ]
+          },
+          "health": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "state": {
+                "enum": [
+                  "available",
+                  "partial",
+                  "unavailable",
+                  "unsupported"
+                ]
+              },
+              "reason": {
+                "enum": [
+                  "mission_scope_unverified",
+                  "native_health_coverage",
+                  "native_mission_index",
+                  "response_too_large",
+                  "retained_outbox_window",
+                  "rig_scope_mismatch",
+                  "source_boot_changed",
+                  "source_invalid",
+                  "source_unavailable",
+                  "unsupported_source_version"
+                ]
+              },
+              "scope": {
+                "const": "rig"
+              },
+              "coverage_scope": {
+                "const": "source_global"
+              },
+              "evaluated_ns": {
+                "type": "null"
+              },
+              "source_evaluated_ns": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "coverage": {
+                "type": "array",
+                "maxItems": 32,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                    },
+                    "evaluated_ns": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,19})$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "partial": {
+                      "type": "boolean"
+                    },
+                    "unavailable": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "evaluated_ns",
+                    "partial",
+                    "unavailable"
+                  ]
+                }
+              },
+              "rows": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{32}$"
+                    },
+                    "detector": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                    },
+                    "category": {
+                      "enum": [
+                        "behavioral",
+                        "context",
+                        "epistemic",
+                        "governance",
+                        "process"
+                      ]
+                    },
+                    "severity": {
+                      "enum": [
+                        "critical",
+                        "info",
+                        "warning"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "cleared",
+                        "indeterminate"
+                      ]
+                    },
+                    "started_ns": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,19})$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "last_ns": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,19})$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "freshness": {
+                      "enum": [
+                        "fresh",
+                        "stale",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "detector",
+                    "category",
+                    "severity",
+                    "status",
+                    "started_ns",
+                    "last_ns",
+                    "freshness"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "state",
+              "reason",
+              "scope",
+              "coverage_scope",
+              "evaluated_ns",
+              "source_evaluated_ns",
+              "truncated",
+              "coverage",
+              "rows"
+            ]
+          },
+          "missions": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "state": {
+                "enum": [
+                  "available",
+                  "partial",
+                  "unavailable",
+                  "unsupported"
+                ]
+              },
+              "reason": {
+                "enum": [
+                  "mission_scope_unverified",
+                  "native_health_coverage",
+                  "native_mission_index",
+                  "response_too_large",
+                  "retained_outbox_window",
+                  "rig_scope_mismatch",
+                  "source_boot_changed",
+                  "source_invalid",
+                  "source_unavailable",
+                  "unsupported_source_version"
+                ]
+              },
+              "declared_total": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 128
+              },
+              "indexed_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 128
+              },
+              "rows": {
+                "type": "array",
+                "maxItems": 128,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                    },
+                    "authored_status": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "active",
+                            "blocked",
+                            "complete",
+                            "planned",
+                            "unknown"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "readiness": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "indeterminate",
+                            "not-ready",
+                            "ready",
+                            "unknown"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "authored_status",
+                    "readiness"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "state",
+              "reason",
+              "declared_total",
+              "indexed_count",
+              "rows"
+            ]
+          }
+        },
+        "required": [
+          "schema_version",
+          "config_digest",
+          "source_version",
+          "source_boot",
+          "observed_ns",
+          "transport",
+          "health",
+          "missions"
+        ]
+      },
+      "stream-event": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0.0"
+          },
+          "epoch": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+          },
+          "observation_cursor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "native_sample_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "schema_version",
+          "epoch",
+          "observation_cursor",
+          "native_sample_id"
+        ]
+      },
+      "intake": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "1.0.0"
+          },
+          "epoch": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+          },
+          "since_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,19})$"
+          },
+          "outcomes": {
+            "type": "array",
+            "maxItems": 17,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "batch_limit"
+                    },
+                    "stage": {
+                      "const": "validate"
+                    },
+                    "status": {
+                      "const": 400
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "instance_changed"
+                    },
+                    "stage": {
+                      "const": "commit"
+                    },
+                    "status": {
+                      "const": 400
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "invalid_batch"
+                    },
+                    "stage": {
+                      "const": "validate"
+                    },
+                    "status": {
+                      "const": 400
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "invalid_envelope"
+                    },
+                    "stage": {
+                      "const": "validate"
+                    },
+                    "status": {
+                      "const": 400
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "invalid_length"
+                    },
+                    "stage": {
+                      "const": "headers"
+                    },
+                    "status": {
+                      "const": 413
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "journal_unavailable"
+                    },
+                    "stage": {
+                      "const": "commit"
+                    },
+                    "status": {
+                      "const": 503
+                    },
+                    "retryable": {
+                      "const": true
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "malformed_json"
+                    },
+                    "stage": {
+                      "const": "parse"
+                    },
+                    "status": {
+                      "const": 400
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "native_config_changed"
+                    },
+                    "stage": {
+                      "const": "commit"
+                    },
+                    "status": {
+                      "const": 400
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "native_payload_invalid"
+                    },
+                    "stage": {
+                      "const": "validate"
+                    },
+                    "status": {
+                      "const": 400
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "no_record"
+                    },
+                    "stage": {
+                      "const": "validate"
+                    },
+                    "status": {
+                      "const": 200
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "records_received"
+                    },
+                    "stage": {
+                      "const": "commit"
+                    },
+                    "status": {
+                      "const": 200
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "request_forbidden"
+                    },
+                    "stage": {
+                      "const": "guard"
+                    },
+                    "status": {
+                      "const": 403
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "source_mismatch"
+                    },
+                    "stage": {
+                      "const": "validate"
+                    },
+                    "status": {
+                      "const": 400
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "unsupported_media"
+                    },
+                    "stage": {
+                      "const": "headers"
+                    },
+                    "status": {
+                      "const": 415
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "unsupported_record"
+                    },
+                    "stage": {
+                      "const": "validate"
+                    },
+                    "status": {
+                      "const": 400
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "unsupported_scope"
+                    },
+                    "stage": {
+                      "const": "validate"
+                    },
+                    "status": {
+                      "const": 400
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "const": "unsupported_signal"
+                    },
+                    "stage": {
+                      "const": "route"
+                    },
+                    "status": {
+                      "const": 404
+                    },
+                    "retryable": {
+                      "const": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "last_ns": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "stage",
+                    "status",
+                    "retryable",
+                    "count",
+                    "last_ns"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "schema_version",
+          "epoch",
+          "since_ns",
+          "outcomes"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+@startuml
+!include theme.puml
+title SENTINEL / Identity and revision domains
+caption UML class model · semantic relationships, not full wire schemas
+hide methods
+hide circle
+skinparam classFontSize 16
+skinparam linetype ortho
+class "MCP read envelope" as envelope {
+  schema_version = 1.0.0
+  receiver : checked identity
+  data : unchanged endpoint payload
+}
+class "Receiver binding" as binding {
+  project_id : string
+  namespace : string
+  epoch : opaque string
+  module_version : string
+}
+class "Coverage projection" as coverage {
+  schema_version = 1.0.0
+  observation_cursor : integer
+  native_sample_id : integer?
+  evidence_revision : integer
+  domains : source summaries
+}
+class "Observation snapshot (v2)" as observation {
+  at : legacy receipt cursor
+  roster and bound identities
+  unknown communication state
+}
+class "Independent evidence" as evidence {
+  schema_version = 3.0.0
+  at : evidence revision
+  mode : current | replay
+  sources : selected domains
+}
+class "Source sample" as source {
+  binding epoch + selection revision
+  sample revision + receipt time
+  state + admission + fixed error
+  bounded domain payload
+}
+envelope "1" *-down- "1" binding : receiver
+binding "1" -down- "1" coverage : preflight / postflight
+coverage -down-> observation : observation_cursor
+coverage -down-> evidence : evidence_revision
+evidence "1" *-down- "0..2" source : GitHub / Desktop
+note bottom of source
+  Observation cursor ≠ evidence revision.
+  Display names do not establish identity.
+  Current collection ≠ successful outcome.
+end note
+@enduml

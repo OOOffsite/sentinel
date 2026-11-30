@@ -1,3 +1,4 @@
 # Build-time only; no Sentinel or browser runtime dependencies.
 markdown-it-py==4.2.0
 mdurl==0.1.2
+jsonschema==4.26.0

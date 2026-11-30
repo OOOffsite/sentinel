@@ -21,7 +21,9 @@ Open `http://127.0.0.1:8080/` and stop the server with Ctrl-C when finished. Che
 | Source | Published result |
 | --- | --- |
 | `site/index.html` | Homepage |
+| `site/api/index.html` + canonical OpenAPI and synthetic projections | Interactive fixture API explorer |
 | `site/assets/` | CSS, JavaScript, and original brand assets |
+| `docs/diagrams/**/*.puml` | Downloadable editable UML sources; SVGs are served from assets |
 | `site/docs-template.html` + `docs/**/*.md` | Styled documentation pages |
 | `contracts/` | Downloadable specifications in `references/contracts/` |
 | Selected public files and examples | Downloadable reference material |

@@ -28,7 +28,7 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/smota/openrig-telemetry/1beecce96befec880a93f60b11d83b44d7347620/telemetry-otlp.mjs -o "$SENTINEL_UPSTREAM_PATH"
           echo "c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7  $SENTINEL_UPSTREAM_PATH" | sha256sum --check --strict
       - name: Install optional check dependencies
-        run: python -m pip install -r requirements-dev.txt -r requirements-docs.txt
+        run: python -m pip install -r requirements-dev.txt -r requirements-docs.txt '.[mcp]'
       - name: Complete Python fixtures
         run: python -m unittest discover -s tests -p 'test_*.py'
       - name: Complete Node fixtures

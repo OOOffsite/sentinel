@@ -1,0 +1,31 @@
+@startuml
+!include theme.puml
+title SENTINEL / Durable intake boundary
+caption UML sequence · existing receiver behavior
+hide footbox
+participant "Pinned\nexporter" as exporter
+participant "Loopback\nreceiver" as receiver
+database "SQLite\njournal" as journal
+exporter -> receiver : POST supported logs / metrics
+activate receiver #beff63
+receiver -> receiver : Guard request; bound body\nParse, validate, normalize, deduplicate
+alt Rejected before commit
+  receiver --> exporter : Fixed HTTP error classification
+else Supported batch
+  receiver -> journal : Transactional metadata write
+  alt Commit fails
+    journal --> receiver : Rollback / unavailable
+    receiver --> exporter : 503; exporter owns retry policy
+  else Commit succeeds
+    journal --> receiver : Committed
+    receiver --> exporter : 200 {}
+  end
+end
+receiver -> receiver : Count outcome after successful\nresponse write to server socket
+deactivate receiver #beff63
+note over exporter,journal
+  Duplicate / empty supported intake can add no journal row.
+  Socket write does not prove exporter receipt.
+  Request counts ≠ retained records ≠ source events.
+end note
+@enduml

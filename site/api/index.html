@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>API explorer · Sentinel</title>
+  <meta name="description" content="Explore Sentinel's OpenAPI schemas and execute deterministic synthetic requests. No live receiver connection.">
+  <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/api/swagger-ui-5.36.0.css" integrity="sha384-z/AtSaOHGn5MJ5auAHXUypohywlIWLBZo1jeGmhdpVIbCnFhxAH92cwdV41oyINc" crossorigin="anonymous">
+  <link rel="stylesheet" href="../assets/api/explorer.css">
+</head>
+<body>
+  <a class="skip" href="#explorer">Skip to API reference</a>
+  <header class="api-header">
+    <a href="../index.html" aria-label="Sentinel home"><img src="../assets/brand/lockup-dark.svg" alt="SENTINEL — monitor the situation" width="210" height="42"></a>
+    <nav aria-label="Documentation"><a href="../docs/index.html">Documentation</a><a href="../docs/reference/contracts.html">Contracts</a><a href="../docs/guides/api-explorer.html">Explorer guide</a></nav>
+  </header>
+  <main>
+    <div class="eyebrow">Contract workbench <span id="api-version">Canonical OpenAPI</span><span>Synthetic fixtures · no live data</span></div>
+    <h1>Read the contract.<br>Inspect the response.</h1>
+    <p class="intro">Browse the real schemas, expand an operation, and use <strong>Try it out → Execute</strong> to inspect a deterministic example. Change the scenario to see how evidence, freshness and failure change the result.</p>
+    <section class="sandbox" aria-label="Fixture scenario">
+      <div><label for="scenario">Example scenario</label><select id="scenario"><option value="fresh">Fresh · within TTL</option><option value="stale">Stale · TTL elapsed</option><option value="unavailable">Unavailable · journal failure</option><option value="replay">Replay · retained cursor</option><option value="rejected">Rejected · intake guard</option></select></div>
+      <div><p id="scenario-description"></p><p id="fixture-receipt" class="receipt" role="status" aria-live="polite"></p></div>
+    </section>
+    <p class="boundary"><strong>Fixture boundary:</strong> requests are answered in memory; the browser is prohibited from making network API connections. The <code>.invalid</code> server is a label, not an endpoint. Intake accepts only empty no-record examples. Event streams return one sample frame. Optional GitHub/Desktop sources are disabled in this fixture; their schemas remain browsable.</p>
+    <details class="flow">
+      <summary>How the example states relate</summary>
+      <img src="../assets/api/scenario-state.svg" alt="Statechart: committed synthetic evidence is fresh until TTL elapses, then stale. A retained cursor enters a separate replay view. Journal failure returns unavailable; a rejected request leaves the journal unchanged." width="602" height="540">
+      <p>The chart models this documentation walkthrough. These five selections are not one enum in Sentinel. Freshness, HTTP outcomes and replay are separate dimensions. <a href="../assets/api/scenario-state.svg">Open the full-size diagram</a> · <a href="../docs/guides/api-explorer.html#scenario-state-machine">Read the state-machine explanation</a>.</p>
+    </details>
+    <section id="explorer" tabindex="-1" aria-label="Interactive OpenAPI reference"><div id="swagger-ui"></div></section>
+    <noscript><p>The interactive renderer requires JavaScript. Read the <a href="../docs/reference/api.html">HTTP API guide</a> or download the <a href="../references/contracts/openapi.json">canonical OpenAPI document</a>.</p></noscript>
+    <footer class="api-footer">Canonical schemas, synthetic examples. <a href="../references/contracts/openapi.json">Download OpenAPI</a> · <a href="../assets/api/contract.json">Download sandbox document</a> · <a href="../docs/research/DRTW-api-explorer.html">Renderer decision and provenance</a><br>Swagger UI 5.36.0 · <a href="../assets/api/swagger-ui-LICENSE.txt">Apache-2.0</a> · <a href="../assets/api/swagger-ui-NOTICES.txt">Third-party notices</a></footer>
+  </main>
+  <script src="../assets/api/swagger-ui-5.36.0.js" integrity="sha384-fUpRgC19yPykTqzdrUbdAg8NTiu16NEKf9U12J+IJWCg8/1mEI8f2+PEIz60Wyd+" crossorigin="anonymous"></script>
+  <script type="module" src="../assets/api/explorer.js"></script>
+</body>
+</html>

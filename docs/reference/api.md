@@ -1,5 +1,9 @@
 # HTTP API
 
+[Open the interactive reference](../../site/api/index.html) for rendered schemas,
+example responses and fixture request testing. The [explorer guide](../guides/api-explorer.md)
+explains state scenarios and how to test a real local receiver separately.
+
 The local receiver defaults to `http://127.0.0.1:8766`. It trusts the local OS account. Browser guards are not authentication; do not expose it remotely.
 
 Download the [OpenAPI 3.1 specification](../../contracts/openapi.json). Schema references are served beside it; the [contract catalog](contracts.md) explains compatibility.

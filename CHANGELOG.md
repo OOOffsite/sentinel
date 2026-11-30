@@ -2,6 +2,16 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
+## Unreleased — MCP and visual API documentation
+
+- Add an optional read-only stdio MCP adapter with seven tools, static schema resources, explicit project/namespace binding, stable receiver-epoch checks and bounded HTTP reads. Existing receiver contracts remain unchanged; no collector, agent control or remote MCP listener is added.
+- Add a locally bundled Swagger UI explorer with canonical schemas and labeled fresh, stale, unavailable, replay and rejected request fixtures. Public request testing stays in memory and preserves receiver guards.
+- Refresh architecture documentation with eight editable UML/component diagrams, source references, installation guidance and [verification evidence](docs/reference/mcp-verification.md).
+
+This is additive minor-version development intended for the parent 0.8 workstream.
+Package version files remain unchanged until its complete milestone is qualified;
+the already-published 0.7.0a0 artifacts do not contain these changes.
+
 ## 0.7.0a0 — 2026-11-30 (alpha prerelease)
 
 Published on GitHub, then PyPI, for default-off evidence sources and OpenRig coverage integration. Both registries match the checked artifact hashes; 0.6.0 remains GitHub's latest non-prerelease. See the [publication record](docs/guides/releasing.md#070a0-publication-record) and [bounded acceptance guide](docs/guides/release-0.7.0a0.md).

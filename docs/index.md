@@ -12,6 +12,8 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 | [Project-owned web entry](guides/project-web-entry.md) | Serve inspectable project HTML while reusing packaged assets and the existing monitor. |
 | [Optional OpenRig coverage card](guides/openrig-companion.md) | Review the pinned, default-off upstream source patch and its separate activation. |
 | [Operations](guides/operations.md) | Connect the exporter, bind identities, preserve history, and troubleshoot. |
+| [MCP client setup](guides/mcp.md) | Development read-only stdio adapter, binding, limits and removal. |
+| [Interactive API explorer](guides/api-explorer.md) | Browse schemas and execute labeled fixture requests. |
 | [GitHub Pages](guides/github-pages.md) | Build and publish the static knowledge site. |
 | [Release preparation](guides/releasing.md) | Build and validate distributions for GitHub and PyPI. |
 | [0.7.0a0 prerelease guide](guides/release-0.7.0a0.md) | Configure optional GitHub/desktop sources; review published artifacts, acceptance evidence and source limits. |
@@ -26,6 +28,8 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 
 - [CLI reference](reference/cli.md)
 - [HTTP API](reference/api.md)
+- [Interactive OpenAPI explorer](../site/api/index.html)
+- [MCP tools and resources](reference/mcp.md)
 - [Schema and type catalog](reference/contracts.md)
 - [Optional native evidence](reference/native-evidence.md)
 - [V3 evidence and coverage API](reference/api.md#optional-evidence-and-coverage--upcoming-070a0)
@@ -52,4 +56,6 @@ Published prerelease **0.7.0a0** adds optional GitHub/desktop evidence and the c
 ## Development planning
 
 - [Shared-server pilot acceptance and roadmap](wiki/namespace-pilot-acceptance.md) — proposed 0.8 behavior, teams and selected rollout policy.
+- [MCP architecture and UML diagrams](design/mcp-architecture.md) — validated read boundaries and separate integration paths.
+- [MCP and explorer verification](reference/mcp-verification.md) — fixture evidence and adoption limits.
 - [Database, caching and accessible archives](research/DRTW-tiered-storage.md) — DRTW comparison and qualification plan.

@@ -21,7 +21,7 @@ records remain historical evidence for that release.
 | [Snapshot](../../contracts/snapshot.schema.json) | Current/replayed projections. |
 | [History](../../contracts/history.schema.json) | Paginated retained observations. |
 | [TypeScript types](../../contracts/types.d.ts) | Consumer declarations. |
-| [OpenAPI](../../contracts/openapi.json) | HTTP routes and envelopes. |
+| [Interactive OpenAPI explorer](../../site/api/index.html) · [Raw OpenAPI](../../contracts/openapi.json) | Rendered HTTP routes, schemas and fixture request testing. |
 
 ## Project initialization 1.0.0
 
@@ -83,7 +83,7 @@ consumer capacity.
 
 The [OpenRig compatibility refactor plan](../design/openrig-compatibility-refactor-plan.md) also describes proposed project-proof and declared-relationship projections. Those proposals are not supported request scopes, read routes or fields in the current strict native envelope. They require separate versioned contracts and acceptance before use.
 
-## Independent source and coverage contracts — upcoming 0.7.0a0
+## Independent source and coverage contracts — available since 0.7.0a0
 
 | File | Version and scope |
 | --- | --- |

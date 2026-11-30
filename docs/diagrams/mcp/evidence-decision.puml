@@ -1,0 +1,36 @@
+@startuml
+!include theme.puml
+skinparam conditionStyle InsideDiamond
+title SENTINEL / Interpret evidence honestly
+caption UML activity · read availability and evidence freshness
+start
+:Read bound receiver projection;
+if (Read succeeds and\ncontract matches?) then (yes)
+else (no)
+  :Unavailable tool result;\nno invented zero or old success;
+  stop
+endif
+if (Source selected?) then (yes)
+else (no)
+  :Disabled / unselected;
+  stop
+endif
+if (Sample received?) then (yes)
+else (no)
+  :Waiting for sample;
+  stop
+endif
+if (Admission valid and\nno collection error?) then (yes)
+else (no)
+  :Unknown; preserve fixed reason;
+  stop
+endif
+if (Receipt TTL exceeded?) then (yes)
+  :Stale source collection;
+  stop
+else (no)
+endif
+:Current collection;\ninspect nested domain evidence;
+:Report nested state and exact scope;\nfailed jobs remain failed;\nold Desktop captures remain stale;
+stop
+@enduml

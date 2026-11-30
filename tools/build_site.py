@@ -37,6 +37,7 @@ def build() -> None:
         raise ValueError("Package and module versions disagree; refusing stale site labels")
     escaped_version = html.escape(version)
     subprocess.run([sys.executable, str(ROOT / "tools/build_product_preview.py"), "--check"], check=True)
+    subprocess.run([sys.executable, str(ROOT / "tools/build_api_explorer.py"), "--check"], check=True)
     # Refuse to erase a directory we did not create.
     if OUTPUT.is_symlink():
         raise ValueError("_site must not be a symlink")
@@ -57,6 +58,7 @@ def build() -> None:
         mapping[source.resolve()] = target
 
     copy(ROOT / "site/index.html", OUTPUT / "index.html")
+    copy(ROOT / "site/api/index.html", OUTPUT / "api/index.html")
     fragment = (ROOT / "site/assets/product-preview.html").read_text()
     homepage = (OUTPUT / "index.html").read_text()
     if homepage.count("<!-- PRODUCT_PREVIEW -->") != 1:
@@ -65,8 +67,10 @@ def build() -> None:
         raise ValueError("Homepage needs the package version placeholder")
     (OUTPUT / "index.html").write_text(homepage.replace("<!-- PRODUCT_PREVIEW -->", fragment).replace("{{VERSION}}", escaped_version))
     for source in sorted((ROOT / "site/assets").rglob("*")):
-        if source.is_file() and source.suffix.lower() in {".css", ".js", ".svg", ".png", ".webp", ".ico", ".html", ".json", ".woff2"}:
+        if source.is_file() and source.suffix.lower() in {".css", ".js", ".svg", ".png", ".webp", ".ico", ".html", ".json", ".woff2", ".txt", ".puml"}:
             copy(source, OUTPUT / source.relative_to(ROOT / "site"))
+    from build_api_explorer import build as build_api_explorer
+    build_api_explorer(OUTPUT / "assets/api")
     for directory in ("contracts", "examples"):
         for source in sorted((ROOT / directory).glob("*")):
             if source.is_file() and source.suffix in {".json", ".ts"}:
@@ -77,6 +81,8 @@ def build() -> None:
             copy(source, OUTPUT / "references" / name)
 
     for source in sorted((ROOT / "docs").rglob("*.json")):
+        copy(source, OUTPUT / source.relative_to(ROOT))
+    for source in sorted((ROOT / "docs/diagrams").rglob("*.puml")):
         copy(source, OUTPUT / source.relative_to(ROOT))
 
     sources = sorted((ROOT / "docs").rglob("*.md"))

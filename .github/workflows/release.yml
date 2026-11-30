@@ -58,7 +58,7 @@ jobs:
               assert os.environ['GITHUB_REF'] == 'refs/tags/v' + project['version'], 'Publish only from the matching reviewed version tag'
           PY
       - name: Install build and fixture tools in the disposable runner
-        run: python -m pip install -r requirements-release.txt -r requirements-dev.txt
+        run: python -m pip install -r requirements-release.txt -r requirements-dev.txt '.[mcp]'
       - name: Run complete Python fixtures
         run: python -m unittest discover -s tests -p 'test_*.py'
       - name: Run complete Node fixtures
@@ -112,6 +112,9 @@ jobs:
       - name: Run fixtures against the installed package
         run: |
           python -m pip install -r requirements-dev.txt
+          for wheel in release-dist/*.whl; do
+            python -m pip install "${wheel}[mcp]"
+          done
           python tools/check_installed.py
 
   publish:
