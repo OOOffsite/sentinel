@@ -120,6 +120,21 @@ Do not alter checkpoint identity or reset history to force visible advancement.
 
 ## Upgrade a running consumer
 
+The unreleased [clock recovery](../design/future-clock-recovery.md) uses zero
+allowance between source time and each row's persisted receiver time. Check clock
+alignment before switching, especially across hosts or VMs: even a small positive
+source offset can make a field unknown. Waiting for wall time or retrying an
+identical batch does not clear a block; a later newly inserted correctly timed
+sample is needed. These samples remain accepted in history, so an intake success
+does not establish admission for display.
+
+First open adds a per-field index, admitted metric projections and a trigger in
+one write transaction. Preserve a consistent backup and allow disk headroom and
+startup time; large-journal backfill, write-lock duration and ingest overhead are
+still awaiting measurement. The original journal version and tables remain for
+rollback, but an older receiver resumes the older future-clock behavior. Do not
+erase history or alter the admission marker to make an upgrade pass.
+
 A package release does not upgrade an already running Python process. Replacing
 source or installed files beneath a receiver can combine an older route table
 with newer HTML or JavaScript. A working `/api/v1/status` endpoint can coexist

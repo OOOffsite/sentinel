@@ -1,10 +1,10 @@
-# Design proposal: future-clock recovery for the legacy projection
+# Future-clock recovery for the legacy projection
 
-Date: 2026-11-30. Author: `research.sources`. Status: **zero allowance (main, 08:49Z) and blocked-state rule (main, 09:00Z) adopted; amended for the independent design review (09:09Z); not accepted, not implemented.** Baseline `eb74d06`.
+Date: 2026-11-30. Author: `research.sources`. Status: **implemented on the unreleased integration branch in `83f8d4b` (backend `ef4c375`); independent acceptance and large-journal performance remain pending.** Zero allowance and the per-field blocked-state rule are adopted. Sixteen independent regression fixtures were integrated in `8427495` and `64a9bba`; the presence of those tests is not a recorded passing run or consumer acceptance. Defect baseline: `eb74d06` (0.5.0).
 
 ## Defect
 
-`sentinel_metric_heads` keeps, per `(node, name, label)`, the row with the highest source timestamp (`tools/sentinel.py:221-248`). `pick()` then returns `unknown` when that timestamp is ahead of the view time (`:305-314`). A future point therefore wins and later correct samples never replace it.
+In 0.5.0, `sentinel_metric_heads` keeps, per `(node, name, label)`, the row with the highest source timestamp. `pick()` then returns `unknown` when that timestamp is ahead of the view time. A future point therefore wins and later correct samples never replace it. The implementation in `tools/sentinel.py` now uses a separate admitted projection and per-field receipt checks.
 
 Reproduced on a temporary synthetic journal: one sample at +24 h and one at the uint64 maximum, then three correct samples. Presence and activity stayed `unknown`. Filtering the existing head at read time is not enough, because the correct rows are not in the heads or winners tables at all.
 
@@ -16,7 +16,7 @@ Reproduced on a temporary synthetic journal: one sample at +24 h and one at the 
 observed_ns <= received_ns
 ```
 
-The allowance is a fixed zero, matching native admission (`tools/native_evidence.py:129`). Both values are on the row, so admission is a pure function of the journal. It never changes later: a point that was ahead at receipt stays excluded after wall time passes it.
+The allowance is a fixed zero, matching native admission in `tools/native_evidence.py`. Both values are on the row, so admission is a pure function of the journal. It never changes later: a point that was ahead at receipt stays excluded after wall time passes it.
 
 Both are decimal strings, so compare by `(LENGTH, value)`. No cast is needed, and the uint64 maximum cannot overflow:
 
@@ -27,9 +27,9 @@ OR (LENGTH(observed_ns) = LENGTH(received_ns) AND observed_ns <= received_ns)
 
 **Blocked field.** Per `(node, name)`, if the row with the highest **inserted `seq`** at or before the cursor is inadmissible, that field is `unknown`. Exclusion alone would keep showing the older admitted value until TTL, which presents old evidence as current.
 
-**Clearing.** Only a later **newly inserted** admissible metric row for that field clears it. An exact duplicate of a stored row is dropped by `INSERT OR IGNORE` (`tools/sentinel.py:267`) and clears nothing. A first-time late delivery of a correctly timed row does clear it, and TTL still applies.
+**Clearing.** Only a later **newly inserted** admissible metric row for that field clears it. An exact duplicate of a stored row is dropped by `INSERT OR IGNORE` and clears nothing. A first-time late delivery of a correctly timed row does clear it, and TTL still applies.
 
-**Order.** `received_ns` is sampled before the write lock (`:257-259`), so it is not commit order. "Latest" always means `seq`; `received_ns` is used only to judge its own row.
+**Order.** `received_ns` is sampled before the write lock, so it is not commit order. "Latest" always means `seq`; `received_ns` is used only to judge its own row.
 
 **Value.** Otherwise the value comes from admitted rows only, ordered as today: highest source time, later `seq` on ties. `pick()` and its TTL test are unchanged.
 
@@ -45,23 +45,25 @@ OR (LENGTH(observed_ns) = LENGTH(received_ns) AND observed_ns <= received_ns)
 
 ## Storage
 
-Add new objects; change none of the existing ones, including `sentinel_state.version` and its trigger.
+`Store._prepare_admission()` adds new objects inside the existing initialization transaction. Existing objects, including `sentinel_state.version` and its trigger, remain intact.
 
 | Object | Purpose |
 | --- | --- |
-| `INDEX ... ON records(node,name,seq) WHERE kind='metric'` | latest per-field row at a cursor: admission and witness, one seek each |
+| `record_node_field ON records(node,name,seq) WHERE kind='metric'` | latest per-field row at a cursor: admission and witness, one seek each |
 | `sentinel_admitted_winners(node,name,label,seq)` | as `sentinel_metric_winners`, admitted rows only |
 | `sentinel_admitted_heads(node,name,label,seq,observed_ns,first_seq)` | as `sentinel_metric_heads`, admitted rows only |
 | `sentinel_admitted_state(id, version)` | build marker |
-| `AFTER INSERT ON records` trigger | maintains the two admitted tables |
+| `sentinel_admitted_insert AFTER INSERT ON records` | maintains the two admitted tables |
 
-The index replaces the earlier flip-only `clock_changes` table, which could not give a witness for consecutive rejected rows. Admission is computed from the found row, so no admission column or table is needed. Only the three seat gauges carry a node ID, so a snapshot costs at most three seeks per listed node and never scans the journal.
+The adopted `record_node_field` index replaces the earlier flip-only `clock_changes` design, which could not give a witness for consecutive rejected rows. Admission is computed from the found row, so no admission column or table is needed. Only the three seat gauges carry a node ID, so the blocking check costs at most three index seeks per listed node rather than scanning the journal.
 
-Do **not** bump `sentinel_state.version`: older receivers raise on any value other than 1 (`:181-184`), which would break rollback.
+The implementation review's small comparison used 128 nodes and 25,600 rows: the new-index path measured about 2.6 ms versus 9.3 ms for reusing the existing index. This supports retaining the adopted index for further testing; it is not a sustained-capacity or large-journal result. Startup/backfill cost, added storage, ingest cost and performance at the larger consumer journal sizes remain unmeasured here.
+
+`sentinel_state.version` remains 1: older receivers reject other values, which would break rollback.
 
 **Marker:** validate its value. Absent means build; 1 means skip; any other value is refused with a clear error, without changing the journal.
 
-**Migration:** in one `BEGIN IMMEDIATE` (the existing `Store.__init__` transaction, `:162-168`), create the index, tables and trigger, backfill in `seq` order, then write the marker. Interruption or a full disk rolls back all of it, leaving the previous projection working.
+**Migration:** in one `BEGIN IMMEDIATE` (the existing `Store.__init__` transaction), create the index and tables, derive admitted winners in `seq` order, install the trigger, then write the marker. The transaction is intended to roll back all new objects on interruption or full disk; the independent interrupted-migration fixture checks the on-disk contract. Disk-full and large-journal acceptance remain separate checks.
 
 **Rollback:** an older receiver ignores the new objects and behaves as 0.5.0, including the wedge. The trigger and index live in the database, so rows an older receiver inserts are covered when a newer one reopens.
 
@@ -69,7 +71,7 @@ Do **not** bump `sentinel_state.version`: older receivers raise on any value oth
 
 All of it runs in the existing snapshot read transaction, with the native projection, and uses only rows with `seq <= cursor`.
 
-1. **Nodes listed:** as today, from the existing heads with `first_seq <= cursor` (`:298`). A node never disappears and never appears early.
+1. **Nodes listed:** from the existing heads with `first_seq <= cursor`. A node never disappears and never appears early.
 2. **Per field:** seek the latest row. If it is inadmissible, pass no points for that name to `pick()`. Otherwise pass admitted winners at or before the cursor.
 3. **`sample_ns` and runtime, no field blocked:** unchanged rule (highest source time) over admitted points.
 4. **`sample_ns` and runtime, any field blocked:** take both from one witness row: among the latest rows of the blocked fields, the one with the highest `seq`. Choosing from blocked fields stops a healthy field's newer row from hiding a blocked one.
@@ -79,15 +81,15 @@ All of it runs in the existing snapshot read transaction, with the native projec
 
 ## Behaviour change
 
-Snapshots, live or replayed, differ from 0.5.0 only where a journal holds a row whose source time is after its receipt. For all other journals the output must be byte-identical.
+Snapshots, live or replayed, change where a journal holds a metric row whose source time is after its receipt. For journals without those rows, byte-identical v1/v2 output remains an acceptance requirement. Intake status, raw retained history and response schemas are unchanged.
 
 ## Limits
 
-- **An exporter clock ahead of the receiver by any amount**, even microseconds across a VM or host boundary, keeps that seat `unknown` until a correctly timed row arrives. Today such a row becomes valid once wall time passes it. Consumers need clock alignment checked before upgrade.
+- **An exporter clock ahead of the receiver by any amount**, even microseconds across a VM or host boundary, blocks the affected field until a correctly timed new row arrives. Blocked presence also forces activity unknown. Unlike 0.5.0, waiting for wall time to pass the bad timestamp never admits that row. Consumers need clock alignment checked before upgrade.
 - Journals may already hold slightly-ahead rows. One Atlas backup holds none (below); other consumers are unmeasured.
 - Retrying an already stored batch never clears a blocked field.
 - A receiver clock that jumps forward can admit a future point.
-- An excluded row is not announced. A count belongs in the separately reviewed diagnostic contract.
+- No per-field exclusion reason or count is exposed. Existing intake diagnostics count request handling, not clock admission, and must not be relabelled as rejection of these accepted rows.
 - Log rows are not filtered; the feed shows them as received.
 
 ## Measured impact: one Atlas backup
@@ -113,11 +115,13 @@ Limits:
 - A copy into the author's worktree was attempted first and failed for lack of disk space; the partial copy was removed. The backup was read in place instead.
 - Scripts and raw count output: `async-reporting/atlas-clock/` (counts only, no identifiers or payloads).
 
-## Fixture
+## Implementation and verification status
 
-`async-reporting/clock-zero-fixture.py` (synthetic temporary journal, exit 0) computes the rules by query over `records`: equal to receipt admitted; +1 ns, +24 h and uint64 maximum give `unknown` rather than the older value; a correct sample recovers; an only-future node is `unknown`; an exact duplicate does not clear a block; the per-field lookup uses the proposed index without a temporary sort (query plan); results are stable at every earlier cursor. It checks the **rules only**. The tables, trigger and migration are not built or tested.
+The earlier `async-reporting/clock-zero-fixture.py` checked the rules against a synthetic temporary journal before production code existed. Its passing result was limited to that query prototype.
 
-## Tests required
+The integrated receiver now implements the admitted heads/winners, marker, trigger, index and snapshot selection described above. `tests/test_clock_recovery.py` supplies 16 independent regressions covering equal receipt, permanent future exclusion, recovery, duplicates, per-field blocking, sequence order, witness selection, native replay cutoffs, restart stability, migration parity, interruption and unknown-marker refusal. Test results, independent QA, exact older-artifact rollback and large-journal measurements must be recorded separately before acceptance. No consumer switch or production qualification is established by this code integration.
+
+## Acceptance checklist
 
 Large fixtures and temporary databases go on the external volume.
 
@@ -138,6 +142,6 @@ Large fixtures and temporary databases go on the external volume.
 15. Measure startup write-lock duration (index plus backfill), exporter timeouts or 503s during it, added database size, writes, and ingest cost before and after.
 16. Existing fixtures that stamp samples ahead of receipt are found and reviewed.
 
-## Backend review (2026-11-30, `dev-backend`, of the earlier 5 s draft)
+## Historical backend review (earlier 5 s draft)
 
-No objection to additive tables, keeping `sentinel_state.version`, or listing nodes from the old heads. Open concerns, none measured: the backfill runs inside the startup write lock (one consumer journal holds about 1.29 million records), and the extra trigger is expected to roughly double metric projection writes. The zero allowance and the blocked-state rule have not been reviewed by backend. Sequencing: a separate slice after the event-stream work.
+The early review had no objection to additive tables, keeping `sentinel_state.version`, or listing nodes from the old heads. It raised startup write-lock duration on a roughly 1.29-million-record consumer journal and added projection writes as unmeasured concerns. The implemented slice now follows the adopted zero-allowance and blocked-field rules; the earlier five-second draft is superseded. Large-journal migration and ingest overhead remain open acceptance work rather than established performance claims.

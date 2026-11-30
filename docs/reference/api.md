@@ -103,6 +103,14 @@ At most four streams are admitted per receiver. An excess connection returns 503
 
 Preserve string IDs and decimal timestamp/count strings. Follow continuation fields rather than assuming dense cursors. Do not derive source event totals from normalized journal counts. See [observation semantics](../wiki/observation-model.md) for replay caveats and unknown values.
 
+The unreleased clock recovery changes derived legacy metric selection without
+changing v1/v2 shapes or raw history. A source timestamp after its own persisted
+receipt is permanently excluded. If it belongs to the latest inserted row for a
+field, that field stays unknown until a later newly inserted admissible row;
+duplicate retries do not clear it. The rule has zero clock-skew allowance and
+applies at the selected replay cursor. Intake can still acknowledge and retain
+these rows. See [clock admission](../wiki/observation-model.md#clock-admission-and-recovery--unreleased).
+
 ## Optional native snapshot
 
 Sentinel 0.5.0 includes `GET /api/v2/snapshot?at=<legacy cursor>`. It wraps the unchanged v1 observation with independently identified native metadata. See [native evidence](native-evidence.md) for availability, scope, replay and enabling rules. Existing v1 shapes remain unchanged. Stream notifications do not add native-only replay cursors or change the legacy `at` selection rules.

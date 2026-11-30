@@ -65,4 +65,12 @@ The intake projection shares that receiver epoch and contains current process-li
 
 These additions preserve observation/configuration 1.1.0, native evidence/configuration 1.0.0, snapshot v2 2.0.0 and simulation 1.0.0. Success bodies and the upstream exporter's checkpoint transaction remain unchanged. New package installation does not restart or verify an existing consumer.
 
+The integrated [clock recovery](../design/future-clock-recovery.md) changes derived
+metric selection, not these response schemas. It adds admitted heads/winners,
+their trigger, a per-field lookup index and a separate version-1 build marker.
+The original `sentinel_state.version` stays 1 and retained records are unchanged.
+New receivers can therefore derive different unknown/recovered values from the
+same stored rows. Exact older-artifact rollback and large-journal performance
+remain acceptance work; schema preservation alone is not migration qualification.
+
 The [OpenRig compatibility refactor plan](../design/openrig-compatibility-refactor-plan.md) also describes proposed project-proof and declared-relationship projections. Those proposals are not supported request scopes, read routes or fields in the current strict native envelope. They require separate versioned contracts and acceptance before use.

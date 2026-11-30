@@ -23,6 +23,27 @@ Missing or unsupported fields remain unknown. Old or future timestamps, stale fl
 
 The API returns `communication_available: false`. Directed-message particles and coding/testing/review claims require stronger evidence.
 
+### Clock admission and recovery — unreleased
+
+Legacy metric projection now admits a row only when `observed_ns <= received_ns`
+for that row's persisted receipt. The allowance is zero. A row that was ahead at
+receipt remains excluded after wall time passes its timestamp; it remains in
+raw history and does not become an intake rejection.
+
+For each node and metric field, the latest inserted row at the selected cursor
+determines whether the field is blocked. If that row was ahead of its receipt,
+the field is unknown instead of showing an older admitted value. A later newly
+inserted admissible row clears the block; an exact duplicate clears nothing.
+Sequence order determines "latest" even when receiver clocks regress. Normal
+source-time selection and TTL still apply to admitted rows, and unknown presence
+continues to force activity unknown.
+
+When any field is blocked, `sample_ns` and runtime come from the latest inserted
+row among the blocked fields. Those are factual row metadata, not a per-field
+reason or a complete clock diagnosis. No new reason field is added to v1/v2.
+Replay uses only rows at or before its selected cursor. See the
+[clock recovery design and acceptance limits](../design/future-clock-recovery.md).
+
 ## Journal semantics
 
 Only allowlisted normalized observations are stored. Prompts, transcripts, message bodies, raw actors, and incidental paths are excluded. Identical normalized observations are deduplicated; distinct source records can collapse, so journal counts are not source event counts.
