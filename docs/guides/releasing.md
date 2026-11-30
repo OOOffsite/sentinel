@@ -22,8 +22,10 @@ recovery; follow-on evidence adapters are outside its scope.
 
 GitHub and PyPI hashes match the checked build artifacts. Registry metadata
 confirms Python 3.11+, Apache-2.0, no Python runtime dependencies and neither file
-yanked. Fresh installation directly from PyPI is tracked separately from these
-completed publication checks.
+yanked. A fresh disposable environment installed 0.6.0 directly from PyPI after its
+index propagated. `pip check` and both CLI help commands passed, and all 100
+packaged source/resource files matched the checked release wheel byte-for-byte.
+No consumer service was launched by that installation check.
 
 Independent review passed the tested core scope. The actual PyPI-installed 0.5.0
 package verified no-future snapshot/raw-row parity, reopening a migrated journal,
