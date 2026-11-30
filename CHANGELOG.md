@@ -2,16 +2,16 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
-## Unreleased
+## 0.6.0 — 2026-11-30
 
-These changes are implemented on the repair branch and have not been published or accepted by a live consumer.
+Minor alpha release for asynchronous reporting and recovery. Consumer adoption remains separately verified; see the upgrade guide and publication record.
 
 - Pin the receiver's allowlisted UI files at startup so file replacement cannot mix asset generations within a running receiver. Missing startup assets remain unavailable until a coordinated restart.
 - Add fixed code, stage, status and retry classification fields to intake error responses, preserving existing HTTP status/error text, accepted input, success bodies and the upstream exporter's retry/checkpoint behavior.
 - Add bounded `/api/v2/events` server-sent notifications with receiver epochs, committed legacy/native counters, five-second pings, a four-stream limit and a 300-second connection rotation target. The browser coalesces snapshot reads, refreshes ages periodically, reconnects with backoff and falls back to polling; no event replay or complete-history guarantee is added.
 - Add `/api/v2/intake` with bounded process-lifetime request counts and 17 fixed outcomes. The dashboard shows independent current request/rejection/empty counts, including during replay, with stale/unavailable states and safe saturation. Counts include every local client and duplicates; they do not prove client receipt, producer delivery or newly inserted rows.
 - Permit user-activated top-level navigation to the two HTML documents from another page under the existing Host/Origin boundary, with `Cross-Origin-Opener-Policy: same-origin`. API, asset, stream and exporter-only POST guards remain in force.
-- Recover legacy metric fields after future-dated input: permanently exclude rows ahead of their own receipt, keep a field unknown while its latest inserted row is excluded, and clear it on a later newly inserted valid row. Preserve accepted raw history and v1/v2 shapes through additive indexed projections; duplicate retries do not clear a block. Independent acceptance and large-journal migration/ingest measurements remain pending.
+- Recover legacy metric fields after future-dated input: permanently exclude rows ahead of their own receipt, keep a field unknown while its latest inserted row is excluded, and clear it on a later newly inserted valid row. Preserve accepted raw history and v1/v2 shapes through additive indexed projections; duplicate retries do not clear a block. Independent wire, migration and replay checks cover the new rule; scale measurements are recorded separately from production-capacity claims.
 - Bound dashboard reads, show safe failure details and retain an explicitly unavailable last view after read/render failure. Retry transient replay errors at the selected cursor, handle Pause before the first snapshot, and re-probe an absent v2 route on Follow while preserving valid comparison marks.
 - Correct the native API documentation to reflect its 0.5.0 availability and document coherent consumer upgrades and runtime verification separately from package publication.
 
