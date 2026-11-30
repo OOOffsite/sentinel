@@ -138,10 +138,92 @@ class Store:
     def __init__(self,path,config):
         self.path=path; self.config=validate_config(config); self.seats=roster_index(config['roster'])
         with self.db() as c:
-            c.execute('PRAGMA journal_mode=WAL'); c.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)'); c.execute('CREATE TABLE IF NOT EXISTS records (seq INTEGER PRIMARY KEY AUTOINCREMENT, identity TEXT UNIQUE NOT NULL,received_ns TEXT NOT NULL, record TEXT NOT NULL, kind TEXT NOT NULL, node TEXT, name TEXT NOT NULL,label TEXT NOT NULL, observed_ns TEXT NOT NULL)'); c.execute('CREATE INDEX IF NOT EXISTS record_series ON records(kind,node,name,label,seq)')
+            c.execute('PRAGMA journal_mode=WAL'); c.execute('BEGIN IMMEDIATE'); c.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)'); c.execute('CREATE TABLE IF NOT EXISTS records (seq INTEGER PRIMARY KEY AUTOINCREMENT, identity TEXT UNIQUE NOT NULL,received_ns TEXT NOT NULL, record TEXT NOT NULL, kind TEXT NOT NULL, node TEXT, name TEXT NOT NULL,label TEXT NOT NULL, observed_ns TEXT NOT NULL)'); c.execute('CREATE INDEX IF NOT EXISTS record_series ON records(kind,node,name,label,seq)')
             v=digest(config); old=c.execute("SELECT value FROM meta WHERE key='config'").fetchone()
             if old and old[0]!=v: raise ValueError('journal configuration changed; use a new journal or original config')
             c.execute("INSERT OR IGNORE INTO meta VALUES('config',?)",(v,))
+            self._prepare_projection(c)
+
+    def _prepare_projection(self,c):
+        """Build internal indexes once, atomically with the existing config binding.
+
+        INSERT triggers keep projections correct for both this receiver and older
+        receivers after rollback. The journal remains append-only and unchanged.
+        This internal version does not change the public observation/config schema.
+        """
+        c.execute('''CREATE TABLE IF NOT EXISTS sentinel_state (
+            id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL,
+            record_count INTEGER NOT NULL, cursor INTEGER NOT NULL,
+            last_received_ns TEXT)''')
+        state=c.execute('SELECT version FROM sentinel_state WHERE id=1').fetchone()
+        if state:
+            if state[0]!=1: raise ValueError('unsupported journal projection version')
+            return
+        c.execute('''CREATE TABLE sentinel_metric_heads (
+            node TEXT NOT NULL,name TEXT NOT NULL,label TEXT NOT NULL,
+            seq INTEGER NOT NULL,observed_ns TEXT NOT NULL,first_seq INTEGER NOT NULL,
+            PRIMARY KEY(node,name,label)) WITHOUT ROWID''')
+        c.execute('''CREATE TABLE sentinel_metric_winners (
+            node TEXT NOT NULL,name TEXT NOT NULL,label TEXT NOT NULL,seq INTEGER NOT NULL,
+            PRIMARY KEY(node,name,label,seq)) WITHOUT ROWID''')
+        c.execute('''CREATE TABLE sentinel_receipt_highs (
+            seq INTEGER PRIMARY KEY,received_ns TEXT NOT NULL)''')
+        c.execute("CREATE INDEX record_log_seq ON records(seq) WHERE kind='log'")
+        # Encode exactly LENGTH(text),text ordering; never cast uint64 timestamps
+        # to SQLite's signed INTEGER or floating point. Include equal timestamps:
+        # later seq wins even when a value becomes null or runtime metadata changes.
+        c.execute('''INSERT INTO sentinel_metric_winners
+            SELECT node,name,label,seq FROM (
+                SELECT node,name,label,seq,
+                    printf('%02d:%s',LENGTH(observed_ns),observed_ns) AS source_key,
+                    MAX(printf('%02d:%s',LENGTH(observed_ns),observed_ns)) OVER (
+                        PARTITION BY node,name,label ORDER BY seq
+                        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS high
+                FROM records WHERE kind='metric' AND node IS NOT NULL)
+            WHERE source_key=high''')
+        c.execute('''INSERT INTO sentinel_metric_heads
+            SELECT w.node,w.name,w.label,w.seq,r.observed_ns,w.first_seq FROM (
+                SELECT node,name,label,MAX(seq) AS seq,MIN(seq) AS first_seq
+                FROM sentinel_metric_winners GROUP BY node,name,label) AS w
+            JOIN records r ON r.seq=w.seq''')
+        # MAX(received_ns) intentionally retains the original TEXT comparison,
+        # including clock regressions; a cursor in a dedupe hole still seeks back.
+        c.execute('''INSERT INTO sentinel_receipt_highs
+            SELECT seq,received_ns FROM (
+                SELECT seq,received_ns,MAX(received_ns) OVER (
+                    ORDER BY seq ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prior
+                FROM records) WHERE prior IS NULL OR received_ns>prior''')
+        c.execute('''INSERT INTO sentinel_state
+            SELECT 1,1,COUNT(*),COALESCE(MAX(seq),0),MAX(received_ns) FROM records''')
+        c.execute('''CREATE TRIGGER sentinel_record_insert AFTER INSERT ON records BEGIN
+            INSERT INTO sentinel_receipt_highs(seq,received_ns)
+                SELECT NEW.seq,NEW.received_ns FROM sentinel_state
+                WHERE id=1 AND (last_received_ns IS NULL OR NEW.received_ns>last_received_ns);
+            INSERT INTO sentinel_metric_winners(node,name,label,seq)
+                SELECT NEW.node,NEW.name,NEW.label,NEW.seq
+                WHERE NEW.kind='metric' AND NEW.node IS NOT NULL AND NOT EXISTS (
+                    SELECT 1 FROM sentinel_metric_heads h
+                    WHERE h.node=NEW.node AND h.name=NEW.name AND h.label=NEW.label
+                    AND (LENGTH(h.observed_ns)>LENGTH(NEW.observed_ns)
+                        OR (LENGTH(h.observed_ns)=LENGTH(NEW.observed_ns)
+                            AND (h.observed_ns>NEW.observed_ns
+                                OR (h.observed_ns=NEW.observed_ns AND h.seq>=NEW.seq)))));
+            INSERT INTO sentinel_metric_heads(node,name,label,seq,observed_ns,first_seq)
+                SELECT NEW.node,NEW.name,NEW.label,NEW.seq,NEW.observed_ns,NEW.seq
+                WHERE NEW.kind='metric' AND NEW.node IS NOT NULL
+                ON CONFLICT(node,name,label) DO UPDATE SET
+                    seq=excluded.seq,observed_ns=excluded.observed_ns
+                WHERE LENGTH(excluded.observed_ns)>LENGTH(observed_ns)
+                    OR (LENGTH(excluded.observed_ns)=LENGTH(observed_ns)
+                        AND (excluded.observed_ns>observed_ns
+                            OR (excluded.observed_ns=observed_ns AND excluded.seq>seq)));
+            UPDATE sentinel_state SET record_count=record_count+1,
+                cursor=MAX(cursor,NEW.seq),
+                last_received_ns=CASE WHEN last_received_ns IS NULL
+                    OR NEW.received_ns>last_received_ns THEN NEW.received_ns
+                    ELSE last_received_ns END WHERE id=1;
+        END''')
+
     @contextmanager
     def db(self):
         c=sqlite3.connect(self.path,timeout=5)
@@ -158,7 +240,7 @@ class Store:
                 d=row['data']; c.execute('INSERT OR IGNORE INTO records(identity,received_ns,record,kind,node,name,label,observed_ns) VALUES(?,?,?,?,?,?,?,?)',(digest(row),received,canon(row),row['kind'],d.get('node_id'),row['name'],d.get('label',''),row['observed_ns']))
     def status(self):
         with self.db() as c:
-            n,high,latest=c.execute('SELECT COUNT(*),COALESCE(MAX(seq),0),MAX(received_ns) FROM records').fetchone()
+            n,high,latest=c.execute('SELECT record_count,cursor,last_received_ns FROM sentinel_state WHERE id=1').fetchone()
         return {'module':'sentinel-openrig','version':'0.4.0','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
     def history(self,after,limit):
         with self.db() as c: records=c.execute('SELECT seq,received_ns,record FROM records WHERE seq>? ORDER BY seq LIMIT ?',(after,limit+1)).fetchall()
@@ -166,13 +248,27 @@ class Store:
         return {'rows':rows,'next_cursor':rows[-1]['seq'] if rows else after,'has_more':len(records)>limit}
     def snapshot(self,at=None):
         with self.db() as c:
-            high=c.execute('SELECT COALESCE(MAX(seq),0) FROM records').fetchone()[0]
+            # Pin summary, heads and logs to one committed SQLite read snapshot.
+            # A concurrent ingestion cannot leak records beyond high_watermark.
+            c.execute('BEGIN')
+            high=c.execute('SELECT cursor FROM sentinel_state WHERE id=1').fetchone()[0]
             if at is not None and at>high: raise ValueError('cursor beyond journal')
             cursor=high if at is None else at
-            when=str(time.time_ns()) if at is None else (c.execute('SELECT MAX(received_ns) FROM records WHERE seq<=?',(cursor,)).fetchone()[0] or '0')
-            # Group by series, use source observation time first, then journal order. Later arrival of older sample cannot resurrect it.
-            rs=c.execute('''SELECT seq,record FROM (SELECT seq,record,ROW_NUMBER() OVER (PARTITION BY node,name,label ORDER BY LENGTH(observed_ns) DESC,observed_ns DESC,seq DESC) AS rn FROM records WHERE seq<=? AND kind='metric' AND node IS NOT NULL) WHERE rn=1''',(cursor,)).fetchall()
-            logs=c.execute("SELECT seq,record FROM records WHERE seq<=? AND kind='log' ORDER BY seq DESC LIMIT 40",(cursor,)).fetchall()
+            if at is None:
+                when=str(time.time_ns())
+                rs=c.execute('''SELECT r.seq,r.record FROM sentinel_metric_heads h
+                    JOIN records r ON r.seq=h.seq ORDER BY h.node,h.name,h.label''').fetchall()
+            else:
+                receipt=c.execute('''SELECT received_ns FROM sentinel_receipt_highs
+                    WHERE seq<=? ORDER BY seq DESC LIMIT 1''',(cursor,)).fetchone()
+                when=receipt[0] if receipt else '0'
+                rs=c.execute('''SELECT r.seq,r.record FROM sentinel_metric_heads h
+                    JOIN records r ON r.seq=(
+                        SELECT w.seq FROM sentinel_metric_winners w
+                        WHERE w.node=h.node AND w.name=h.name AND w.label=h.label AND w.seq<=?
+                        ORDER BY w.seq DESC LIMIT 1)
+                    WHERE h.first_seq<=? ORDER BY h.node,h.name,h.label''',(cursor,cursor)).fetchall()
+            logs=c.execute("SELECT seq,record FROM records INDEXED BY record_log_seq WHERE seq<=? AND kind='log' ORDER BY seq DESC LIMIT 40",(cursor,)).fetchall()
         nodes={}; ttl=self.config['ttl_seconds']*10**9
         for seq,raw in rs:
             r=json.loads(raw); node=r['data']['node_id']; nodes.setdefault(node,[]).append(r)

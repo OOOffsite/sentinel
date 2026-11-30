@@ -1,4 +1,5 @@
-import json, pathlib, sys, tempfile, time, unittest, subprocess, socket, urllib.request, urllib.error
+import json, pathlib, sys, tempfile, time, unittest, subprocess, socket, urllib.request, urllib.error, sqlite3
+from unittest.mock import patch
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/'tools'));import sentinel as s
 from jsonschema import Draft202012Validator
 ROOT=s.ROOT
@@ -50,6 +51,101 @@ class Tests(unittest.TestCase):
             self.assertEqual(cm.exception.code,400)
             with urllib.request.urlopen(base+'/') as r:self.assertIn(b'OBSERVED MESH',r.read())
         finally:proc.terminate();proc.communicate(timeout=5)
+    def point(self,observed,value='1',runtime='codex'):
+        return dict(kind='metric',namespace=NAMESPACE,instance=INSTANCE,
+                    observed_ns=str(observed),name='openrig.seat.needs_input',value=value,
+                    data={'node_id':NODE,'runtime':runtime})
+    def test_source_uint64_order_and_equal_timestamp_replacement(self):
+        maximum=18446744073709551615
+        entries=[(9,'1','codex'),(10,'0','pi'),(8,'1','terminal'),
+                 (maximum,'1','codex'),(9223372036854775808,'0','pi'),
+                 (maximum,'0','terminal'),(maximum,None,'omp')]
+        expected=[('9','codex'),('10','pi'),('10','pi'),
+                  (str(maximum),'codex'),(str(maximum),'codex'),
+                  (str(maximum),'terminal'),(str(maximum),'omp')]
+        cursors=[]
+        for row,want in zip(entries,expected):
+            with patch.object(s.time,'time_ns',return_value=maximum):
+                self.db.ingest([self.point(*row)])
+                snap=self.db.snapshot()
+            self.assertEqual((snap['seats'][0]['sample_ns'],snap['seats'][0]['runtime']),want)
+            cursors.append(snap['cursor'])
+        self.assertEqual(snap['seats'][0]['needs_input'],'unknown')
+        for cursor,want in zip(cursors,expected):
+            replay=self.db.snapshot(cursor)
+            self.assertEqual((replay['seats'][0]['sample_ns'],replay['seats'][0]['runtime']),want)
+        self.assertEqual(self.db.snapshot(cursors[-2])['seats'][0]['needs_input'],'no')
+    def test_receipt_text_max_clock_regression_and_dedupe_holes(self):
+        for observed,received in [(0,9),(1,10),(2,8)]:
+            with patch.object(s.time,'time_ns',return_value=received):self.db.ingest([self.point(observed)])
+        with patch.object(s.time,'time_ns',return_value=100):self.db.ingest([self.point(2)])
+        self.assertEqual(self.db.status()['record_count'],3)
+        self.assertEqual(self.db.status()['cursor'],3)
+        self.assertEqual(self.db.status()['last_received_ns'],'9')
+        with patch.object(s.time,'time_ns',return_value=7):self.db.ingest([self.point(3)])
+        self.assertEqual(self.db.status()['cursor'],5)
+        self.assertEqual(self.db.status()['record_count'],4)
+        for cursor in range(1,6):self.assertEqual(self.db.snapshot(cursor)['as_of_ns'],'9')
+        self.assertEqual(self.db.snapshot(4)['seats'][0]['sample_ns'],'2')
+        self.assertEqual(self.db.snapshot(0)['seats'],[])
+        self.assertEqual(self.db.snapshot(0)['as_of_ns'],'0')
+        self.assertRaises(ValueError,self.db.snapshot,6)
+    def test_failed_batch_rolls_back_all_projections(self):
+        self.db.ingest([self.point(1)])
+        before=self.db.status();history=self.db.history(0,100)
+        self.assertRaises(ValueError,self.db.ingest,[self.point(2),dict(self.point(3),instance='other')])
+        self.assertEqual(self.db.status(),before)
+        self.assertEqual(self.db.history(0,100),history)
+        self.assertEqual(self.db.snapshot()['seats'][0]['sample_ns'],'1')
+    def test_legacy_migration_preserves_records_and_accepts_old_writer(self):
+        path=self.path/'legacy.sqlite'
+        with sqlite3.connect(path) as c:
+            c.executescript("""CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+                CREATE TABLE records(seq INTEGER PRIMARY KEY AUTOINCREMENT,identity TEXT UNIQUE NOT NULL,
+                    received_ns TEXT NOT NULL,record TEXT NOT NULL,kind TEXT NOT NULL,node TEXT,
+                    name TEXT NOT NULL,label TEXT NOT NULL,observed_ns TEXT NOT NULL);""")
+            c.executemany('INSERT INTO meta VALUES(?,?)',[('config',s.digest(CFG)),('instance',INSTANCE)])
+            for i,t in enumerate([9,10,8,10]):
+                row=self.point(t,str(i%2),'pi' if i==3 else 'codex');d=row['data']
+                c.execute('INSERT INTO records(identity,received_ns,record,kind,node,name,label,observed_ns) VALUES(?,?,?,?,?,?,?,?)',
+                          (s.digest(row),str(100+i),s.canon(row),row['kind'],d.get('node_id'),row['name'],d.get('label',''),row['observed_ns']))
+            original=c.execute('SELECT * FROM records ORDER BY seq').fetchall()
+        migrated=s.Store(path,CFG)
+        with migrated.db() as c:self.assertEqual(c.execute('SELECT * FROM records ORDER BY seq').fetchall(),original)
+        self.assertEqual(migrated.status()['record_count'],4)
+        self.assertEqual(migrated.snapshot(3)['seats'][0]['sample_ns'],'10')
+        self.assertEqual(migrated.snapshot()['seats'][0]['runtime'],'pi')
+        # Simulate the original receiver's SQL, without calling the new ingest.
+        row=self.point(11,None,'omp');d=row['data']
+        with sqlite3.connect(path) as c:
+            c.execute('INSERT OR IGNORE INTO records(identity,received_ns,record,kind,node,name,label,observed_ns) VALUES(?,?,?,?,?,?,?,?)',
+                      (s.digest(row),'104',s.canon(row),row['kind'],d.get('node_id'),row['name'],d.get('label',''),row['observed_ns']))
+        self.assertEqual(migrated.status()['record_count'],5)
+        self.assertEqual(migrated.snapshot()['seats'][0]['runtime'],'omp')
+        self.assertEqual(s.Store(path,CFG).history(0,100),migrated.history(0,100))
+        self.assertRaises(ValueError,s.Store,path,dict(CFG,title='changed'))
+    def test_non_seat_metric_advances_replay_receipt_without_a_seat(self):
+        with patch.object(s.time,'time_ns',return_value=100):self.db.ingest([self.point(100)])
+        payload=envelope('metrics',[{'name':'openrig.telemetry.failure','sum':{'dataPoints':[
+            {'attributes':[kv('openrig.failure.stage','source')],
+             'timeUnixNano':'200','startTimeUnixNano':'0','asInt':'1'}]}}])
+        with patch.object(s.time,'time_ns',return_value=200000000000):
+            self.db.ingest(s.norm('metrics',payload,NAMESPACE))
+        self.assertEqual(self.db.status()['record_count'],2)
+        self.assertEqual(self.db.snapshot(1)['seats'][0]['needs_input'],'yes')
+        replay=self.db.snapshot(2)
+        self.assertEqual(replay['as_of_ns'],'200000000000')
+        self.assertEqual(len(replay['seats']),1)
+        self.assertEqual(replay['seats'][0]['needs_input'],'unknown')
+    def test_log_only_and_unmapped_metric_history(self):
+        t=time.time_ns()-1000000
+        self.db.ingest(s.norm('logs',log(t),NAMESPACE))
+        self.assertEqual(self.db.snapshot()['seats'],[])
+        self.assertEqual(len(self.db.snapshot()['recent']),1)
+        row=self.point(t);row['data']['node_id']='unmapped-node';self.db.ingest([row])
+        self.assertEqual(self.db.snapshot(1)['seats'],[])
+        seat=self.db.snapshot()['seats'][0]
+        self.assertIsNone(seat['seat']);self.assertEqual(seat['team'],'unmapped')
     def test_projection(self):
         for name in ['claude','codex']:
             f=self.path/'agents'/name/'agent.yaml';f.parent.mkdir(parents=True);f.write_text(json.dumps({'version':'1.0','profiles':{'default':{'uses':{}}}}))
