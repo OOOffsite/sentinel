@@ -1114,20 +1114,38 @@ test('green also requires the bound run and untruncated coverage with nothing mi
  assert.equal(builds(h).value,'success');
 });
 
-test('returning to a hidden page does not show green until evidence is read again',async()=>{
+test('a hidden or restored page shows evidence as refreshing until a new read succeeds',async()=>{
+ for(const [leave,back] of [[h=>h.visibility(true),h=>h.visibility(false)],[h=>h.page('pagehide'),h=>h.page('pageshow')]]){
+  const h=await withEvidence(envelope(sample(github())));h.emit('event-filter',{value:'github'});h.emit('event-select',{id:h.ui.events.data.rows[1].id});
+  leave(h);
+  assert.equal(builds(h).value,'refreshing','withdrawn on leaving, so a restored paint is never green');assert.notEqual(builds(h).tone,'ok');
+  back(h);
+  assert.equal(builds(h).value,'refreshing');assert.match(builds(h).note,/^LAST READ · refreshing/);assert.doesNotMatch(builds(h).note,/failed/);
+  assert.equal(h.ui.events.data.rows.length,3);assert.equal(h.detail.hidden,false,'retained details stay');
+  await h.evidence(envelope(sample(github())));assert.equal(builds(h).value,'success');
+ }
+});
+
+test('a read started before the page was hidden cannot restore green',async()=>{
  const h=await withEvidence(envelope(sample(github())));
- h.visibility(true);h.advance(3600000);h.visibility(false);
- assert.equal(builds(h).value,'stale');assert.notEqual(builds(h).tone,'ok');
+ await h.evidenceTick();const early=h.evidenceCalls.length;
+ h.visibility(true);h.visibility(false);
+ await h.evidence(envelope(sample(github())));
+ assert.equal(builds(h).value,'refreshing');assert.equal(h.evidenceCalls.length,early+1,'a fresh read replaces the discarded one');
+ await h.evidence({},503);assert.equal(builds(h).value,'stale');assert.match(builds(h).note,/evidence read failed/);
+});
+
+test('ordinary ten-second polling does not flicker the card',async()=>{
+ const h=await withEvidence(envelope(sample(github())));
+ await h.evidenceTick();assert.equal(builds(h).value,'success');
  await h.evidence(envelope(sample(github())));assert.equal(builds(h).value,'success');
 });
 
-test('a refused v3 stream is tried again later instead of staying on v2',async()=>{
+test('a refused v3 stream stays on one v2 stream until explicit Follow',async()=>{
  const h=await live();await h.evidence(envelope(sample(github())));
  h.sources.at(-1).handlers.error({});h.advance(2000);await h.poll();
- assert.equal(h.sources.at(-1).url,'/api/v2/events');
- h.advance(10000);await h.evidenceTick();await h.evidence(envelope(sample(github())));
- assert.equal(h.sources.at(-1).url,'/api/v2/events','not retried within thirty seconds');
- h.advance(30000);await h.evidenceTick();await h.evidence(envelope(sample(github())));
- assert.equal(h.sources.at(-1).url,'/api/v3/events');
- assert.equal(h.sources.filter(source=>!source.closed).length,1);
+ h.advance(60000);await h.evidenceTick();await h.evidence(envelope(sample(github())));
+ assert.equal(h.sources.filter(source=>!source.closed).map(source=>source.url).join(),'/api/v2/events');
+ h.emit('sentinel-control',{action:'live'});h.respond(h.calls.length-3,snapshot());await settle();await h.evidence(envelope(sample(github())));
+ assert.equal(h.sources.filter(source=>!source.closed).map(source=>source.url).join(),'/api/v3/events');
 });
