@@ -163,6 +163,11 @@ def roster_index(rows):
     if len({r['team'] for r in rows})>16: raise ValueError('maximum 16 teams')
     return result
 
+# A metric is admissible when its source time is not after its own receipt. Both are uint64
+# decimal strings, so compare by (length, text); never cast. {0} is a row alias.
+ADMITTED='(LENGTH({0}.observed_ns)<LENGTH({0}.received_ns) OR (LENGTH({0}.observed_ns)=LENGTH({0}.received_ns) AND {0}.observed_ns<={0}.received_ns))'
+def admitted(observed_ns,received_ns): return (len(observed_ns),observed_ns)<=(len(received_ns),received_ns)
+
 def validate_config(c):
     if not isinstance(c,dict) or set(c)!={'version','project_id','title','namespace','ttl_seconds','bindings','roster'} or c['version']!='1.1.0': raise ValueError('unsupported config; initialize v1.1 with explicit roster, preserve legacy journal')
     if not SLUG.fullmatch(c['project_id']) or not isinstance(c['title'],str) or not 1<=len(c['title'])<=160: raise ValueError('invalid project')
@@ -186,6 +191,7 @@ class Store:
             if old and old[0]!=v: raise ValueError('journal configuration changed; use a new journal or original config')
             c.execute("INSERT OR IGNORE INTO meta VALUES('config',?)",(v,))
             self._prepare_projection(c)
+            self._prepare_admission(c)
 
     def _prepare_projection(self,c):
         """Build internal indexes once, atomically with the existing config binding.
@@ -267,6 +273,59 @@ class Store:
                     ELSE last_received_ns END WHERE id=1;
         END''')
 
+    def _prepare_admission(self,c):
+        """Additive projection of admissible metrics, built in the caller's transaction.
+
+        Existing tables, trigger and sentinel_state.version are untouched, so an older
+        receiver still opens the journal and this trigger covers the rows it inserts.
+        """
+        if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='sentinel_admitted_state'").fetchone():
+            if c.execute('SELECT version FROM sentinel_admitted_state').fetchall()!=[(1,)]: raise ValueError('unsupported journal admission version')
+            return
+        c.execute("CREATE INDEX record_node_field ON records(node,name,seq) WHERE kind='metric'")
+        c.execute('''CREATE TABLE sentinel_admitted_heads (
+            node TEXT NOT NULL,name TEXT NOT NULL,label TEXT NOT NULL,
+            seq INTEGER NOT NULL,observed_ns TEXT NOT NULL,first_seq INTEGER NOT NULL,
+            PRIMARY KEY(node,name,label)) WITHOUT ROWID''')
+        c.execute('''CREATE TABLE sentinel_admitted_winners (
+            node TEXT NOT NULL,name TEXT NOT NULL,label TEXT NOT NULL,seq INTEGER NOT NULL,
+            PRIMARY KEY(node,name,label,seq)) WITHOUT ROWID''')
+        c.execute(f'''INSERT INTO sentinel_admitted_winners
+            SELECT node,name,label,seq FROM (
+                SELECT node,name,label,seq,
+                    printf('%02d:%s',LENGTH(observed_ns),observed_ns) AS source_key,
+                    MAX(printf('%02d:%s',LENGTH(observed_ns),observed_ns)) OVER (
+                        PARTITION BY node,name,label ORDER BY seq
+                        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS high
+                FROM records WHERE kind='metric' AND node IS NOT NULL AND {ADMITTED.format('records')})
+            WHERE source_key=high''')
+        c.execute('''INSERT INTO sentinel_admitted_heads
+            SELECT w.node,w.name,w.label,w.seq,r.observed_ns,w.first_seq FROM (
+                SELECT node,name,label,MAX(seq) AS seq,MIN(seq) AS first_seq
+                FROM sentinel_admitted_winners GROUP BY node,name,label) AS w
+            JOIN records r ON r.seq=w.seq''')
+        c.execute(f'''CREATE TRIGGER sentinel_admitted_insert AFTER INSERT ON records
+            WHEN NEW.kind='metric' AND NEW.node IS NOT NULL AND {ADMITTED.format('NEW')} BEGIN
+            INSERT INTO sentinel_admitted_winners(node,name,label,seq)
+                SELECT NEW.node,NEW.name,NEW.label,NEW.seq WHERE NOT EXISTS (
+                    SELECT 1 FROM sentinel_admitted_heads h
+                    WHERE h.node=NEW.node AND h.name=NEW.name AND h.label=NEW.label
+                    AND (LENGTH(h.observed_ns)>LENGTH(NEW.observed_ns)
+                        OR (LENGTH(h.observed_ns)=LENGTH(NEW.observed_ns)
+                            AND (h.observed_ns>NEW.observed_ns
+                                OR (h.observed_ns=NEW.observed_ns AND h.seq>=NEW.seq)))));
+            INSERT INTO sentinel_admitted_heads(node,name,label,seq,observed_ns,first_seq)
+                VALUES(NEW.node,NEW.name,NEW.label,NEW.seq,NEW.observed_ns,NEW.seq)
+                ON CONFLICT(node,name,label) DO UPDATE SET
+                    seq=excluded.seq,observed_ns=excluded.observed_ns
+                WHERE LENGTH(excluded.observed_ns)>LENGTH(observed_ns)
+                    OR (LENGTH(excluded.observed_ns)=LENGTH(observed_ns)
+                        AND (excluded.observed_ns>observed_ns
+                            OR (excluded.observed_ns=observed_ns AND excluded.seq>seq)));
+        END''')
+        c.execute('CREATE TABLE sentinel_admitted_state (id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL)')
+        c.execute('INSERT INTO sentinel_admitted_state VALUES(1,1)')
+
     @contextmanager
     def db(self):
         c=sqlite3.connect(self.path,timeout=5)
@@ -308,22 +367,30 @@ class Store:
         cursor=high if at is None else at
         if at is None:
             when=str(time.time_ns())
-            rs=c.execute('''SELECT r.seq,r.record FROM sentinel_metric_heads h
+            rs=c.execute('''SELECT r.seq,r.record FROM sentinel_admitted_heads h
                 JOIN records r ON r.seq=h.seq ORDER BY h.node,h.name,h.label''').fetchall()
         else:
             receipt=c.execute('''SELECT received_ns FROM sentinel_receipt_highs
                 WHERE seq<=? ORDER BY seq DESC LIMIT 1''',(cursor,)).fetchone()
             when=receipt[0] if receipt else '0'
-            rs=c.execute('''SELECT r.seq,r.record FROM sentinel_metric_heads h
+            rs=c.execute('''SELECT r.seq,r.record FROM sentinel_admitted_heads h
                 JOIN records r ON r.seq=(
-                    SELECT w.seq FROM sentinel_metric_winners w
+                    SELECT w.seq FROM sentinel_admitted_winners w
                     WHERE w.node=h.node AND w.name=h.name AND w.label=h.label AND w.seq<=?
                     ORDER BY w.seq DESC LIMIT 1)
                 WHERE h.first_seq<=? ORDER BY h.node,h.name,h.label''',(cursor,cursor)).fetchall()
         logs=c.execute("SELECT seq,record FROM records INDEXED BY record_log_seq WHERE seq<=? AND kind='log' ORDER BY seq DESC LIMIT 40",(cursor,)).fetchall()
-        nodes={}; ttl=self.config['ttl_seconds']*10**9
+        # Listed nodes and fields come from every received row, so rejected ones stay visible.
+        nodes={}; ttl=self.config['ttl_seconds']*10**9; blocked={}
+        for node,name in c.execute('SELECT DISTINCT node,name FROM sentinel_metric_heads WHERE first_seq<=? ORDER BY node,name',(cursor,)).fetchall():
+            nodes.setdefault(node,[])
+            # The latest INSERTED row decides: if it was ahead of its receipt the field is unknown.
+            seq,received,observed,raw=c.execute('''SELECT seq,received_ns,observed_ns,record FROM records INDEXED BY record_node_field
+                WHERE kind='metric' AND node=? AND name=? AND seq<=? ORDER BY seq DESC LIMIT 1''',(node,name,cursor)).fetchone()
+            if not admitted(observed,received): blocked.setdefault(node,{})[name]=(seq,json.loads(raw))
         for seq,raw in rs:
-            r=json.loads(raw); node=r['data']['node_id']; nodes.setdefault(node,[]).append(r)
+            r=json.loads(raw); node=r['data']['node_id']
+            if r['name'] not in blocked.get(node,{}): nodes[node].append(r)
         seats=[]; binding=self.config['bindings']
         for node,points in sorted(nodes.items()):
             def pick(name):
@@ -338,7 +405,8 @@ class Store:
                 ones=[x['data']['label'] for x in p if x['value']=='1']; return ones[0] if len(ones)==1 else 'unknown'
             label=binding.get(node); presence=pick('openrig.seat.presence'); activity=pick('openrig.seat.activity')
             if presence!='running': activity='unknown'
-            newest=max(points,key=lambda x:int(x['observed_ns']));
+            # With a blocked field, report that field's own latest row as the factual sample.
+            newest=max(blocked[node].values(),key=lambda x:x[0])[1] if node in blocked else max(points,key=lambda x:int(x['observed_ns']))
             seats.append({'node_id':node,'seat':label,'team':self.seats[label]['team'] if label else 'unmapped','runtime':newest['data'].get('runtime'),'presence':presence,'activity':activity,'needs_input':pick('openrig.seat.needs_input'),'sample_ns':newest['observed_ns']})
         return {'cursor':cursor,'high_watermark':high,'as_of_ns':when,'mode':'observed' if at is None else 'replay','history_completeness':'unknown','ttl_seconds':self.config['ttl_seconds'],'seats':seats,'recent':[{'seq':s,**json.loads(r)} for s,r in logs],'communication_available':False}
 
