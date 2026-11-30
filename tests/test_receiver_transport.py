@@ -261,6 +261,35 @@ class HighDescriptors(Case):
             self.assertEqual(next_event(events), ('ping', {}))
 
 
+class StreamLifetime(Case):
+    SHORT = 3
+
+    def test_every_stream_ends_and_frees_its_slot_even_if_nothing_is_read(self):
+        launcher = ('import os,sys;sys.argv=sys.argv[1:];sys.path.insert(0,os.path.dirname(sys.argv[0]));'
+                    f'import sentinel;sentinel.STREAM_SECONDS={self.SHORT};sentinel.main()')
+        with receiver(self.folder, launcher=['-c', launcher]) as base:
+            started = time.monotonic()
+            held = [urllib.request.urlopen(base + '/api/v2/events', timeout=8) for _ in range(4)]
+            try:
+                self.assertEqual(fetch(base + '/api/v2/events')[0], 503)
+                reader = held[0]
+                first = next_snapshot(reader)
+                while reader.readline():  # ends only when the receiver closes
+                    self.assertLess(time.monotonic() - started, self.SHORT + 4)
+                self.assertGreaterEqual(time.monotonic() - started, self.SHORT)
+                time.sleep(1.5)  # the other three were never read
+                with stream(base) as again:
+                    self.assertEqual(next_snapshot(again), first)  # ordinary reconnect, same epoch
+            finally:
+                for response in held:
+                    response.close()
+
+    def test_default_lifetime_is_five_minutes(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import sentinel
+        self.assertEqual(sentinel.STREAM_SECONDS, 300)
+
+
 class DocumentNavigation(Case):
     CLICK = {'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-User': '?1'}
 

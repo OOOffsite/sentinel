@@ -27,6 +27,7 @@ MAX_BODY=2*1024*1024; MAX_POINTS=5376; MAX_LOGS=448
 # Fixed intake diagnostics. retryable mirrors the statuses the pinned exporter retries.
 RETRYABLE={429,502,503,504}
 MAX_STREAMS=4; PING_SECONDS=5  # browsers allow about six HTTP/1.x connections per host
+STREAM_SECONDS=300  # bounds slot tenure without acknowledgements; clients just reconnect
 INTAKE_CODES={'request_forbidden','unsupported_signal','unsupported_media','invalid_length','malformed_json','invalid_envelope','unsupported_scope','unsupported_record','source_mismatch','batch_limit','native_payload_invalid','invalid_batch','instance_changed','native_config_changed','journal_unavailable'}
 INTAKE_STAGES={'guard','route','headers','parse','validate','commit'}
 # Exact packaged routes only: never translate an arbitrary request path to a file.
@@ -385,7 +386,8 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None):
                     sent=None; ping_due=time.monotonic()+PING_SECONDS
                     # selectors, not select(): descriptors above FD_SETSIZE must not end the stream.
                     closed=selectors.DefaultSelector(); closed.register(self.connection,selectors.EVENT_READ)
-                    while True:
+                    expires=time.monotonic()+STREAM_SECONDS  # plus at most one 10s blocked write
+                    while time.monotonic()<expires:
                         if current!=sent:
                             data=canon({'schema_version':'1.0.0','epoch':epoch,**current})
                             self.wfile.write(f"event: snapshot\nid: {epoch}.{current['observation_cursor']}.{current['native_sample_id']}\ndata: {data}\n\n".encode()); sent=current

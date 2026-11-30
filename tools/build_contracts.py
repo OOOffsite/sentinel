@@ -45,7 +45,7 @@ api['paths']['/v1/logs']['post']['description']+=' Optional sentinel.openrig.nat
 dump('openapi.json',api)
 # Invalidation notices only; telemetry is still read through the snapshot routes.
 schema('stream-event.schema.json',obj({'schema_version':{'const':'1.0.0'},'epoch':token,'observation_cursor':integer,'native_sample_id':nullable(integer)}))
-api['paths']['/api/v2/events']={'get':{'operationId':'events','description':'Server-sent events. Named snapshot events (stream-event schema) on connect and after committed changes, named ping every 5 seconds. At most 4 streams. Not history replay; Last-Event-ID is ignored.','responses':{'200':{'description':'Event stream','content':{'text/event-stream':{'schema':ref('stream-event.schema.json')}}},'403':{'description':'Non-local request'},'503':{'description':'Stream capacity reached or journal unavailable'}}}}
+api['paths']['/api/v2/events']={'get':{'operationId':'events','description':'Server-sent events. Named snapshot events (stream-event schema) on connect and after committed changes, named ping every 5 seconds. At most 4 streams, each closed by the receiver after 300 seconds; reconnect normally. Not history replay; Last-Event-ID is ignored.','responses':{'200':{'description':'Event stream','content':{'text/event-stream':{'schema':ref('stream-event.schema.json')}}},'403':{'description':'Non-local request'},'503':{'description':'Stream capacity reached or journal unavailable'}}}}
 # Additive intake diagnostics: fixed fields only, status codes and success bodies unchanged.
 schema('intake-error.schema.json',obj({'error':string,'code':en(s.INTAKE_CODES),'stage':en(s.INTAKE_STAGES),'status':en({400,403,404,413,415,503}),'retryable':bool_schema}))
 for sig in ('logs','metrics'):

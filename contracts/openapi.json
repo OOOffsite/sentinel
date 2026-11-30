@@ -350,7 +350,7 @@
     "/api/v2/events": {
       "get": {
         "operationId": "events",
-        "description": "Server-sent events. Named snapshot events (stream-event schema) on connect and after committed changes, named ping every 5 seconds. At most 4 streams. Not history replay; Last-Event-ID is ignored.",
+        "description": "Server-sent events. Named snapshot events (stream-event schema) on connect and after committed changes, named ping every 5 seconds. At most 4 streams, each closed by the receiver after 300 seconds; reconnect normally. Not history replay; Last-Event-ID is ignored.",
         "responses": {
           "200": {
             "description": "Event stream",
