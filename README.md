@@ -63,7 +63,7 @@ Zero third-party Python runtime dependencies does not mean zero system requireme
 
 Install the `0.4.0` alpha release in a project-local virtual environment:
 
-The current source tree prepares **0.4.1.dev3**, an unpublished candidate with shared UI components and an optional [native metadata projection](docs/reference/native-evidence.md). The installation example below still targets the existing public release. Candidate verification uses a reviewed local wheel.
+The current source tree prepares **0.4.1.dev4**, an unpublished candidate with the optional [shared UNH overlay](docs/guides/unh-overlay.md), local port-publication support, and the existing [native metadata projection](docs/reference/native-evidence.md). The installation example below still targets the existing public release. Candidate verification uses a reviewed local wheel.
 
 ```bash
 python3 -m venv .venv

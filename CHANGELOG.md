@@ -2,6 +2,12 @@
 
 Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
 
+## 0.4.1.dev4 — local candidate, 2026-11-30 UTC
+
+- Add explicit `serve --unh-overlay` reuse of the shared loopback UHarnessv1 UI for the configured project. Preserve standalone behavior when disabled or absent and reserve the launcher footprint without replacing its UI.
+- Add strict `--public-origin` support for reviewed loopback port mappings, preserving local Host/Origin and exporter-only guards.
+- Preserve all existing data/configuration contracts and truthful native-evidence limits. No UNH service startup, runtime adoption or publication is implied.
+
 ## 0.4.1.dev3 — local candidate, 2026-11-24
 
 - Add opt-in, bounded native metadata collection in the existing pinned exporter process and an additive v2 snapshot API with replay-safe native storage.

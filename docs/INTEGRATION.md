@@ -48,3 +48,9 @@ M00 approval for source versions, integration repository, budget and security bo
 The local 0.4.1.dev3 candidate reuses the exact pinned upstream exporter in one process and its unchanged checkpoint transaction. Optional native metadata uses separate tables and an additive v2 read response; original v1 observation/configuration contracts remain intact. Immutable receipt anchors and persisted admission flags make replay stable under clock rollback and boot changes.
 
 OpenRig 0.7.21 exposes retained address-level outbox records and rig-filtered health episodes. These support receipt histograms and bounded health metadata, not seat graph edges, cross-pod traffic, a fleet health verdict, or acceptance. Global mission IDs do not prove project binding, so mission collection remains unsupported. See [native evidence](reference/native-evidence.md) for the reviewed source boundary, budget and migration plan. No replacement monitor, queue, orchestration or per-harness integration is introduced.
+
+## ADR-S03 — explicit shared UNH UI and local publication
+
+The dev4 candidate mounts the existing local UHarnessv1 overlay only with `serve --unh-overlay`, using the configured project identity before external script insertion. No wrapper server, control API, token transfer or harness adapter is introduced. Default and simulation behavior remain standalone. Live-page CSP permits only the exact shared script and fixed loopback frame origin, and the footer reserves its unmodified launcher footprint.
+
+An independent `--public-origin` option supports an explicitly reviewed loopback port mapping without weakening Host/Origin or exporter-only checks. It never trusts forwarding headers or changes bind address/configuration/journal identity. See [the integration and rollback guide](guides/unh-overlay.md) and [reuse assessment](research/DRTW-unh-overlay.md). Package capability, message delivery, runtime adoption and harness readiness remain separate evidence.

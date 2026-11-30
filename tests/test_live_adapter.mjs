@@ -39,7 +39,7 @@ function harness({cooperativeAbort=true}={}){
   async poll(){const timer=[...timers.values()].find(t=>t.repeat);timer.callback();await settle();}
  };
 }
-const fixtureStatus={version:'0.4.1.dev3',title:'Adapter fixture',project_id:'fixture',namespace:'test-only',bindings:1,last_received_ns:'1000000000000'};
+const fixtureStatus={version:'0.4.1.dev4',title:'Adapter fixture',project_id:'fixture',namespace:'test-only',bindings:1,last_received_ns:'1000000000000'};
 const fixtureRoster=[{seat:'foundation.lead',team:'foundation',runtime:'codex'}];
 const log=seq=>({seq,kind:'log',name:'openrig.seat.state',observed_ns:'1000000000000',data:{node_id:'test-node',label:'Fixture #'+seq}});
 const snapshot=(cursor=100,recent=[log(cursor)])=>({

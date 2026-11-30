@@ -1,6 +1,6 @@
 # Status and readiness
 
-Last reviewed: **2026-11-24**. This source tree prepares **0.4.1.dev3**, an unpublished development candidate following the **0.4.0** alpha. This page describes implementation readiness; GitHub release and PyPI records are the authority for publication status.
+Last reviewed: **2026-11-24**. This source tree prepares **0.4.1.dev4**, an unpublished development candidate following the **0.4.0** alpha. This page describes implementation readiness; GitHub release and PyPI records are the authority for publication status.
 
 ## Publication
 
@@ -10,7 +10,7 @@ Last reviewed: **2026-11-24**. This source tree prepares **0.4.1.dev3**, an unpu
 
 | Surface | Version / status |
 | --- | --- |
-| Python package | 0.4.1.dev3 candidate; published 0.4.0, Python 3.11+, zero third-party Python runtime dependencies |
+| Python package | 0.4.1.dev4 candidate; published 0.4.0, Python 3.11+, zero third-party Python runtime dependencies |
 | Observation contract | 1.1.0 |
 | Preserved simulation | 1.0.0, unchanged |
 | Project initialization | 1.0.0 |
@@ -52,3 +52,5 @@ Public documentation and package preparation do not establish Unified Live Harne
 The 0.4.0 release added the public README, consistent branding, marketing site, wiki, guides, reference catalog, static-site checks, and release packaging controls. The 0.4.1.dev1 candidate reuses shared native UI components across live observation, simulation, and the static preview, and includes their assets in the installable package. The 0.4.1.dev2 candidate adds a bounded desktop composition with all modules visible and compact observed controls in an in-flow footer; narrow viewports retain normal document scrolling. Observation contract 1.1.0 and simulation 1.0.0 remain unchanged; no implicit schema migration is introduced. See the [presentation parity record](design/live-observed-parity.md) for verification boundaries.
 
 Native evidence is an opt-in local candidate: retained transport receipts and rig-scoped health metadata only. Project mission indexing is unbound, immutable communication edges and accepted outcomes remain unavailable. See [the contract and enabling guide](reference/native-evidence.md).
+
+The dev4 candidate adds default-off shared UNH UI and explicit loopback publication flags. It leaves telemetry/configuration contracts unchanged. Overlay visibility establishes neither harness adoption nor service-control authority; see [the opt-in guide](guides/unh-overlay.md).

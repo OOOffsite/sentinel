@@ -184,3 +184,12 @@ sentinel-shell .footer-controls .icon-link:focus-visible{outline:2px solid var(-
  sentinel-shell[mode="observed"] .analytics-grid .tag{flex:0 0 auto;max-width:100%;white-space:normal;overflow-wrap:normal}
  sentinel-shell[mode="observed"] .analytics-grid .empty{padding:8px 0}
 }
+
+/* Reserve room for the unmodified shared UNH launcher; absent/disabled adds no space. */
+.sentinel-unh-mounted sentinel-shell .control-footer{min-height:80px;padding-right:190px}
+@media(min-width:1200px) and (min-height:760px){
+ .sentinel-unh-mounted sentinel-shell>.control-footer{flex-basis:80px;height:80px;min-height:80px}
+}
+@media(max-width:760px){
+ .sentinel-unh-mounted sentinel-shell .control-footer{padding-right:10px;padding-bottom:76px}
+}
