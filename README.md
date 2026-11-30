@@ -51,9 +51,11 @@ OpenRig remains the agent and queue authority. Sentinel does not launch agents, 
 | --- | --- | --- |
 | Python 3.11+ | Sentinel itself | No; provide a Python runtime. |
 | **OpenRig** | **Real fleet telemetry and managed agents** | No; install and verify separately. |
-| Node.js 22/24 | The upstream telemetry exporter | No; install separately. |
-| Pinned `openrig-telemetry` exporter | Sending supported observations to Sentinel | No; reviewed separately. |
+| Node.js 22/24 | The upstream telemetry exporter; regenerating the product preview | No; install separately. |
+| Pinned `openrig-telemetry` exporter | Sending supported observations to Sentinel | No; pinned in `package.json`. |
 | Git | Exporter checkout and project preparation | No; install separately. |
+| SQLite 3.25+ | Journal queries (window functions) | No; comes with the Python runtime. |
+| `curl` | The `sentinel-monitor` skill | No; install separately. |
 
 Zero third-party Python runtime dependencies does not mean zero system requirements. An empty local monitor can run without OpenRig; observing a real fleet requires it.
 
