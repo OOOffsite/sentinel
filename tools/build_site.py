@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit, urlunsplit
 
@@ -30,6 +32,10 @@ def walk(tokens):
 
 
 def build() -> None:
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    if json.loads((ROOT / "module.json").read_text())["version"] != version:
+        raise ValueError("Package and module versions disagree; refusing stale site labels")
+    escaped_version = html.escape(version)
     subprocess.run([sys.executable, str(ROOT / "tools/build_product_preview.py"), "--check"], check=True)
     # Refuse to erase a directory we did not create.
     if OUTPUT.is_symlink():
@@ -55,7 +61,9 @@ def build() -> None:
     homepage = (OUTPUT / "index.html").read_text()
     if homepage.count("<!-- PRODUCT_PREVIEW -->") != 1:
         raise ValueError("Homepage needs exactly one product preview slot")
-    (OUTPUT / "index.html").write_text(homepage.replace("<!-- PRODUCT_PREVIEW -->", fragment))
+    if "{{VERSION}}" not in homepage:
+        raise ValueError("Homepage needs the package version placeholder")
+    (OUTPUT / "index.html").write_text(homepage.replace("<!-- PRODUCT_PREVIEW -->", fragment).replace("{{VERSION}}", escaped_version))
     for source in sorted((ROOT / "site/assets").rglob("*")):
         if source.is_file() and source.suffix.lower() in {".css", ".js", ".svg", ".png", ".webp", ".ico", ".html", ".json", ".woff2"}:
             copy(source, OUTPUT / source.relative_to(ROOT / "site"))
@@ -75,7 +83,7 @@ def build() -> None:
     for source in sources:
         mapping[source.resolve()] = OUTPUT / source.relative_to(ROOT).with_suffix(".html")
     template = (ROOT / "site/docs-template.html").read_text()
-    for key in ("TITLE", "CONTENT", "TOC", "ROOT"):
+    for key in ("TITLE", "CONTENT", "TOC", "ROOT", "VERSION"):
         if "{{" + key + "}}" not in template:
             raise ValueError(f"Missing template placeholder: {key}")
     parser = MarkdownIt("commonmark", {"html": False}).enable("table")
@@ -113,8 +121,8 @@ def build() -> None:
                     raise ValueError(f"Unpublished link in {source.relative_to(ROOT)}: {value}")
                 token.attrSet(attr, urlunsplit(("", "", relative(mapping[target], page), url.query, url.fragment)))
         content = parser.renderer.render(tokens, parser.options, {})
-        values = {"TITLE": html.escape(title), "CONTENT": content, "TOC": "<ul>" + "".join(toc) + "</ul>", "ROOT": relative(OUTPUT, page) + "/"}
-        rendered = re.sub(r"\{\{(TITLE|CONTENT|TOC|ROOT)\}\}", lambda match: values[match[1]], template)
+        values = {"TITLE": html.escape(title), "CONTENT": content, "TOC": "<ul>" + "".join(toc) + "</ul>", "ROOT": relative(OUTPUT, page) + "/", "VERSION": escaped_version}
+        rendered = re.sub(r"\{\{(TITLE|CONTENT|TOC|ROOT|VERSION)\}\}", lambda match: values[match[1]], template)
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(rendered)
     print(f"Built {len(sources)} documentation pages into _site/")

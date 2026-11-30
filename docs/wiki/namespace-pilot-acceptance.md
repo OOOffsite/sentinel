@@ -58,6 +58,7 @@ All rows are **proposed operational interpretations**, with no completed impleme
 | SA-13 | Persistent history, source identity, replay/dedupe, upgrade and rollback survive restart and partial failure without fabricating activity. | S08-004, S08-015 | Throwaway migration/rollback fixtures, crash/replay checks and exact lifecycle target regression; actual pilot adoption remains separately scoped. |
 | SA-14 | Specialist teams use bounded ready-work activation and independent review; monitoring-agent inference is budgeted separately from deterministic collection. | S08-001, S08-007, S08-015 | Validate roster/mission schemas, exact scope leases, distinct reviewer, provider/model/effort routing and separate execution/observation receipts. |
 | SA-15 | After coherent accepted slices, bounded R&D/QA reviews feed a prioritized backlog; later GTM claims and assets have product evidence. | S08-012, S08-016, S08-017 | Record accessibility/security/cohesion/product-fit findings, explicit disposition and independent review before launch claims. |
+| SA-16 | Seven days of hot metadata followed by a queryable colder archive; no automatic archive deletion. | S08-004, S08-014, S08-015 | Verify archive manifests/checksums and query parity before hot eviction; test crash recovery, tier-boundary pagination, namespace authorization and unavailable archive behavior. |
 
 ## Specialized teams and activation
 
@@ -114,7 +115,7 @@ The documentation mission is continuous across checkpoints, not deferred until t
 | 0.8.4a0 | Measured performance, retention and focused refactoring | Fixed concurrent workload, declared budgets and replay/retention correctness |
 | 0.8.5a0 | Complete pilot and release candidate | Independent acceptance, installed package matrix, adoption/rollback evidence and documentation parity |
 
-These are checkpoints, not six promised public releases. Repair a failed checkpoint before proceeding. Public release cadence remains a decision gate.
+Publish every validated alpha checkpoint in this sequence. Each release still needs its implementation, independent acceptance, installed-package qualification, provenance and GitHub/PyPI readback. Repair a failed checkpoint before proceeding; a version bump cannot substitute for acceptance.
 
 ## Recovery integration boundary
 
@@ -124,11 +125,11 @@ The shared contract must distinguish registration intent, restart attempt/outcom
 
 ## Open decision gates
 
-- Telemetry allowlist, cadence and retention: metadata-only lifecycle/tool-category/outcome events, event-driven updates, five-second reconciliation and seven-day bounded retention are proposed, not yet selected. Prompt, transcript and tool-body collection is not presumed.
+- Telemetry remains metadata-only under the existing scope; expanded signal details and cadence need qualification. **Seven days of hot retention followed by an accessible colder archive is selected.** Archiving must preserve identity, replay and authorization; it is not deletion. No automatic archive expiration is selected.
 - Fix latency and resource budgets before optimization; record the host and workload so measurements are reproducible.
-- Select the first actual pilot projects and remote host/principal placements before adoption.
+- **Adoption order is selected: Sentinel → Lily AI → Formuoli → VSAD.** Each step requires isolated tests, a project-specific migration/rollback plan and preservation of its runtime controls. Remote host/principal placement still needs qualification.
 - Resolve exact provider/model/effort, initial active-seat cap, required startup writes and billing implications before fleet launch.
-- Select which verified alpha checkpoints receive GitHub/PyPI publication.
+- Database, cache and archive implementation will follow a DRTW comparison, including Redis; selecting a cache does not make it the durable event store.
 
 ## Documentation and delivery traceability
 
@@ -137,7 +138,7 @@ The repository wiki is canonical public documentation and is published by the ex
 | Requirement or decision | Canonical specification | PM key | Delivery evidence | Verification |
 | --- | --- | --- | --- | --- |
 | Shipped baseline | [0.7.0a0 release guide](../guides/release-0.7.0a0.md) | No PM key recorded | [Release v0.7.0a0](https://github.com/OOOffsite/sentinel/releases/tag/v0.7.0a0), commit `ea62f1e2e51403549050890115fd6adb4debde98` | [Installed artifact workflow](https://github.com/OOOffsite/sentinel/actions/runs/46400216388) |
-| SA-01…SA-15 | This acceptance plan and linked contract/design references | Pending; no external PM project configured for this work | No 0.8 implementation PR/commit/release | Proposed; no 0.8 passes |
+| SA-01…SA-16 | This acceptance plan and linked contract/design references | Pending; no external PM project configured for this work | No 0.8 implementation PR/commit/release | Proposed; no 0.8 passes |
 | Recovery observation | Joint UNH/Sentinel contract review | Pending | No recovery implementation claimed | Fields and failure tests pending |
 | Wiki parity | [Wiki index](index.md), repository docs and existing Pages workflow | Not applicable | Documentation publication tracked separately from feature delivery | Site build/link checks plus published-page readback |
 

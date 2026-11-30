@@ -14,7 +14,7 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 | [Operations](guides/operations.md) | Connect the exporter, bind identities, preserve history, and troubleshoot. |
 | [GitHub Pages](guides/github-pages.md) | Build and publish the static knowledge site. |
 | [Release preparation](guides/releasing.md) | Build and validate distributions for GitHub and PyPI. |
-| [0.7.0a0 prerelease guide](guides/release-0.7.0a0.md) | Prepare optional GitHub/desktop sources; distinguish implemented code from pending acceptance and publication. |
+| [0.7.0a0 prerelease guide](guides/release-0.7.0a0.md) | Configure optional GitHub/desktop sources; review published artifacts, acceptance evidence and source limits. |
 
 ## Wiki
 
@@ -44,11 +44,7 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 - [Source-to-UI capability audit](design/async-capability-matrix.md)
 - [Independent evidence source contract](design/evidence-sources-v3.md)
 
-Upcoming package target **0.7.0a0**; observation contract **1.1.0** and preserved
-simulation contract **1.0.0** remain unchanged. Its adapter and UI code is
-implemented, with final integration, acceptance and publication pending. The
-0.6.0 and earlier release records below remain historical; they do not qualify
-the new source domains.
+Published prerelease **0.7.0a0** adds optional GitHub/desktop evidence and the coverage API; observation contract **1.1.0** and preserved simulation contract **1.0.0** remain unchanged. See the [release guide](guides/release-0.7.0a0.md) for artifact, installed-package and browser evidence and remaining limitations. The 0.6.0 and earlier records below remain historical; they do not qualify the new source domains.
 
 - [0.6.0 async repair upgrade guide](guides/release-0.6.0.md)
 - [0.5.0 upgrade and release provenance](guides/release-0.5.0.md)
