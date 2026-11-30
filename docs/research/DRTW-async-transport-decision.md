@@ -75,6 +75,13 @@ SQLite connection/transaction while waiting. Emit only after successful commit;
 rollback and deduplicated inputs cannot claim a new committed cursor. A reconnect
 always gets current counters; Last-Event-ID does not imply historical replay.
 
+Review follow-up: use the platform's default selector so sockets above the
+`select()` descriptor limit remain supported. Rotate streams after a bounded
+five-minute lifetime so a connected client that stops reading cannot hold a slot
+indefinitely. Clients reconnect and resynchronize through their existing fallback;
+this does not add acknowledgment or delivery guarantees. Verify the implemented
+deadline and socket-write bound together before claiming a maximum slot tenure.
+
 The browser keeps one EventSource while visible and following live. A leading
 throttle (at most one snapshot read per second) and one trailing dirty flag prevent
 both abort starvation and lost updates. User seek/pause/follow retains explicit
@@ -128,6 +135,11 @@ a separately versioned receiver-readable diagnostic projection and its UI mappin
 require a small reviewed contract before implementation; error bodies alone do
 not complete failure visibility. Diagnostics are operational observations, not
 telemetry records, source identity, or proof of delivery.
+
+The [receiver intake counter contract](../design/receiver-intake-diagnostics.md)
+now defines that projection, including its completion boundary, request counting,
+concurrent reads, resets and browser independence. Contract adoption does not
+establish implementation or release acceptance.
 
 A reproduced legacy projection bug lets one future source timestamp mask later
 correct samples. Fix it in a separate tested slice without rejecting input or
