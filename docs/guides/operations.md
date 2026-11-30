@@ -67,6 +67,45 @@ Read `/api/v1/status`, `/api/v1/snapshot`, and exporter output. Compare source t
 | No journal advancement | Exporter output, supported signals, source coverage, response errors. |
 | Port already in use | Choose another free loopback port; do not stop an unrelated process. |
 | Incomplete preparation | Inspect generated receipts, worktrees, branches before retry. |
+| Fresh API, blank or broken dashboard | Compare the running receiver version with the installed package and the HTML's required asset routes. API receipt does not prove UI delivery. |
+| Browser says `local requests only` | Capture the actual request Host, Origin and Sec-Fetch-Site headers. Use the configured loopback origin; do not remove request guards or infer the cause from a separate command-line request. |
+
+## Upgrade a running consumer
+
+A package release does not upgrade an already running Python process. Replacing
+source or installed files beneath a receiver can combine an older route table
+with newer HTML or JavaScript. A working `/api/v1/status` endpoint can coexist
+with a broken dashboard. Check the version returned by that endpoint against the
+interpreter and package used to launch the process; an installed-package version
+alone is not runtime adoption evidence.
+
+Prepare the candidate wheel in a separate environment and verify its hash, CLI,
+packaged resources and compatibility before switching. Keep the old environment
+intact for rollback. Coordinate with the consumer owner and preserve any active
+pilot or deployment boundary.
+
+For an authorized switch:
+
+1. Record the receiver/exporter invocations, package and upstream hashes, journal
+   cursor, native sample ID, namespace and verified identity bindings. Keep secrets
+   out of the receipt.
+2. Stop the owned exporter and receiver, preserving their configuration and
+   checkpoint. Back up SQLite with its online backup API or a consistent stopped
+   backup, including its WAL state. Do not change identity or reset history.
+3. Start one receiver from the verified candidate environment against the same
+   configuration and journal. Start one exporter with the original pinned source,
+   checkpoint and checkpoint-bound flags. Leave OpenRig and agent sessions alone.
+4. Verify the running version, HTML, every referenced asset, and the appropriate
+   snapshot API. Reload the browser and capture network/console failures. Compare
+   two committed snapshots and rendered native samples; test pause/replay and
+   return to live. A newer native sample need not advance the legacy cursor.
+5. Record acceptance or roll back to the preserved environment and invocation.
+   Confirm legacy history, configuration and checkpoint identity after either
+   outcome. Do not run old and new exporters concurrently against one checkpoint.
+
+Project-owned HTML may need a reviewed update when its packaged component API
+changes. Preserve project additions and the original entry hash; do not blindly
+replace it with a newly materialized template.
 
 ## Backup and rollback
 
