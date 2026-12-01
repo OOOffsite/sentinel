@@ -40,6 +40,38 @@ Executable scripts must come from the same origin; inline JavaScript is not perm
 
 History limits are 1–500. Cursors are nonnegative integers and can have holes. A status response does not prove the source is reachable. Snapshot communication is explicitly unavailable.
 
+## Shared namespace reads — development source
+
+The `0.8.0a0` source candidate includes an explicit shared receiver. It uses one
+journal per registered namespace and preserves the existing response schemas.
+Start it through the [namespace CLI](../design/namespace-vertical-slice.md);
+the published single-project receiver does not infer this mode.
+
+| Method | Route | Projection |
+| --- | --- | --- |
+| GET | `/api/v1/namespaces/{namespace}/status` | Namespace journal status. |
+| GET | `/api/v1/namespaces/{namespace}/roster` | Declared namespace seats. |
+| GET | `/api/v1/namespaces/{namespace}/history?after=0&limit=100` | Retained observations with namespace-local continuation. |
+| GET | `/api/v2/namespaces/{namespace}/snapshot?at=N` | Existing native-aware snapshot at that namespace's observation cursor; omit `at` for current. |
+| GET | `/api/v3/namespaces/{namespace}/coverage` | Current coverage derived from that namespace's store. No query parameters. |
+
+Namespace IDs match `[a-z][a-z0-9-]{0,62}` exactly. Unknown namespaces and
+unsupported route/version combinations return 404; encoded IDs do not select a
+different namespace. History and snapshot query rules remain unchanged. A cursor
+from one namespace is not a cursor into another. The existing v1 namespaced
+snapshot and notification routes remain available as described in the
+[vertical slice](../design/namespace-vertical-slice.md).
+
+Namespaced intake, independent source evidence and project-hook endpoints are
+not provided by this slice. Coverage therefore describes only configured and
+retained evidence actually available in its store. A successful coverage read
+does not establish source health, remote authorization or full fleet capacity.
+
+The [MCP adapter](mcp.md#receiver-modes) selects these five projections only with
+explicit `--mode shared`; its project, namespace and receiver origin stay fixed
+at startup. The interactive reference uses separate fictional namespace journals
+to demonstrate the same paths without contacting a live receiver.
+
 ## Ingestion routes
 
 `POST /v1/logs` and `POST /v1/metrics` accept only the allowlisted exporter scope-v1 OTLP HTTP JSON subset from the configured namespace and bound exporter instance. Maximum body: 2 MiB. No protobuf, compression, or traces. This is not a general OTLP collector.

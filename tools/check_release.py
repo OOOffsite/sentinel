@@ -152,6 +152,10 @@ def check(directory: Path, require_publishable: bool) -> dict:
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "web" / "assets").rglob("*") if path.is_file()]
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "contracts").iterdir() if path.is_file()]
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "examples" / "project").rglob("*") if path.is_file()]
+    must_ship += ['tools/ai_suite.py', 'tools/evaluate_suite.py']
+    must_ship += [str(path.relative_to(ROOT)) for directory in ('skills', 'suite', 'evals')
+                  for path in (ROOT / 'plugin' / directory).rglob('*')
+                  if path.is_file() and path.suffix in {'.md', '.json'}]
     # Research plans link to nested lane reports; a wheel must preserve those
     # targets just as the recursive source distribution does.
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "docs" / "research").rglob("*.md") if path.is_file()]

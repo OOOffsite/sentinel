@@ -103,4 +103,26 @@ api['paths']['/api/v3/hooks']={'get':{'operationId':'hookEvidence',
  'responses':{'200':{'description':'Independent hook metadata; current means recent receipt only','content':{'application/json':{'schema':ref('hook-evidence.schema.json')}}},
  '400':{'description':'Invalid query'},'403':{'description':'Non-local request'},'404':{'description':'Hook directory not configured'},
  '503':{'description':'Hook source invalid or binding changed','content':{'application/json':{'schema':ref('hook-evidence.schema.json')}}}}}}
+# Shared MCP reads reuse existing wire contracts; registration and source
+# collection are deliberately outside this additive read-only surface.
+for path,name,operation,params in [
+ ('/api/v1/namespaces/{namespace}/status','status','namespaceStatus',[]),
+ ('/api/v1/namespaces/{namespace}/roster','roster','namespaceRoster',[]),
+ ('/api/v1/namespaces/{namespace}/history','history','namespaceHistory',['after','limit']),
+ ('/api/v2/namespaces/{namespace}/snapshot','snapshot-v2','namespaceSnapshotV2',['at']),
+ ('/api/v3/namespaces/{namespace}/coverage','coverage-v3','namespaceCoverage',[]),
+]:
+ parameters=[{'name':'namespace','in':'path','required':True,
+  'description':'Explicit registered stable namespace ID; no default or display-name lookup. Unknown, missing or encoded IDs return 404.',
+  'schema':{'type':'string','pattern':'^[a-z][a-z0-9-]{0,62}$'},'example':'orbit'}]
+ parameters.extend({'name':p,'in':'query','schema':
+  {'type':'integer','minimum':1,'maximum':500,'default':100} if p=='limit' else
+  {**safe_revision,**({'default':0} if p=='after' else {})}} for p in params)
+ api['paths'][path]={'get':{'operationId':operation,
+  'description':'Shared-server development read for one explicitly registered namespace. Separate journals, cursors and exporter bindings; no implicit namespace, source configuration or collection. Namespaced intake, independent evidence and hooks are unavailable. Snapshot at uses this namespace\'s observation cursor. Unknown, missing or encoded namespace IDs return 404; unknown/repeated/invalid query parameters return 400.',
+  'parameters':parameters,'responses':{
+   '200':{'description':'Namespace-bound retained metadata','content':{'application/json':{'schema':ref(name+'.schema.json')}}},
+   '400':{'description':'Invalid cursor/query'},'403':{'description':'Non-local request'},
+   '404':{'description':'Unknown, missing or invalid namespace; no fallback'},
+   '503':{'description':'Namespace journal unavailable'}}}}
 dump('openapi.json',api)

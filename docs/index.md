@@ -15,6 +15,7 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 | [Optional OpenRig coverage card](guides/openrig-companion.md) | Review the pinned, default-off upstream source patch and its separate activation. |
 | [Operations](guides/operations.md) | Connect the exporter, bind identities, preserve history, and troubleshoot. |
 | [MCP client setup](guides/mcp.md) | Development read-only stdio adapter, binding, limits and removal. |
+| [Specialist suite](guides/specialist-suite.md) | Select a role, retrieve a reusable prompt and evaluate bounded evidence decisions offline. |
 | [Interactive API explorer](guides/api-explorer.md) | Browse schemas and execute labeled fixture requests. |
 | [GitHub Pages](guides/github-pages.md) | Build and publish the static knowledge site. |
 | [Release preparation](guides/releasing.md) | Build and validate distributions for GitHub and PyPI. |

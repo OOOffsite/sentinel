@@ -1,0 +1,87 @@
+{
+  "schema_version": "sentinel.ai-suite/1",
+  "roles": [
+    {
+      "id": "sentinel-monitor",
+      "title": "Observe a fleet",
+      "description": "Read Sentinel observations and explain coverage without changing agents or queues.",
+      "path": "plugin/skills/sentinel-monitor/SKILL.md"
+    },
+    {
+      "id": "sentinel-setup",
+      "title": "Prepare local monitoring",
+      "description": "Use the shared project-local plan, apply, verify and owned-removal workflow.",
+      "path": "plugin/skills/sentinel-setup/SKILL.md"
+    },
+    {
+      "id": "sentinel-namespace-inspector",
+      "title": "Inspect one namespace",
+      "description": "Verify an explicitly selected namespace and read only its supported projections.",
+      "path": "plugin/skills/sentinel-namespace-inspector/SKILL.md"
+    },
+    {
+      "id": "sentinel-evidence-triage",
+      "title": "Explain missing or conflicting evidence",
+      "description": "Separate identity, admission, freshness and coverage gaps without inventing activity.",
+      "path": "plugin/skills/sentinel-evidence-triage/SKILL.md"
+    },
+    {
+      "id": "sentinel-integration-review",
+      "title": "Review an integration boundary",
+      "description": "Compare source, exporter, retained fields and consumer claims against adopted contracts.",
+      "path": "plugin/skills/sentinel-integration-review/SKILL.md"
+    }
+  ],
+  "commands": [
+    {
+      "id": "inspect-namespace",
+      "title": "Inspect namespace evidence",
+      "description": "A reusable prompt for one explicitly bound namespace and a bounded observation read.",
+      "path": "plugin/suite/commands/inspect-namespace.md"
+    },
+    {
+      "id": "triage-evidence",
+      "title": "Triage an evidence discrepancy",
+      "description": "A reusable prompt for explaining stale, missing, rejected or conflicting telemetry.",
+      "path": "plugin/suite/commands/triage-evidence.md"
+    },
+    {
+      "id": "plan-project-setup",
+      "title": "Preview project setup",
+      "description": "A reusable prompt that produces a project-local setup plan without applying it.",
+      "path": "plugin/suite/commands/plan-project-setup.md"
+    },
+    {
+      "id": "review-integration",
+      "title": "Review a proposed integration",
+      "description": "A reusable prompt for a scoped contract, provenance and compatibility review.",
+      "path": "plugin/suite/commands/review-integration.md"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "identity-before-interpretation",
+      "title": "Bind identity before reading meaning",
+      "description": "Record the expected and returned scope, keeping stable identities apart from display names.",
+      "path": "plugin/suite/patterns/identity-before-interpretation.md"
+    },
+    {
+      "id": "freshness-and-admission",
+      "title": "Separate the evidence clocks",
+      "description": "Distinguish source time, receipt time, admission, read time and domain availability.",
+      "path": "plugin/suite/patterns/freshness-and-admission.md"
+    },
+    {
+      "id": "source-to-claim",
+      "title": "Trace a claim to retained evidence",
+      "description": "Show where a fact was collected, omitted, normalized or projected before interpreting it.",
+      "path": "plugin/suite/patterns/source-to-claim.md"
+    },
+    {
+      "id": "read-only-handoff",
+      "title": "Hand off an observation without implying execution",
+      "description": "Keep findings, missing proof and proposed owner actions separate in a concise handoff.",
+      "path": "plugin/suite/patterns/read-only-handoff.md"
+    }
+  ]
+}

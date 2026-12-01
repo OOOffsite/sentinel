@@ -66,3 +66,22 @@ See the [MCP guide](../guides/mcp.md), [MCP reference](../reference/mcp.md) and
 [architecture](../design/mcp-architecture.md). The 0.8 release gate additionally
 requires namespace registration and a two-project server/UI slice; this adapter
 alone does not satisfy that milestone.
+
+## Source increment: prompts and shared receiver mode
+
+The specialist-suite increment reuses the selected SDK's `on_list_prompts` and
+`on_get_prompt` callbacks plus the existing static resource mechanism. Four
+no-argument prompts load from one versioned role/command/pattern catalog; neither
+retrieval nor catalog discovery performs a receiver read. No new framework or
+runtime dependency is introduced. Offline behavior evaluations use typed claims
+and action intents with a separate candidate-input export, rather than matching
+phrases in generated prose.
+
+Explicit `--mode shared` reuses the existing per-namespace stores and unchanged
+wire schemas. Two additive shared read routes supply v2 snapshot and v3 coverage;
+v1 clients and ingest behavior are preserved. Coverage/epoch checks are retained,
+and unsupported shared intake/evidence stay unavailable. The
+[mode reference](../reference/mcp.md#receiver-modes) and
+[focused verification](../reference/mcp-verification.md#specialist-suite-and-shared-mode-increment)
+record implementation and limits. Installation, publication and live adoption
+are separate gates; this is a bounded extension of the adopted decision.

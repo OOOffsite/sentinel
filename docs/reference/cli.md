@@ -277,6 +277,13 @@ agents and does not share `init`'s in-place ownership/undo model. Read
 
 ## sentinel-mcp
 
+`--url`, `--project` and `--namespace` bind the process to one expected receiver.
+`--mode legacy` is the default; use explicit `--mode shared` for versioned
+namespace routes. The binding is immutable for that process. Prompts/resources
+need no receiver read; read tools verify coverage identity and epoch. See the
+[MCP mode matrix](mcp.md#receiver-modes) for the five supported shared projections
+and unavailable shared intake/evidence.
+
 **Development, `mcp` extra.** The stdio server exposes seven bounded read tools
 and static contract resources. It does not initialize projects, install hooks,
 launch agents or forward SSE. Follow the [MCP installation guide](../guides/mcp.md)

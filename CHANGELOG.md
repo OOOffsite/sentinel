@@ -9,6 +9,14 @@ Release notes describe shipped behavior and its limits. See GitHub release asset
 - Add strict namespace-scoped routes, fixture SSE snapshots and a keyboard
   accessible namespace selector. Remote access, authentication, real-project
   registration and service activation remain out of scope.
+- Add explicit shared-mode MCP routing for status, roster, history, native-aware
+  snapshots and coverage while preserving legacy defaults. Shared intake and
+  independent source evidence remain unavailable.
+- Package five specialist skills, four reusable command prompts and four
+  evidence patterns behind a bounded catalog. MCP prompt/resource retrieval is
+  static and grants no execution authority.
+- Add eight offline behavioral cases and a strict structured-response scorer,
+  plus isolated namespace examples in the existing API reference.
 
 ## 0.7.1a0 — unreleased recovery-observer candidate
 

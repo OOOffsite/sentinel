@@ -26,6 +26,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 REGISTRY_VERSION = "1.0.0"
 IDENTIFIER = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
+READ_RESOURCES = {
+    "v1": {name: name for name in ("status", "roster", "snapshot", "history", "events")},
+    "v2": {"snapshot": "snapshot-v2"},
+    "v3": {"coverage": "coverage"},
+}
 
 
 def canonical(value):
@@ -103,14 +108,15 @@ def _route(path):
     """Return (namespace, resource), rejecting encoded separators and extra paths."""
     parsed = urlsplit(path)
     raw = parsed.path.split("/")
-    if len(raw) != 6 or raw[:4] != ["", "api", "v1", "namespaces"]:
+    if (len(raw) != 6 or raw[:2] != ["", "api"] or raw[3] != "namespaces"
+            or raw[2] not in READ_RESOURCES):
         return None
     encoded_namespace = raw[4]
     namespace = unquote(encoded_namespace)
     if encoded_namespace != namespace or not IDENTIFIER.fullmatch(namespace):
         return None
-    resource = raw[5]
-    if resource not in {"status", "roster", "snapshot", "history", "events"}:
+    resource = READ_RESOURCES[raw[2]].get(raw[5])
+    if resource is None:
         return None
     return namespace, resource
 
@@ -141,6 +147,7 @@ def serve(registry: Registry, port: int):
     if not isinstance(port, int) or not 1 <= port <= 65535:
         raise ValueError("invalid port")
     epoch = secrets.token_hex(8)
+    module_version = json.loads((ROOT / "module.json").read_text())["version"]
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
     web = {
         "/": (ROOT / "web/namespaces.html", "text/html; charset=utf-8"),
@@ -202,10 +209,14 @@ def serve(registry: Registry, port: int):
                 if resource == "roster":
                     if query: raise ValueError()
                     return self.send_json(200, store.config["roster"])
-                if resource == "snapshot":
+                if resource in {"snapshot", "snapshot-v2"}:
                     if set(query) - {"at"}: raise ValueError()
                     at = _int_query(query, "at", 0, 0, 9007199254740991) if "at" in query else None
-                    return self.send_json(200, store.snapshot(at))
+                    projection = store.snapshot_v2 if resource == "snapshot-v2" else store.snapshot
+                    return self.send_json(200, projection(at))
+                if resource == "coverage":
+                    if query: raise ValueError()
+                    return self.send_json(200, store.coverage(epoch, module_version))
                 if resource == "history":
                     if set(query) - {"after", "limit"}: raise ValueError()
                     return self.send_json(200, store.history(_int_query(query, "after", 0, 0, 9007199254740991), _int_query(query, "limit", 100, 1, 500)))

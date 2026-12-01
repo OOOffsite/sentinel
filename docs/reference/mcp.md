@@ -27,6 +27,28 @@ Tools advertise `readOnlyHint: true`, `destructiveHint: false`,
 local, nonmutating surface; they are not permission grants. Read results can
 change with time and source updates.
 
+## Receiver modes
+
+Mode is selected once using `--mode legacy` (default) or `--mode shared`. The
+seven tool names, arguments and success/error envelopes stay unchanged. Shared
+mode adds `/namespaces/<id>` after the API version; it never changes namespace
+per call or falls back to a legacy route. Both modes retain coverage identity,
+nested identity, schema, deadline and receiver-epoch checks.
+
+| Tool | Shared path | Shared source support |
+| --- | --- | --- |
+| `sentinel_status` | `/api/v1/namespaces/<id>/status` | Existing status projection. |
+| `sentinel_roster` | `/api/v1/namespaces/<id>/roster` | Declared roster only. |
+| `sentinel_history` | `/api/v1/namespaces/<id>/history` | Independent namespace journal/cursor. |
+| `sentinel_snapshot` | `/api/v2/namespaces/<id>/snapshot` | Existing v2 wrapper; unchanged v1 observation plus native waiting/retained state. |
+| `sentinel_coverage` | `/api/v3/namespaces/<id>/coverage` | Namespace-bound identity, counters and process epoch. |
+| `sentinel_intake` | `/api/v2/namespaces/<id>/intake` | Unavailable in this shared slice (404). |
+| `sentinel_evidence` | `/api/v3/namespaces/<id>/evidence` | Unavailable in this shared slice (404). |
+
+The original `/api/v1/namespaces/<id>/snapshot` remains v1 for existing consumers;
+MCP never presents that body as v2. The shared server's one-frame event endpoint
+is not an MCP stream. Routing and identity checks are not tenant authentication.
+
 ## Results and identity
 
 The [success envelope](../../contracts/mcp-read.schema.json) has the shape below.
@@ -82,12 +104,29 @@ public schemas. `resources/list` enumerates the exact allowlist. These are
 installed contracts, not proof of the running receiver's version. Unknown URIs
 return resource-not-found (`-32002`); arbitrary filesystem reads are unavailable.
 
+`sentinel://suite/catalog` exposes the installed role/command/pattern index.
+`sentinel://suite/{roles,commands,patterns}/<id>` entries are exact allowlisted
+Markdown resources; a URI is never treated as a filesystem path.
+
 The official SDK owns framing, negotiation and protocol errors. Both its current
-client mode and legacy session negotiation are tested over actual stdio. Only
-tools and static resources are exposed; prompts, sampling, subscriptions,
-notifications, tasks, SSE forwarding and remote HTTP MCP are not implemented.
+client mode and legacy session negotiation are tested over actual stdio.
+Sampling, subscriptions, notifications, tasks, SSE forwarding and remote HTTP
+MCP are not implemented.
 Stdout is reserved for protocol traffic. Normal client disconnect ends the
 process; cancellation does not abandon an unbounded background reader.
+
+## Prompts
+
+`prompts/list` advertises four fixed commands from the packaged suite:
+`inspect-namespace`, `triage-evidence`, `plan-project-setup` and
+`review-integration`. `prompts/get` accepts the name and absent/empty arguments;
+unknown names or nonempty arguments return `-32602` with a fixed message.
+Each result is one user-role text message with validated startup project,
+namespace and receiver mode, evidence-handling constraints and the command
+template. It contains no receiver result. Prompt retrieval performs no network
+read, file mutation, sampling, source collection or tool execution, and grants
+no setup/control permission. The consuming client remains responsible for its
+actions. See the [suite guide](../guides/specialist-suite.md).
 
 For the HTTP surface, use [API reference](api.md) and the
 [fixture explorer](../../site/api/index.html). For hooks, daemons, IPC and A2A,

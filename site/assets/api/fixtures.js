@@ -3,7 +3,7 @@
 export const FIXTURE_ORIGIN = 'https://sentinel-fixture.invalid';
 export const SCENARIOS = Object.freeze({
   fresh: 'Admitted samples are inside the 90-second TTL. Missing fields stay unknown; optional evidence sources remain disabled.',
-  stale: 'The synthetic clock advances beyond the TTL. Seat fields become unknown and native evidence is explicitly stale.',
+  stale: 'The synthetic clock advances beyond the TTL. Seat fields become unknown; retained native evidence is stale and absent native evidence stays waiting.',
   unavailable: 'Journal-dependent reads and intake return a synthetic 503. A failure is never replaced with a success-shaped empty result.',
   replay: 'Snapshot reads use retained observation cursor 3 by default. Cursor 0 shows the empty historical boundary; source revisions use a separate cursor.',
   rejected: 'Intake returns a synthetic 403 request_forbidden envelope. Reads still work; no request is sent or committed.',
@@ -15,17 +15,35 @@ const json = (body, status, scenario) => new Response(JSON.stringify(body, null,
   headers: {'content-type': 'application/json', 'x-sentinel-fixture': scenario, 'cache-control': 'no-store'},
 });
 const invalidQuery = scenario => json({error: 'invalid query'}, 400, scenario);
+const notFound = scenario => json({error: 'unknown or invalid namespace route'}, 404, scenario);
 const intakeError = (status, code, stage, error, scenario) => json({error, code, stage, status, retryable: status === 503}, status, scenario);
 
 /** Pure route selection over frozen examples; unknown destinations fail closed. */
 export function fixtureResponse(input, init, scenario, data) {
   if (!Object.hasOwn(SCENARIOS, scenario)) throw new Error('Unknown fixture scenario');
-  const url = new URL(typeof input === 'string' ? input : input.url);
+  const raw = typeof input === 'string' ? input : input.url;
+  const url = new URL(raw);
   if (url.origin !== FIXTURE_ORIGIN || url.username || url.password || url.hash || url.href.length > 2048) {
     throw new Error('Fixture sandbox refused this destination. No request was sent.');
   }
   const method = (init?.method || input?.method || 'GET').toLowerCase();
-  const operation = data.spec.paths[url.pathname]?.[method];
+  // Inspect the supplied path before WHATWG URL dot-segment/backslash cleanup.
+  // A malformed namespace request must never become a legacy default read.
+  const rawPath = raw.match(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*([^?#]*)/i)?.[1] || '/';
+  const shared = /^\/api\/v[123][\/\\]namespaces(?:[\/\\]|$)/.test(rawPath);
+  let route = url.pathname, scoped;
+  if (shared) {
+    if (method !== 'get') throw new Error('Fixture sandbox refused an undocumented operation. No request was sent.');
+    const match = /^\/api\/(v[123])\/namespaces\/([a-z][a-z0-9-]{0,62})\/(status|roster|history|snapshot|coverage)$/.exec(rawPath);
+    if (rawPath !== url.pathname || !match) return notFound(scenario);
+    route = `/api/${match[1]}/namespaces/{namespace}/${match[3]}`;
+    if (!Object.hasOwn(data.examples.namespaces, match[2]) || !data.spec.paths[route]?.get) return notFound(scenario);
+    scoped = data.examples.namespaces[match[2]];
+    // Mirror the shared receiver's strict, at-most-two-field query parsing.
+    const fields = url.search.slice(1).split('&');
+    if (url.search && (fields.length > 2 || fields.some(field => !field.includes('=')))) return invalidQuery(scenario);
+  }
+  const operation = data.spec.paths[route]?.[method];
   if (!operation) throw new Error('Fixture sandbox refused an undocumented operation. No request was sent.');
   const params = operation.parameters || [];
   for (const [name, value] of url.searchParams) {
@@ -34,6 +52,23 @@ export function fixtureResponse(input, init, scenario, data) {
     if (!parameter || url.searchParams.getAll(name).length !== 1 || !/^(0|[1-9][0-9]*)$/.test(value) ||
         !Number.isSafeInteger(numeric) || numeric < parameter.schema.minimum ||
         numeric > (parameter.schema.maximum ?? Number.MAX_SAFE_INTEGER)) return invalidQuery(scenario);
+  }
+  if (scoped) {
+    if (scenario === 'unavailable' && !route.endsWith('/roster')) {
+      return json({error: 'journal unavailable'}, 503, scenario);
+    }
+    if (route.endsWith('/history')) {
+      const after = Number(url.searchParams.get('after') || 0);
+      const limit = Number(url.searchParams.get('limit') || 100);
+      const remaining = scoped.fresh[route].rows.filter(row => row.seq > after);
+      const rows = copy(remaining.slice(0, limit));
+      return json({rows, next_cursor: rows.at(-1)?.seq ?? after, has_more: remaining.length > limit}, 200, scenario);
+    }
+    if (route.endsWith('/snapshot') && (url.searchParams.has('at') || scenario === 'replay')) {
+      const replay = scoped.replays[url.searchParams.get('at') ?? '3']?.[route];
+      return replay ? json(copy(replay), 200, scenario) : invalidQuery(scenario);
+    }
+    return json(copy(scoped[scenario === 'stale' ? 'stale' : 'fresh'][route]), 200, scenario);
   }
   if (method === 'post') {
     if (scenario === 'rejected') return intakeError(403, 'request_forbidden', 'guard', 'local requests only', scenario);

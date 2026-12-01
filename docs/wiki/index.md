@@ -10,6 +10,7 @@ The wiki lives alongside the code and is published with the site. Documentation 
 - [Observation model](observation-model.md): identity, freshness, replay, and uncertainty.
 - [Source coverage](../reference/source-coverage.md): source routes, retained fields, unsupported data and missing-data decisions.
 - [MCP architecture](../design/mcp-architecture.md): editable UML, bounded reads and agentic integration boundaries.
+- [Specialist suite](../guides/specialist-suite.md): skill/role catalog, prompts, evidence patterns and offline behavior evaluation.
 - [Interactive API explorer](../../site/api/index.html): rendered schemas and synthetic request/state examples.
 - [Integration decision](../INTEGRATION.md): ADR-S01 and proposed enhancements.
 - [OpenRig compatibility plan](../design/openrig-compatibility-refactor-plan.md): source-backed proposals for the existing UI, with version and acceptance limits.

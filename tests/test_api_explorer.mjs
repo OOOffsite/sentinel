@@ -10,6 +10,125 @@ import {fixtureResponse, fixtureFetch, FIXTURE_ORIGIN, SCENARIOS} from '../site/
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const request = (route, scenario = 'fresh', init = {}) => fixtureResponse(FIXTURE_ORIGIN + route, init, scenario, data);
+const sharedRoute = (version, namespace, resource) => `/api/v${version}/namespaces/${namespace}/${resource}`;
+
+test('shared reads reuse wire schemas with explicit namespace and bounded queries', () => {
+  const expected = [[1, 'status', 'status'], [1, 'roster', 'roster'], [1, 'history', 'history'],
+    [2, 'snapshot', 'snapshot-v2'], [3, 'coverage', 'coverage-v3']];
+  assert.equal(Object.keys(data.spec.paths).filter(route => route.includes('{namespace}')).length, 5);
+  for (const [version, resource, schema] of expected) {
+    const route = sharedRoute(version, '{namespace}', resource);
+    const operation = data.spec.paths[route].get;
+    const namespace = operation.parameters.find(item => item.in === 'path');
+    assert.equal(namespace.name, 'namespace');
+    assert.equal(namespace.required, true);
+    assert.equal(namespace.example, 'orbit');
+    assert.equal(namespace.schema.pattern, '^[a-z][a-z0-9-]{0,62}$');
+    assert.equal(operation.responses['200'].content['application/json'].schema.$ref, `#/components/schemas/${schema}`);
+    assert.ok(operation.responses['404']);
+    assert.deepEqual(Object.keys(operation.responses['200'].content['application/json'].examples).sort(),
+      ['harbor_fresh', 'harbor_stale', 'orbit_fresh', 'orbit_stale']);
+    const query = operation.parameters.filter(item => item.in === 'query');
+    assert.deepEqual(query.map(item => item.name), resource === 'history' ? ['after', 'limit'] : resource === 'snapshot' ? ['at'] : []);
+    for (const parameter of query) {
+      assert.equal(parameter.schema.minimum, parameter.name === 'limit' ? 1 : 0);
+      assert.equal(parameter.schema.maximum, parameter.name === 'limit' ? 500 : Number.MAX_SAFE_INTEGER);
+    }
+  }
+});
+
+test('separate Registry projections preserve namespace identity despite overlapping node IDs', async () => {
+  for (const [namespace, activity] of [['orbit', 'working'], ['harbor', 'idle']]) {
+    const status = await request(sharedRoute(1, namespace, 'status')).json();
+    assert.equal(status.project_id, `${namespace}-fixture`);
+    assert.equal(status.namespace, namespace);
+    const roster = await request(sharedRoute(1, namespace, 'roster')).json();
+    assert.equal(roster[0].seat, `${namespace}.operator`);
+    const snapshot = await request(sharedRoute(2, namespace, 'snapshot')).json();
+    const seat = snapshot.observation.seats[0];
+    assert.equal(seat.node_id, 'shared-fixture-node');
+    assert.equal(seat.seat, `${namespace}.operator`);
+    assert.equal(seat.team, namespace);
+    assert.equal(seat.activity, activity);
+    assert.equal(snapshot.native.state, 'waiting');
+    assert.equal(snapshot.native.payload, null);
+    assert.equal(snapshot.observation.communication_available, false);
+    const coverage = await request(sharedRoute(3, namespace, 'coverage')).json();
+    assert.equal(coverage.namespace, namespace);
+    assert.equal(coverage.project_id, status.project_id);
+    assert.equal(coverage.receiver_epoch, 'shared-fixture-epoch');
+    assert.equal(coverage.observation_cursor, status.cursor);
+    assert.deepEqual(coverage.domains.map(domain => domain.state), ['disabled', 'disabled']);
+    seat.activity = 'tampered';
+    assert.equal((await request(sharedRoute(2, namespace, 'snapshot')).json()).observation.seats[0].activity, activity);
+  }
+  assert.equal((await request('/api/v1/status').json()).namespace, 'fixture');
+});
+
+test('shared histories, replays, staleness and failure scenarios remain bounded and isolated', async () => {
+  for (const namespace of ['orbit', 'harbor']) {
+    const history = sharedRoute(1, namespace, 'history');
+    const first = await request(history + '?limit=1').json();
+    const second = await request(history + '?after=1&limit=1').json();
+    assert.equal(first.rows.length, 1);
+    assert.equal(first.next_cursor, 1);
+    assert.equal(first.has_more, true);
+    assert.equal(second.rows[0].seq, 2);
+    assert.equal(second.rows[0].namespace, namespace);
+    assert.equal(second.rows[0].instance, `${namespace}-fixture-exporter`);
+    const exhausted = await request(history + '?after=9007199254740991&limit=500').json();
+    assert.deepEqual(exhausted, {rows: [], next_cursor: Number.MAX_SAFE_INTEGER, has_more: false});
+    const snapshot = sharedRoute(2, namespace, 'snapshot');
+    assert.equal((await request(snapshot, 'stale').json()).observation.seats[0].activity, 'unknown');
+    assert.equal((await request(snapshot, 'replay').json()).observation.mode, 'replay');
+    const empty = await request(snapshot + '?at=0').json();
+    assert.equal(empty.observation.cursor, 0);
+    assert.deepEqual(empty.observation.seats, []);
+    assert.equal(empty.native.state, 'waiting');
+    assert.equal(request(snapshot + '?at=4').status, 400);
+    for (const [version, resource] of [[1, 'status'], [1, 'history'], [2, 'snapshot'], [3, 'coverage']]) {
+      const failure = request(sharedRoute(version, namespace, resource), 'unavailable');
+      assert.equal(failure.status, 503);
+      assert.deepEqual(await failure.json(), {error: 'journal unavailable'});
+    }
+    assert.equal(request(sharedRoute(1, namespace, 'roster'), 'unavailable').status, 200);
+  }
+});
+
+test('unknown, missing, encoded or normalized namespace paths never fall back to legacy data', async () => {
+  const invalid = [
+    '/api/v1/namespaces', '/api/v1/namespaces/status', '/api/v1/namespaces//status',
+    ...['other', 'fixture', 'constructor', 'Orbit', 'orbit%2fharbor', '%6frbit', '%2e', '%2e%2e', 'a'.repeat(64)]
+      .map(namespace => sharedRoute(1, namespace, 'status')),
+    '/api/v1/namespaces/orbit/../../status', '/api/v1/namespaces/orbit/../harbor/status',
+    '/api/v1/namespaces/orbit/..\\..\\status', '/api/v1/namespaces/orbit/status/',
+    '/api/v1/namespaces/orbit/coverage', '/api/v3/namespaces/orbit/status',
+    '/api/v2/namespaces/orbit/intake', '/api/v3/namespaces/orbit/evidence', '/api/v3/namespaces/orbit/hooks',
+  ];
+  for (const route of invalid) {
+    const response = request(route);
+    assert.equal(response.status, 404, route);
+    const value = await response.json();
+    assert.equal(value.project_id, undefined, route);
+    assert.equal(value.rows, undefined, route);
+    assert.ok(value.error, route);
+  }
+});
+
+test('shared fixture queries follow closed canonical integer and strict parsing rules', () => {
+  const history = sharedRoute(1, 'orbit', 'history');
+  for (const query of ['limit=0', 'limit=501', 'limit=01', 'limit=1&limit=2', 'after=-1', 'after=+1',
+    'after=1.5', 'after=NaN', 'after=9007199254740992', 'other=1', 'after=', 'after',
+    'after=0&', '&after=0', 'after=0&&limit=1', 'after=0&limit=1&other=1', 'at=0']) {
+    assert.equal(request(history + '?' + query).status, 400, query);
+  }
+  assert.equal(request(history + '?%61fter=%31&limit=1').status, 200);
+  assert.equal(request(sharedRoute(2, 'orbit', 'snapshot') + '?at=0&at=1').status, 400);
+  assert.equal(request(sharedRoute(2, 'orbit', 'snapshot') + '?limit=1').status, 400);
+  for (const [version, resource] of [[1, 'status'], [1, 'roster'], [3, 'coverage']]) {
+    assert.equal(request(sharedRoute(version, 'orbit', resource) + '?at=0').status, 400);
+  }
+});
 
 test('independent hook examples preserve provenance, bounds and invalid state', async () => {
   const fresh = await request('/api/v3/hooks?limit=1').json();
@@ -86,10 +205,13 @@ test('fixture adapter has no fallback network and rejects endpoint or method sub
   try {
     const adapter = fixtureFetch(() => 'fresh', data);
     assert.equal((await adapter(FIXTURE_ORIGIN + '/api/v1/status', {})).status, 200);
+    assert.equal((await adapter(FIXTURE_ORIGIN + sharedRoute(3, 'orbit', 'coverage'), {})).status, 200);
+    assert.equal((await adapter(FIXTURE_ORIGIN + sharedRoute(3, 'unknown', 'coverage'), {})).status, 404);
     for (const destination of ['http://127.0.0.1:8766/api/v1/status', 'https://example.com/api/v1/status', FIXTURE_ORIGIN + '/missing', FIXTURE_ORIGIN + '/api/v1/status#token', 'https://token@sentinel-fixture.invalid/api/v1/status']) {
       await assert.rejects(adapter(destination, {}), /Fixture sandbox refused/);
     }
     await assert.rejects(adapter(FIXTURE_ORIGIN + '/api/v1/status', {method: 'DELETE'}), /Fixture sandbox refused/);
+    await assert.rejects(adapter(FIXTURE_ORIGIN + sharedRoute(1, 'orbit', 'status'), {method: 'POST', body: '{}'}), /Fixture sandbox refused/);
     assert.throws(() => request('/api/v1/status', 'unknown'), /Unknown fixture scenario/);
   } finally {globalThis.fetch = originalFetch;}
   const frame = await request('/api/v2/events').text();
@@ -102,7 +224,8 @@ test('every published operation has a documented bounded fixture response', asyn
     for (const [route, methods] of Object.entries(data.spec.paths)) {
       for (const [method, operation] of Object.entries(methods)) {
         const init = {method, ...(method === 'post' ? {body: JSON.stringify(operation.requestBody.content['application/json'].example)} : {})};
-        const result = request(route, scenario, init);
+        const concrete = route.replace(/\{([^}]+)\}/g, (_, name) => operation.parameters.find(item => item.in === 'path' && item.name === name).example);
+        const result = request(concrete, scenario, init);
         assert.ok(operation.responses[String(result.status)], `${scenario}: ${method} ${route} -> ${result.status}`);
         assert.ok(result.headers.get('x-sentinel-fixture'));
         assert.ok((await result.text()).length > 0);

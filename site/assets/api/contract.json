@@ -3,7 +3,7 @@
   "info": {
     "title": "Sentinel local observation API",
     "version": "0.8.0a0",
-    "description": "Trusted local user only. No agent control methods. OTLP/HTTP JSON subset for the existing exporter.\n\n**Documentation sandbox.** Every Execute result is a deterministic synthetic fixture. No Sentinel receiver is connected. Source schemas are unchanged; the server URL, grouping and examples are a documentation overlay. Ingest tests model empty no-record batches only. SSE tests return one sample frame, then finish."
+    "description": "Trusted local user only. No agent control methods. OTLP/HTTP JSON subset for the existing exporter.\n\n**Documentation sandbox.** Every Execute result is a deterministic synthetic fixture. No Sentinel receiver is connected. Source schemas are unchanged; the server URL, grouping and examples are a documentation overlay. Ingest tests model empty no-record batches only. SSE tests return one sample frame, then finish. Shared read examples use only the fictional orbit and harbor namespaces, with separate synthetic journals and overlapping node IDs. Unknown namespaces never use default fixture data."
   },
   "servers": [
     {
@@ -1163,6 +1163,940 @@
           "Evidence"
         ],
         "summary": "Independent hook receipts (development)"
+      }
+    },
+    "/api/v1/namespaces/{namespace}/status": {
+      "get": {
+        "operationId": "namespaceStatus",
+        "description": "Shared-server development read for one explicitly registered namespace. Separate journals, cursors and exporter bindings; no implicit namespace, source configuration or collection. Namespaced intake, independent evidence and hooks are unavailable. Snapshot at uses this namespace's observation cursor. Unknown, missing or encoded namespace IDs return 404; unknown/repeated/invalid query parameters return 400.",
+        "parameters": [
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Explicit registered stable namespace ID; no default or display-name lookup. Unknown, missing or encoded IDs return 404.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "example": "orbit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Namespace-bound retained metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/status"
+                },
+                "examples": {
+                  "orbit_fresh": {
+                    "summary": "Synthetic orbit: fresh",
+                    "value": {
+                      "module": "sentinel-openrig",
+                      "version": "0.8.0a0",
+                      "project_id": "orbit-fixture",
+                      "title": "Synthetic Orbit project",
+                      "namespace": "orbit",
+                      "record_count": 3,
+                      "cursor": 3,
+                      "last_received_ns": "1000000000001",
+                      "history_completeness": "unknown",
+                      "bindings": 1,
+                      "scope": "local_metadata_only"
+                    }
+                  },
+                  "orbit_stale": {
+                    "summary": "Synthetic orbit: stale",
+                    "value": {
+                      "module": "sentinel-openrig",
+                      "version": "0.8.0a0",
+                      "project_id": "orbit-fixture",
+                      "title": "Synthetic Orbit project",
+                      "namespace": "orbit",
+                      "record_count": 3,
+                      "cursor": 3,
+                      "last_received_ns": "1000000000001",
+                      "history_completeness": "unknown",
+                      "bindings": 1,
+                      "scope": "local_metadata_only"
+                    }
+                  },
+                  "harbor_fresh": {
+                    "summary": "Synthetic harbor: fresh",
+                    "value": {
+                      "module": "sentinel-openrig",
+                      "version": "0.8.0a0",
+                      "project_id": "harbor-fixture",
+                      "title": "Synthetic Harbor project",
+                      "namespace": "harbor",
+                      "record_count": 3,
+                      "cursor": 3,
+                      "last_received_ns": "1000000000001",
+                      "history_completeness": "unknown",
+                      "bindings": 1,
+                      "scope": "local_metadata_only"
+                    }
+                  },
+                  "harbor_stale": {
+                    "summary": "Synthetic harbor: stale",
+                    "value": {
+                      "module": "sentinel-openrig",
+                      "version": "0.8.0a0",
+                      "project_id": "harbor-fixture",
+                      "title": "Synthetic Harbor project",
+                      "namespace": "harbor",
+                      "record_count": 3,
+                      "cursor": 3,
+                      "last_received_ns": "1000000000001",
+                      "history_completeness": "unknown",
+                      "bindings": 1,
+                      "scope": "local_metadata_only"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor/query"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "404": {
+            "description": "Unknown, missing or invalid namespace; no fallback"
+          },
+          "503": {
+            "description": "Namespace journal unavailable"
+          }
+        },
+        "tags": [
+          "Namespaces"
+        ],
+        "summary": "One namespace's journal identity and counters"
+      }
+    },
+    "/api/v1/namespaces/{namespace}/roster": {
+      "get": {
+        "operationId": "namespaceRoster",
+        "description": "Shared-server development read for one explicitly registered namespace. Separate journals, cursors and exporter bindings; no implicit namespace, source configuration or collection. Namespaced intake, independent evidence and hooks are unavailable. Snapshot at uses this namespace's observation cursor. Unknown, missing or encoded namespace IDs return 404; unknown/repeated/invalid query parameters return 400.",
+        "parameters": [
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Explicit registered stable namespace ID; no default or display-name lookup. Unknown, missing or encoded IDs return 404.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "example": "orbit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Namespace-bound retained metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/roster"
+                },
+                "examples": {
+                  "orbit_fresh": {
+                    "summary": "Synthetic orbit: fresh",
+                    "value": [
+                      {
+                        "seat": "orbit.operator",
+                        "team": "orbit",
+                        "runtime": "codex"
+                      }
+                    ]
+                  },
+                  "orbit_stale": {
+                    "summary": "Synthetic orbit: stale",
+                    "value": [
+                      {
+                        "seat": "orbit.operator",
+                        "team": "orbit",
+                        "runtime": "codex"
+                      }
+                    ]
+                  },
+                  "harbor_fresh": {
+                    "summary": "Synthetic harbor: fresh",
+                    "value": [
+                      {
+                        "seat": "harbor.operator",
+                        "team": "harbor",
+                        "runtime": "codex"
+                      }
+                    ]
+                  },
+                  "harbor_stale": {
+                    "summary": "Synthetic harbor: stale",
+                    "value": [
+                      {
+                        "seat": "harbor.operator",
+                        "team": "harbor",
+                        "runtime": "codex"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor/query"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "404": {
+            "description": "Unknown, missing or invalid namespace; no fallback"
+          },
+          "503": {
+            "description": "Namespace journal unavailable"
+          }
+        },
+        "tags": [
+          "Namespaces"
+        ],
+        "summary": "One namespace's declared seats"
+      }
+    },
+    "/api/v1/namespaces/{namespace}/history": {
+      "get": {
+        "operationId": "namespaceHistory",
+        "description": "Shared-server development read for one explicitly registered namespace. Separate journals, cursors and exporter bindings; no implicit namespace, source configuration or collection. Namespaced intake, independent evidence and hooks are unavailable. Snapshot at uses this namespace's observation cursor. Unknown, missing or encoded namespace IDs return 404; unknown/repeated/invalid query parameters return 400.",
+        "parameters": [
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Explicit registered stable namespace ID; no default or display-name lookup. Unknown, missing or encoded IDs return 404.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "example": "orbit"
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Namespace-bound retained metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/history"
+                },
+                "examples": {
+                  "orbit_fresh": {
+                    "summary": "Synthetic orbit: fresh",
+                    "value": {
+                      "rows": [
+                        {
+                          "seq": 1,
+                          "received_ns": "1000000000000",
+                          "data": {
+                            "label": "running",
+                            "node_id": "shared-fixture-node",
+                            "runtime": "codex"
+                          },
+                          "instance": "orbit-fixture-exporter",
+                          "kind": "metric",
+                          "name": "openrig.seat.presence",
+                          "namespace": "orbit",
+                          "observed_ns": "1000000000000",
+                          "value": "1"
+                        },
+                        {
+                          "seq": 2,
+                          "received_ns": "1000000000000",
+                          "data": {
+                            "label": "working",
+                            "node_id": "shared-fixture-node",
+                            "runtime": "codex"
+                          },
+                          "instance": "orbit-fixture-exporter",
+                          "kind": "metric",
+                          "name": "openrig.seat.activity",
+                          "namespace": "orbit",
+                          "observed_ns": "1000000000000",
+                          "value": "1"
+                        },
+                        {
+                          "seq": 3,
+                          "received_ns": "1000000000001",
+                          "data": {
+                            "label": "historical_transitions_not_read"
+                          },
+                          "instance": "orbit-fixture-exporter",
+                          "kind": "log",
+                          "name": "openrig.telemetry.gap",
+                          "namespace": "orbit",
+                          "observed_ns": "1000000000001",
+                          "value": null
+                        }
+                      ],
+                      "next_cursor": 3,
+                      "has_more": false
+                    }
+                  },
+                  "orbit_stale": {
+                    "summary": "Synthetic orbit: stale",
+                    "value": {
+                      "rows": [
+                        {
+                          "seq": 1,
+                          "received_ns": "1000000000000",
+                          "data": {
+                            "label": "running",
+                            "node_id": "shared-fixture-node",
+                            "runtime": "codex"
+                          },
+                          "instance": "orbit-fixture-exporter",
+                          "kind": "metric",
+                          "name": "openrig.seat.presence",
+                          "namespace": "orbit",
+                          "observed_ns": "1000000000000",
+                          "value": "1"
+                        },
+                        {
+                          "seq": 2,
+                          "received_ns": "1000000000000",
+                          "data": {
+                            "label": "working",
+                            "node_id": "shared-fixture-node",
+                            "runtime": "codex"
+                          },
+                          "instance": "orbit-fixture-exporter",
+                          "kind": "metric",
+                          "name": "openrig.seat.activity",
+                          "namespace": "orbit",
+                          "observed_ns": "1000000000000",
+                          "value": "1"
+                        },
+                        {
+                          "seq": 3,
+                          "received_ns": "1000000000001",
+                          "data": {
+                            "label": "historical_transitions_not_read"
+                          },
+                          "instance": "orbit-fixture-exporter",
+                          "kind": "log",
+                          "name": "openrig.telemetry.gap",
+                          "namespace": "orbit",
+                          "observed_ns": "1000000000001",
+                          "value": null
+                        }
+                      ],
+                      "next_cursor": 3,
+                      "has_more": false
+                    }
+                  },
+                  "harbor_fresh": {
+                    "summary": "Synthetic harbor: fresh",
+                    "value": {
+                      "rows": [
+                        {
+                          "seq": 1,
+                          "received_ns": "1000000000000",
+                          "data": {
+                            "label": "running",
+                            "node_id": "shared-fixture-node",
+                            "runtime": "codex"
+                          },
+                          "instance": "harbor-fixture-exporter",
+                          "kind": "metric",
+                          "name": "openrig.seat.presence",
+                          "namespace": "harbor",
+                          "observed_ns": "1000000000000",
+                          "value": "1"
+                        },
+                        {
+                          "seq": 2,
+                          "received_ns": "1000000000000",
+                          "data": {
+                            "label": "idle",
+                            "node_id": "shared-fixture-node",
+                            "runtime": "codex"
+                          },
+                          "instance": "harbor-fixture-exporter",
+                          "kind": "metric",
+                          "name": "openrig.seat.activity",
+                          "namespace": "harbor",
+                          "observed_ns": "1000000000000",
+                          "value": "1"
+                        },
+                        {
+                          "seq": 3,
+                          "received_ns": "1000000000001",
+                          "data": {
+                            "label": "historical_transitions_not_read"
+                          },
+                          "instance": "harbor-fixture-exporter",
+                          "kind": "log",
+                          "name": "openrig.telemetry.gap",
+                          "namespace": "harbor",
+                          "observed_ns": "1000000000001",
+                          "value": null
+                        }
+                      ],
+                      "next_cursor": 3,
+                      "has_more": false
+                    }
+                  },
+                  "harbor_stale": {
+                    "summary": "Synthetic harbor: stale",
+                    "value": {
+                      "rows": [
+                        {
+                          "seq": 1,
+                          "received_ns": "1000000000000",
+                          "data": {
+                            "label": "running",
+                            "node_id": "shared-fixture-node",
+                            "runtime": "codex"
+                          },
+                          "instance": "harbor-fixture-exporter",
+                          "kind": "metric",
+                          "name": "openrig.seat.presence",
+                          "namespace": "harbor",
+                          "observed_ns": "1000000000000",
+                          "value": "1"
+                        },
+                        {
+                          "seq": 2,
+                          "received_ns": "1000000000000",
+                          "data": {
+                            "label": "idle",
+                            "node_id": "shared-fixture-node",
+                            "runtime": "codex"
+                          },
+                          "instance": "harbor-fixture-exporter",
+                          "kind": "metric",
+                          "name": "openrig.seat.activity",
+                          "namespace": "harbor",
+                          "observed_ns": "1000000000000",
+                          "value": "1"
+                        },
+                        {
+                          "seq": 3,
+                          "received_ns": "1000000000001",
+                          "data": {
+                            "label": "historical_transitions_not_read"
+                          },
+                          "instance": "harbor-fixture-exporter",
+                          "kind": "log",
+                          "name": "openrig.telemetry.gap",
+                          "namespace": "harbor",
+                          "observed_ns": "1000000000001",
+                          "value": null
+                        }
+                      ],
+                      "next_cursor": 3,
+                      "has_more": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor/query"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "404": {
+            "description": "Unknown, missing or invalid namespace; no fallback"
+          },
+          "503": {
+            "description": "Namespace journal unavailable"
+          }
+        },
+        "tags": [
+          "Namespaces"
+        ],
+        "summary": "Page one namespace's retained observations"
+      }
+    },
+    "/api/v2/namespaces/{namespace}/snapshot": {
+      "get": {
+        "operationId": "namespaceSnapshotV2",
+        "description": "Shared-server development read for one explicitly registered namespace. Separate journals, cursors and exporter bindings; no implicit namespace, source configuration or collection. Namespaced intake, independent evidence and hooks are unavailable. Snapshot at uses this namespace's observation cursor. Unknown, missing or encoded namespace IDs return 404; unknown/repeated/invalid query parameters return 400.",
+        "parameters": [
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Explicit registered stable namespace ID; no default or display-name lookup. Unknown, missing or encoded IDs return 404.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "example": "orbit"
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Namespace-bound retained metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/snapshot-v2"
+                },
+                "examples": {
+                  "orbit_fresh": {
+                    "summary": "Synthetic orbit: fresh",
+                    "value": {
+                      "schema_version": "2.0.0",
+                      "observation": {
+                        "cursor": 3,
+                        "high_watermark": 3,
+                        "as_of_ns": "1000000000002",
+                        "mode": "observed",
+                        "history_completeness": "unknown",
+                        "ttl_seconds": 90,
+                        "seats": [
+                          {
+                            "node_id": "shared-fixture-node",
+                            "seat": "orbit.operator",
+                            "team": "orbit",
+                            "runtime": "codex",
+                            "presence": "running",
+                            "activity": "working",
+                            "needs_input": "unknown",
+                            "sample_ns": "1000000000000"
+                          }
+                        ],
+                        "recent": [
+                          {
+                            "seq": 3,
+                            "data": {
+                              "label": "historical_transitions_not_read"
+                            },
+                            "instance": "orbit-fixture-exporter",
+                            "kind": "log",
+                            "name": "openrig.telemetry.gap",
+                            "namespace": "orbit",
+                            "observed_ns": "1000000000001",
+                            "value": null
+                          }
+                        ],
+                        "communication_available": false
+                      },
+                      "native": {
+                        "state": "waiting",
+                        "sample_id": null,
+                        "received_ns": null,
+                        "admission": null,
+                        "payload": null
+                      }
+                    }
+                  },
+                  "orbit_stale": {
+                    "summary": "Synthetic orbit: stale",
+                    "value": {
+                      "schema_version": "2.0.0",
+                      "observation": {
+                        "cursor": 3,
+                        "high_watermark": 3,
+                        "as_of_ns": "1091000000000",
+                        "mode": "observed",
+                        "history_completeness": "unknown",
+                        "ttl_seconds": 90,
+                        "seats": [
+                          {
+                            "node_id": "shared-fixture-node",
+                            "seat": "orbit.operator",
+                            "team": "orbit",
+                            "runtime": "codex",
+                            "presence": "unknown",
+                            "activity": "unknown",
+                            "needs_input": "unknown",
+                            "sample_ns": "1000000000000"
+                          }
+                        ],
+                        "recent": [
+                          {
+                            "seq": 3,
+                            "data": {
+                              "label": "historical_transitions_not_read"
+                            },
+                            "instance": "orbit-fixture-exporter",
+                            "kind": "log",
+                            "name": "openrig.telemetry.gap",
+                            "namespace": "orbit",
+                            "observed_ns": "1000000000001",
+                            "value": null
+                          }
+                        ],
+                        "communication_available": false
+                      },
+                      "native": {
+                        "state": "waiting",
+                        "sample_id": null,
+                        "received_ns": null,
+                        "admission": null,
+                        "payload": null
+                      }
+                    }
+                  },
+                  "harbor_fresh": {
+                    "summary": "Synthetic harbor: fresh",
+                    "value": {
+                      "schema_version": "2.0.0",
+                      "observation": {
+                        "cursor": 3,
+                        "high_watermark": 3,
+                        "as_of_ns": "1000000000002",
+                        "mode": "observed",
+                        "history_completeness": "unknown",
+                        "ttl_seconds": 90,
+                        "seats": [
+                          {
+                            "node_id": "shared-fixture-node",
+                            "seat": "harbor.operator",
+                            "team": "harbor",
+                            "runtime": "codex",
+                            "presence": "running",
+                            "activity": "idle",
+                            "needs_input": "unknown",
+                            "sample_ns": "1000000000000"
+                          }
+                        ],
+                        "recent": [
+                          {
+                            "seq": 3,
+                            "data": {
+                              "label": "historical_transitions_not_read"
+                            },
+                            "instance": "harbor-fixture-exporter",
+                            "kind": "log",
+                            "name": "openrig.telemetry.gap",
+                            "namespace": "harbor",
+                            "observed_ns": "1000000000001",
+                            "value": null
+                          }
+                        ],
+                        "communication_available": false
+                      },
+                      "native": {
+                        "state": "waiting",
+                        "sample_id": null,
+                        "received_ns": null,
+                        "admission": null,
+                        "payload": null
+                      }
+                    }
+                  },
+                  "harbor_stale": {
+                    "summary": "Synthetic harbor: stale",
+                    "value": {
+                      "schema_version": "2.0.0",
+                      "observation": {
+                        "cursor": 3,
+                        "high_watermark": 3,
+                        "as_of_ns": "1091000000000",
+                        "mode": "observed",
+                        "history_completeness": "unknown",
+                        "ttl_seconds": 90,
+                        "seats": [
+                          {
+                            "node_id": "shared-fixture-node",
+                            "seat": "harbor.operator",
+                            "team": "harbor",
+                            "runtime": "codex",
+                            "presence": "unknown",
+                            "activity": "unknown",
+                            "needs_input": "unknown",
+                            "sample_ns": "1000000000000"
+                          }
+                        ],
+                        "recent": [
+                          {
+                            "seq": 3,
+                            "data": {
+                              "label": "historical_transitions_not_read"
+                            },
+                            "instance": "harbor-fixture-exporter",
+                            "kind": "log",
+                            "name": "openrig.telemetry.gap",
+                            "namespace": "harbor",
+                            "observed_ns": "1000000000001",
+                            "value": null
+                          }
+                        ],
+                        "communication_available": false
+                      },
+                      "native": {
+                        "state": "waiting",
+                        "sample_id": null,
+                        "received_ns": null,
+                        "admission": null,
+                        "payload": null
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor/query"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "404": {
+            "description": "Unknown, missing or invalid namespace; no fallback"
+          },
+          "503": {
+            "description": "Namespace journal unavailable"
+          }
+        },
+        "tags": [
+          "Namespaces"
+        ],
+        "summary": "One namespace's observation and native projection"
+      }
+    },
+    "/api/v3/namespaces/{namespace}/coverage": {
+      "get": {
+        "operationId": "namespaceCoverage",
+        "description": "Shared-server development read for one explicitly registered namespace. Separate journals, cursors and exporter bindings; no implicit namespace, source configuration or collection. Namespaced intake, independent evidence and hooks are unavailable. Snapshot at uses this namespace's observation cursor. Unknown, missing or encoded namespace IDs return 404; unknown/repeated/invalid query parameters return 400.",
+        "parameters": [
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Explicit registered stable namespace ID; no default or display-name lookup. Unknown, missing or encoded IDs return 404.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "example": "orbit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Namespace-bound retained metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/coverage-v3"
+                },
+                "examples": {
+                  "orbit_fresh": {
+                    "summary": "Synthetic orbit: fresh",
+                    "value": {
+                      "schema_version": "1.0.0",
+                      "receiver_epoch": "shared-fixture-epoch",
+                      "module_version": "0.8.0a0",
+                      "project_id": "orbit-fixture",
+                      "namespace": "orbit",
+                      "captured_ns": "1000000000002",
+                      "ttl_seconds": 90,
+                      "configured_roster_count": 1,
+                      "configured_binding_count": 1,
+                      "retained_observation_count": 3,
+                      "observed_identity_count": 1,
+                      "bound_observed_identity_count": 1,
+                      "observation_cursor": 3,
+                      "native_sample_id": null,
+                      "last_received_ns": "1000000000001",
+                      "evidence_revision": 0,
+                      "domains": [
+                        {
+                          "id": "github",
+                          "state": "disabled",
+                          "reason_code": "not_configured",
+                          "revision": null,
+                          "last_observed_ns": null,
+                          "last_received_ns": null
+                        },
+                        {
+                          "id": "desktop",
+                          "state": "disabled",
+                          "reason_code": "not_configured",
+                          "revision": null,
+                          "last_observed_ns": null,
+                          "last_received_ns": null
+                        }
+                      ]
+                    }
+                  },
+                  "orbit_stale": {
+                    "summary": "Synthetic orbit: stale",
+                    "value": {
+                      "schema_version": "1.0.0",
+                      "receiver_epoch": "shared-fixture-epoch",
+                      "module_version": "0.8.0a0",
+                      "project_id": "orbit-fixture",
+                      "namespace": "orbit",
+                      "captured_ns": "1091000000000",
+                      "ttl_seconds": 90,
+                      "configured_roster_count": 1,
+                      "configured_binding_count": 1,
+                      "retained_observation_count": 3,
+                      "observed_identity_count": 1,
+                      "bound_observed_identity_count": 1,
+                      "observation_cursor": 3,
+                      "native_sample_id": null,
+                      "last_received_ns": "1000000000001",
+                      "evidence_revision": 0,
+                      "domains": [
+                        {
+                          "id": "github",
+                          "state": "disabled",
+                          "reason_code": "not_configured",
+                          "revision": null,
+                          "last_observed_ns": null,
+                          "last_received_ns": null
+                        },
+                        {
+                          "id": "desktop",
+                          "state": "disabled",
+                          "reason_code": "not_configured",
+                          "revision": null,
+                          "last_observed_ns": null,
+                          "last_received_ns": null
+                        }
+                      ]
+                    }
+                  },
+                  "harbor_fresh": {
+                    "summary": "Synthetic harbor: fresh",
+                    "value": {
+                      "schema_version": "1.0.0",
+                      "receiver_epoch": "shared-fixture-epoch",
+                      "module_version": "0.8.0a0",
+                      "project_id": "harbor-fixture",
+                      "namespace": "harbor",
+                      "captured_ns": "1000000000002",
+                      "ttl_seconds": 90,
+                      "configured_roster_count": 1,
+                      "configured_binding_count": 1,
+                      "retained_observation_count": 3,
+                      "observed_identity_count": 1,
+                      "bound_observed_identity_count": 1,
+                      "observation_cursor": 3,
+                      "native_sample_id": null,
+                      "last_received_ns": "1000000000001",
+                      "evidence_revision": 0,
+                      "domains": [
+                        {
+                          "id": "github",
+                          "state": "disabled",
+                          "reason_code": "not_configured",
+                          "revision": null,
+                          "last_observed_ns": null,
+                          "last_received_ns": null
+                        },
+                        {
+                          "id": "desktop",
+                          "state": "disabled",
+                          "reason_code": "not_configured",
+                          "revision": null,
+                          "last_observed_ns": null,
+                          "last_received_ns": null
+                        }
+                      ]
+                    }
+                  },
+                  "harbor_stale": {
+                    "summary": "Synthetic harbor: stale",
+                    "value": {
+                      "schema_version": "1.0.0",
+                      "receiver_epoch": "shared-fixture-epoch",
+                      "module_version": "0.8.0a0",
+                      "project_id": "harbor-fixture",
+                      "namespace": "harbor",
+                      "captured_ns": "1091000000000",
+                      "ttl_seconds": 90,
+                      "configured_roster_count": 1,
+                      "configured_binding_count": 1,
+                      "retained_observation_count": 3,
+                      "observed_identity_count": 1,
+                      "bound_observed_identity_count": 1,
+                      "observation_cursor": 3,
+                      "native_sample_id": null,
+                      "last_received_ns": "1000000000001",
+                      "evidence_revision": 0,
+                      "domains": [
+                        {
+                          "id": "github",
+                          "state": "disabled",
+                          "reason_code": "not_configured",
+                          "revision": null,
+                          "last_observed_ns": null,
+                          "last_received_ns": null
+                        },
+                        {
+                          "id": "desktop",
+                          "state": "disabled",
+                          "reason_code": "not_configured",
+                          "revision": null,
+                          "last_observed_ns": null,
+                          "last_received_ns": null
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor/query"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "404": {
+            "description": "Unknown, missing or invalid namespace; no fallback"
+          },
+          "503": {
+            "description": "Namespace journal unavailable"
+          }
+        },
+        "tags": [
+          "Namespaces"
+        ],
+        "summary": "One namespace's identity and source coverage"
       }
     }
   },

@@ -1,6 +1,6 @@
 {
   "name": "sentinel-openrig",
   "version": "0.8.0a0",
-  "description": "Read-only observation and explicit project-local setup guidance for Sentinel.",
+  "description": "Read-only observation, bounded evidence skills and explicit project-local setup guidance for Sentinel.",
   "skills": "./skills/"
 }

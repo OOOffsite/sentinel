@@ -34,6 +34,15 @@ isolation. It is not a real project registration template.
 
 ## Deliberate limits
 
+The source-only MCP compatibility increment adds two bounded read routes using
+the same per-namespace stores: `/api/v2/namespaces/<id>/snapshot` retains the
+existing v2 wrapper, and `/api/v3/namespaces/<id>/coverage` supplies identity,
+process epoch and counters for MCP pre/postflight checks. Existing v1 routes,
+registry, ingest paths and journals are unchanged. Namespaced intake, independent
+evidence configuration and hook reads are not added. The
+[MCP mode reference](../reference/mcp.md#receiver-modes) records the supported
+subset; no default namespace, fallback, collector or lifecycle action is added.
+
 This slice is loopback-only and has no authentication, remote/multi-user mode,
 TLS/trusted-proxy support, automatic registration, polling, OpenRig control,
 archive tier, or project-local hook application. A UI selector is never an

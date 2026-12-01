@@ -109,6 +109,7 @@ Read the [observation model](docs/wiki/observation-model.md) and [security bound
 | [Operations and exporter setup](docs/guides/operations.md) | [CLI reference](docs/reference/cli.md) |
 | [Project preparation](docs/guides/project-setup.md) | [HTTP API](docs/reference/api.md) |
 | [MCP setup (development)](docs/guides/mcp.md) | [MCP tools and resources](docs/reference/mcp.md) |
+| [Specialist skills and prompts (development)](docs/guides/specialist-suite.md) | [Suite and MCP verification](docs/reference/mcp-verification.md) |
 | [API explorer guide](docs/guides/api-explorer.md) | [Interactive OpenAPI explorer](https://oooffsite.github.io/sentinel/api/) |
 | [Wiki and FAQ](docs/wiki/index.md) | [Schemas, types, and specifications](docs/reference/contracts.md) |
 | [GitHub Pages publishing](docs/guides/github-pages.md) | [Integration decision / ADR-S01](docs/INTEGRATION.md) |

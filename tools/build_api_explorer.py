@@ -16,6 +16,13 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = ROOT / "contracts"
 ORIGIN = "https://sentinel-fixture.invalid"
+SHARED_ROUTES = {
+    "/api/v1/namespaces/{namespace}/status": "status",
+    "/api/v1/namespaces/{namespace}/roster": "roster",
+    "/api/v1/namespaces/{namespace}/history": "history",
+    "/api/v2/namespaces/{namespace}/snapshot": "snapshot",
+    "/api/v3/namespaces/{namespace}/coverage": "coverage",
+}
 
 
 def bundled_contract() -> dict:
@@ -53,11 +60,13 @@ def bundled_contract() -> dict:
         "\n\n**Documentation sandbox.** Every Execute result is a deterministic synthetic fixture. "
         "No Sentinel receiver is connected. Source schemas are unchanged; the server URL, "
         "grouping and examples are a documentation overlay. Ingest tests model empty no-record "
-        "batches only. SSE tests return one sample frame, then finish."
+        "batches only. SSE tests return one sample frame, then finish. Shared read examples "
+        "use only the fictional orbit and harbor namespaces, with separate synthetic journals "
+        "and overlapping node IDs. Unknown namespaces never use default fixture data."
     )
     for path, methods in spec["paths"].items():
         for method, operation in methods.items():
-            operation["tags"] = ["Intake" if method == "post" else "Evidence" if "/v3/" in path else "Observation"]
+            operation["tags"] = ["Namespaces" if path in SHARED_ROUTES else "Intake" if method == "post" else "Evidence" if "/v3/" in path else "Observation"]
             operation["summary"] = {
                 "/api/v1/status": "Journal identity and retained counters",
                 "/api/v1/roster": "Declared seats",
@@ -70,6 +79,11 @@ def bundled_contract() -> dict:
                 "/api/v3/evidence": "Independent source revisions",
                 "/api/v3/events": "Source evidence invalidation notices",
                 "/api/v3/hooks": "Independent hook receipts (development)",
+                "/api/v1/namespaces/{namespace}/status": "One namespace's journal identity and counters",
+                "/api/v1/namespaces/{namespace}/roster": "One namespace's declared seats",
+                "/api/v1/namespaces/{namespace}/history": "Page one namespace's retained observations",
+                "/api/v2/namespaces/{namespace}/snapshot": "One namespace's observation and native projection",
+                "/api/v3/namespaces/{namespace}/coverage": "One namespace's identity and source coverage",
                 "/v1/logs": "Allowlisted OTLP JSON logs",
                 "/v1/metrics": "Allowlisted OTLP JSON metrics",
             }[path]
@@ -154,6 +168,54 @@ def synthetic_examples(version: str) -> dict:
     return examples
 
 
+def synthetic_namespace_examples(version: str) -> dict:
+    """Exercise actual Registry/Store isolation without starting a server."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import namespaces
+    import sentinel
+
+    observed = 1_000_000_000_000
+    configs = [{
+        "id": name, "display_name": f"Synthetic {name.title()}", "config": {
+            "version": "1.1.0", "project_id": f"{name}-fixture",
+            "title": f"Synthetic {name.title()} project", "namespace": name,
+            "ttl_seconds": 90,
+            "roster": [{"seat": f"{name}.operator", "team": name, "runtime": "codex"}],
+            "bindings": {"shared-fixture-node": f"{name}.operator"},
+        },
+    } for name in ("orbit", "harbor")]
+    examples = {}
+    with tempfile.TemporaryDirectory(prefix="sentinel-shared-api-fixture-") as directory:
+        registry = namespaces.Registry(Path(directory), {"version": "1.0.0", "namespaces": configs})
+        for name, activity in (("orbit", "working"), ("harbor", "idle")):
+            store = registry.store(name)
+            with patch.object(sentinel.time, "time_ns", return_value=observed):
+                store.ingest([
+                    {"kind": "metric", "namespace": name, "instance": f"{name}-fixture-exporter",
+                     "observed_ns": str(observed), "name": f"openrig.seat.{signal}", "value": "1",
+                     "data": {"node_id": "shared-fixture-node", "runtime": "codex", "label": label}}
+                    for signal, label in (("presence", "running"), ("activity", activity))
+                ])
+            with patch.object(sentinel.time, "time_ns", return_value=observed + 1):
+                store.ingest([{"kind": "log", "namespace": name, "instance": f"{name}-fixture-exporter",
+                    "observed_ns": str(observed + 1), "name": "openrig.telemetry.gap", "value": None,
+                    "data": {"label": "historical_transitions_not_read"}}])
+            examples[name] = {}
+            for scenario, clock in (("fresh", observed + 2), ("stale", observed + 91_000_000_000)):
+                with patch.object(sentinel.time, "time_ns", return_value=clock):
+                    projections = {"status": store.status(), "roster": store.config["roster"],
+                        "history": store.history(0, 100), "snapshot": store.snapshot_v2(),
+                        "coverage": store.coverage("shared-fixture-epoch", version)}
+                    examples[name][scenario] = {route: projections[resource]
+                                               for route, resource in SHARED_ROUTES.items()}
+            with patch.object(sentinel.time, "time_ns", return_value=observed + 2):
+                examples[name]["replays"] = {
+                    str(at): {"/api/v2/namespaces/{namespace}/snapshot": store.snapshot_v2(at)}
+                    for at in range(store.status()["cursor"] + 1)
+                }
+    return examples
+
+
 def validate_examples(examples: dict) -> None:
     from jsonschema import Draft202012Validator
     from referencing import Registry, Resource
@@ -165,6 +227,8 @@ def validate_examples(examples: dict) -> None:
     canonical = json.loads((CONTRACTS / "openapi.json").read_text())
     collections = [examples["fresh"], examples["stale"], *examples["replays"].values(),
                    {'/api/v3/hooks': examples['hook_unavailable']}]
+    for scoped in examples["namespaces"].values():
+        collections.extend([scoped["fresh"], scoped["stale"], *scoped["replays"].values()])
     for collection in collections:
         for path, value in collection.items():
             schema = canonical["paths"][path]["get"]["responses"]["200"]["content"]["application/json"]["schema"]
@@ -176,11 +240,19 @@ def build(destination: Path | None = None) -> Path:
     destination.mkdir(parents=True, exist_ok=True)
     spec = bundled_contract()
     examples = synthetic_examples(spec["info"]["version"])
+    examples["namespaces"] = synthetic_namespace_examples(spec["info"]["version"])
     validate_examples(examples)
     for path in examples["fresh"]:
         spec["paths"][path]["get"]["responses"]["200"]["content"]["application/json"]["examples"] = {
             scenario: {"summary": f"Synthetic {scenario} fixture", "value": samples[path]}
             for scenario, samples in (("fresh", examples["fresh"]), ("stale", examples["stale"]))
+        }
+    for route in SHARED_ROUTES:
+        spec["paths"][route]["get"]["responses"]["200"]["content"]["application/json"]["examples"] = {
+            f"{namespace}_{scenario}": {"summary": f"Synthetic {namespace}: {scenario}",
+                                       "value": scoped[scenario][route]}
+            for namespace, scoped in examples["namespaces"].items()
+            for scenario in ("fresh", "stale")
         }
     document = {"spec": spec, "examples": examples}
     serialized = json.dumps(document, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
