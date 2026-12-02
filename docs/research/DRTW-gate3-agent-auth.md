@@ -1,9 +1,17 @@
 # DRTW: Gate 3 — identity and authorization for the shared Sentinel service
 
-Reviewed **2026-12-02**. Status: **research and recommendation; decision pending**.
+Reviewed **2026-12-02**. Status: **identity direction selected; implementation pending**.
 Source baseline: Sentinel `993a97529a5dc5cabe293d4d5c811209912750ec`, candidate
 `0.8.0a0`. This report does not establish an installation, remote deployment,
 security certification, live identity integration, or release.
+
+Decision update: the selected direction is a reusable self-hosted IdP, with
+Google available as an optional upstream identity provider and no new paid cloud
+resources needed at this stage. The [follow-on comparison](DRTW-self-hosted-identity.md)
+recommends Keycloak. See the [deployment design](../design/identity-service.md)
+for preparation, organization isolation and redundancy boundaries. The ranking
+below records the original broader comparison; its existing-IdP assumption does
+not override this selected hosting direction.
 
 Consumer: Sentinel shared-server architecture. Question: which existing identity
 mechanisms should protect browser users, telemetry producers, and agent clients
@@ -314,19 +322,14 @@ cross-namespace cache/replay, and denial audit records without leaked secrets.
 Run the existing OpenRig telemetry wire fixtures with the authenticated transport
 to ensure an auth change does not discard or misattribute observations.
 
-## Decision gate to present
+## Resolved provider gate and remaining deployment choices
 
-The next useful user decision is **which identity provider can be reused**, not
-whether all callers should share bearer tokens. The accepted audience already
-requires individually identified viewers, direct user grants and team grants.
-Ask whether an existing OIDC provider is available for this deployment. If none
-exists, present the operational tradeoff between a self-hosted provider and a
-managed provider. A limited single-operator credential pilot would be a scope
-reduction; per-user opaque credentials remain technically possible with additional
-account-management responsibilities. The second
-concrete deployment choice is the hostname/certificate trust
-model for direct LAN access. Existing authorized source work can prepare the
-principal and namespace contracts while these choices are resolved.
+The self-hosted direction is selected; Google is an optional sign-in source.
+The accepted audience requires individually identified viewers, direct user
+grants and team grants. Remaining choices are the stable issuer hostname,
+certificate/ingress configuration, organization-isolation default and verified
+host resource budget. Source work can prepare deployment configuration and the
+principal/namespace contracts while these choices are resolved.
 
 ## Decision status and follow-ups
 
@@ -334,8 +337,8 @@ principal and namespace contracts while these choices are resolved.
   integration; distinct scoped producer and reader identities.
 - **Alternative:** OAuth2 Proxy when an existing proxy deployment makes it the
   simpler supported path; application namespace authorization remains required.
-- **Conditional:** self-hosted Keycloak or authentik if an identity service must
-  be operated; choose one after operator/hosting requirements are known.
+- **Selected hosting direction:** self-hosted service; the follow-on DRTW
+  recommends Keycloak with PostgreSQL and optional Google brokering.
 - **Rejected for this scope:** custom OAuth server; a shared administrator token
   as browser login; interpreting Tailscale membership or telemetry seat names
   as sufficient namespace authorization.
@@ -343,7 +346,7 @@ principal and namespace contracts while these choices are resolved.
   relationship-policy engines until their specific requirements are accepted.
 - **Adopted/installed:** none by this research.
 
-Follow-ups: identify reusable provider; pin and audit selected dependencies;
+Follow-ups: qualify the selected provider; pin and audit selected dependencies;
 validate SDK/provider/client compatibility; review TLS/session implementation;
 qualify the concrete producer credential delivery path; implement and test
 namespace authorization; publish this sanitized research through the established

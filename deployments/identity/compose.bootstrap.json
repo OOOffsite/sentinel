@@ -1,0 +1,17 @@
+{
+  "services": {
+    "postgres": {
+      "secrets": ["postgres_app_init_password"],
+      "volumes": ["./postgres-init.sh:/docker-entrypoint-initdb.d/10-keycloak.sh:ro"]
+    },
+    "keycloak": {
+      "environment": {"IDENTITY_BOOTSTRAP": "1"},
+      "secrets": ["bootstrap_admin_username", "bootstrap_admin_password"]
+    }
+  },
+  "secrets": {
+    "postgres_app_init_password": {"file": "${POSTGRES_APP_INIT_PASSWORD_FILE:?Set the bootstrap-only DB-owned app password copy}"},
+    "bootstrap_admin_username": {"file": "${BOOTSTRAP_ADMIN_USERNAME_FILE:?Set the temporary administrator name file}"},
+    "bootstrap_admin_password": {"file": "${BOOTSTRAP_ADMIN_PASSWORD_FILE:?Set the temporary administrator password file}"}
+  }
+}

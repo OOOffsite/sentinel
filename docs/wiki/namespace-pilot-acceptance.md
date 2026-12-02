@@ -73,8 +73,12 @@ invitations remain a separate explicit action. Personal contact details are not
 published.
 
 The [identity reuse research](../research/DRTW-gate3-agent-auth.md) recommends
-OIDC browser login and separate producer credentials; the identity provider is
-still a decision. TLS is required for the authenticated LAN pilot, rather than
+OIDC browser login and separate producer credentials. The selected direction is
+a reusable self-hosted identity service with optional Google sign-in;
+[Keycloak deployment preparation](../design/identity-service.md) records the
+provider recommendation, organization boundary and operating requirements.
+The issuer hostname and initial organization-isolation default remain decisions.
+TLS is required for the authenticated LAN pilot, rather than
 being deferred entirely to hosted deployment. The
 [OpenRig source analysis](../research/openrig-gate3-analysis.md) identifies
 exporter URL/header incompatibility and daemon-wide queue attribution as

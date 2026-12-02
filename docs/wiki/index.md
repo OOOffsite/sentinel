@@ -30,6 +30,9 @@ The wiki lives alongside the code and is published with the site. Documentation 
 
 - [Storage, cache and archive research](../research/DRTW-tiered-storage.md): PostgreSQL, Redis-compatible caching and queryable cold history; recommendation and qualification limits.
 - [Identity and authorization research](../research/DRTW-gate3-agent-auth.md): browser login, producer credentials, agent access and the selected direct/team grant requirements.
+- [Self-hosted identity service](../design/identity-service.md): reusable Keycloak deployment preparation, optional Google sign-in, organization boundaries and later redundancy.
+- [Identity deployment guide](../guides/identity-deployment.md): configuration downloads, offline checks, ingress, secret handling and recovery.
+- [Self-hosted provider comparison](../research/DRTW-self-hosted-identity.md): provider selection for a reusable hosted service and its operating costs.
 - [Detailed OpenRig dependency analysis](../research/openrig-gate3-analysis.md): pinned architecture, MCP grants, telemetry limits and concrete shared-server compatibility gaps.
 - [Documentation patterns and illustrations](../research/DRTW-planning-wiki.md): reuse record for the planning wiki.
 

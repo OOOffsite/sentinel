@@ -16,6 +16,7 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 | [Operations](guides/operations.md) | Connect the exporter, bind identities, preserve history, and troubleshoot. |
 | [MCP client setup](guides/mcp.md) | Optional read-only stdio adapter, binding, limits and removal. |
 | [Specialist suite](guides/specialist-suite.md) | Select a role, retrieve a reusable prompt and evaluate bounded evidence decisions offline. |
+| [Identity deployment preparation](guides/identity-deployment.md) | Prepare a reusable Keycloak service; activation and Sentinel authentication remain separate qualification. |
 | [Interactive API explorer](guides/api-explorer.md) | Browse schemas and execute labeled fixture requests. |
 | [GitHub Pages](guides/github-pages.md) | Build and publish the static knowledge site. |
 | [Release preparation](guides/releasing.md) | Build and validate distributions for GitHub and PyPI. |
@@ -68,3 +69,4 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 - [MCP architecture and UML diagrams](design/mcp-architecture.md) — validated read boundaries and separate integration paths.
 - [MCP and explorer verification](reference/mcp-verification.md) — fixture evidence and adoption limits.
 - [Database, caching and accessible archives](research/DRTW-tiered-storage.md) — DRTW comparison and qualification plan.
+- [Self-hosted identity service](design/identity-service.md) — Keycloak deployment preparation, optional Google sign-in and application authorization boundaries.
