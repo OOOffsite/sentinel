@@ -62,6 +62,26 @@ Metadata-only collection is the current content boundary. Prompt, transcript and
 
 ## Released checkpoint evidence
 
+### Deployment and access decisions under review
+
+The selected pilot direction is authenticated LAN access with optional direct
+Tailscale connectivity; Tailscale Serve is excluded. Internet/hosted deployment
+is a later stage. Setup must offer individual namespace grants and team-based
+namespace grants, with subsequent changes available through an administrative
+surface. Initial users are an owner across devices and named collaborators;
+invitations remain a separate explicit action. Personal contact details are not
+published.
+
+The [identity reuse research](../research/DRTW-gate3-agent-auth.md) recommends
+OIDC browser login and separate producer credentials; the identity provider is
+still a decision. TLS is required for the authenticated LAN pilot, rather than
+being deferred entirely to hosted deployment. The
+[OpenRig source analysis](../research/openrig-gate3-analysis.md) identifies
+exporter URL/header incompatibility and daemon-wide queue attribution as
+additional pilot blockers. None of these decisions establishes live support.
+
+### Published local slice
+
 The released local slice provides an explicit two-to-eight namespace registry,
 a separate SQLite journal per namespace, strict namespace paths and the rich
 live dashboard. Exporter-compatible endpoints pass exact pinned sender checks

@@ -29,6 +29,8 @@ The wiki lives alongside the code and is published with the site. Documentation 
 - [Shared-server pilot acceptance and delivery plan](namespace-pilot-acceptance.md): draft 0.8 requirements, specialist teams, milestone gates, source limits and verification. Publication is not implementation or launch approval.
 
 - [Storage, cache and archive research](../research/DRTW-tiered-storage.md): PostgreSQL, Redis-compatible caching and queryable cold history; recommendation and qualification limits.
+- [Identity and authorization research](../research/DRTW-gate3-agent-auth.md): browser login, producer credentials, agent access and the selected direct/team grant requirements.
+- [Detailed OpenRig dependency analysis](../research/openrig-gate3-analysis.md): pinned architecture, MCP grants, telemetry limits and concrete shared-server compatibility gaps.
 - [Documentation patterns and illustrations](../research/DRTW-planning-wiki.md): reuse record for the planning wiki.
 
 ## Frequently asked questions
