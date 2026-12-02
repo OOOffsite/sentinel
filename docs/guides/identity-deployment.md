@@ -83,6 +83,8 @@ The existing proxy must:
    or /128 peers, never broad trusted subnets.
 3. Publicly expose only required identity paths, normally `/realms/`,
    `/resources/`, and `/.well-known/`, with appropriate exact prefix matching.
+   Restrict exact `/realms/master` and `/realms/master/` descendants to the
+   operator route before the general `/realms/` allowlist.
    Keep `/admin/` on a separately controlled operator route, and deny public
    `/health`, `/metrics` and other management paths. Do not proxy port 9000.
    Test routing and assets before application onboarding. An admin hostname
@@ -247,16 +249,35 @@ volume is disposable from its name or run `down --volumes` as cleanup.
 
 ## Reuse, Google and organizations
 
-Create a separate OIDC client and audience for each application and environment.
-Use exact redirect URIs and origins, authorization-code flow with PKCE, and
-short-lived tokens. Keep master-realm operator administration separate from app
-users. Realm/org boundaries, group claims and client-role mappings need an
-explicit product authorization contract; never map every authenticated user to
-administrator. No client, realm, consent or Google project is auto-created here.
+The selected model is **one realm per organization** on this shared deployment.
+Create a separate OIDC client for each application and environment within each
+realm. Use exact redirect URIs and origins, authorization-code flow with PKCE,
+and short-lived tokens. Keep master-realm operator administration separate from
+app users. No client, realm, consent or Google project is auto-created here.
+
+For each approved organization, record its immutable application tenant ID,
+stable realm name and exact issuer, such as
+`https://identity.example.net/realms/org-example`. The `KEYCLOAK_HOSTNAME`
+setting remains the shared HTTPS origin without `/realms/...`; applications
+use the complete realm issuer. Configure users, groups, MFA/recovery policy,
+clients and broker credentials within that realm. Reuse a reviewed configuration
+baseline without sharing signing keys or client secrets between organizations.
+
+Applications must resolve the tenant through a server-owned issuer/client
+allowlist and bind that choice to the login transaction and session. They must
+reject another realm's token even when its subject, email, client name or key ID
+matches. Namespace grants remain application policy. See the
+[realm boundary design](../design/identity-service.md#organization-model) for
+discovery, cache, organization-switching and verification requirements.
+
+Two test realms must demonstrate cross-realm denial and independent policy/key
+changes before adding a second customer. A valid realm export or running
+container does not qualify the application boundary. Separate realms still
+share the database, host and infrastructure administrators.
 
 Google can be added later using Keycloak's supported OIDC identity broker and an
 existing approved Google OAuth client. Use the exact broker redirect URI shown
-for the configured public hostname, protect the upstream client secret with
+for each configured realm on the public hostname, protect the upstream client secret with
 the existing secret system, and test callback/logout flows. Treat first-login
 account linking, verified-email trust and accepted domains as policy decisions;
 do not silently link accounts by matching email. Google login is optional and

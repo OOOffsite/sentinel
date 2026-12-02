@@ -77,7 +77,10 @@ OIDC browser login and separate producer credentials. The selected direction is
 a reusable self-hosted identity service with optional Google sign-in;
 [Keycloak deployment preparation](../design/identity-service.md) records the
 provider recommendation, organization boundary and operating requirements.
-The issuer hostname and initial organization-isolation default remain decisions.
+A stable identity hostname and **separate realm per organization** are selected.
+Deployment-specific hostname details remain in the private operational record.
+Application authorization must bind each tenant to its exact approved realm
+issuer; realms share infrastructure and do not provide dedicated databases.
 TLS is required for the authenticated LAN pilot, rather than
 being deferred entirely to hosted deployment. The
 [OpenRig source analysis](../research/openrig-gate3-analysis.md) identifies

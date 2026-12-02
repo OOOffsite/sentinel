@@ -8,6 +8,11 @@ self-hosted preference supersedes that report's assumption that an existing
 OIDC provider would be reused. Its application authorization and agent-access
 boundaries still apply.
 
+**Gate 5 decision:** use one identity realm per organization on the shared
+service. This supersedes the original shared-realm recommendation. The stable
+HTTPS hostname is selected in the private deployment record; no DNS, realm or
+service has been activated by this decision.
+
 The required starting audience is an owner across devices and two collaborators.
 Future hosted customers need organization membership and delegated team access.
 Setup must offer direct user grants and team grants, both adjustable later in
@@ -86,18 +91,20 @@ organization claim equivalent to permission to inspect any Sentinel namespace.
 | Boundary | Recommended use | What it does not establish |
 | --- | --- | --- |
 | Platform administration realm | Restrict identity-service operators; keep application users out of its administration roles. | Customer ownership of identity infrastructure. |
-| Application/customer realm | A stable issuer and common login/security policy for compatible applications and organizations. | Process, database, administrator or resource isolation between customers. |
-| Organization | Membership, organization context, and customer identity-provider association. | A subscription, a Sentinel namespace grant, or a dedicated security boundary. |
+| Customer realm | One realm per organization, with its own stable issuer, users, clients, keys, login policy and identity-provider configuration. | Process, database, infrastructure-administrator or resource isolation between customers. |
+| Application organization | Stable tenant identity mapped server-side to its allowed realm issuer and namespace grants; Keycloak Organizations is optional within a realm. | A subscription, a namespace grant from membership alone, or a dedicated infrastructure boundary. |
 | Team/group | Organization-scoped membership used by application grants. | Automatic permission to all current or future namespaces. |
 | Sentinel namespace | Explicit telemetry/read/write access policy and data partition inside the service. | Identity verification merely because a namespace ID was supplied. |
 | Dedicated deployment and database | A future option for customers whose isolation or operations requirements demand separate infrastructure. | Safety without tested deployment, backup and access controls. |
 
-For the pilot, use one application realm and one organization with explicit
-members. For later compatible customers, a shared realm with one organization
-per customer is the starting model to qualify. Select a separate realm when
-different issuer, login or administrative policies require it. Realms still
-share the same server and database infrastructure. Select a separate deployment
-and database when stronger contractual or technical isolation is required.
+For the pilot, prepare the first organization's dedicated realm and a second
+synthetic realm for isolation checks. Additional customer organizations receive
+separate realms. This is the selected identity boundary, replacing the earlier
+shared-realm proposal. Realms still share the same server and database
+infrastructure. A separate deployment and database remain a future option when
+stronger contractual or technical isolation is required. The
+[identity design](../design/identity-service.md#organization-model) defines
+allowlisted multi-issuer handling and cross-realm acceptance requirements.
 
 The application model should use stable keys such as
 `(issuer, subject)`, `organization_id`, `team_id`, and `namespace_id`. Treat a
@@ -256,8 +263,9 @@ execute OpenRig work.
 
 ## Acceptance and remaining decisions
 
-Before activation, resolve the canonical issuer hostname, ingress/TLS ownership,
-existing host capacity and backup destination. Choose Google brokering versus
+The canonical hostname and realm-per-organization model are selected. Before
+activation, resolve ingress/TLS ownership, existing host capacity and backup
+destination. Choose Google brokering versus
 initial local accounts and the corresponding enrollment/recovery rules. Select
 initial organization membership and direct/team grants without publishing
 personal contacts. Later customer-specific isolation, delegated administration,

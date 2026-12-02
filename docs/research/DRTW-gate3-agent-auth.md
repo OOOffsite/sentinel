@@ -326,9 +326,10 @@ to ensure an auth change does not discard or misattribute observations.
 
 The self-hosted direction is selected; Google is an optional sign-in source.
 The accepted audience requires individually identified viewers, direct user
-grants and team grants. Remaining choices are the stable issuer hostname,
-certificate/ingress configuration, organization-isolation default and verified
-host resource budget. Source work can prepare deployment configuration and the
+grants and team grants. A stable hostname and separate identity realm per
+organization are now selected. Remaining choices are certificate/ingress
+configuration, enrollment/recovery and the verified host resource budget.
+Source work can prepare deployment configuration and the
 principal/namespace contracts while these choices are resolved.
 
 ## Decision status and follow-ups

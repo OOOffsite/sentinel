@@ -8,7 +8,7 @@ add authentication to that receiver.
 ## Selected direction
 
 Use a reusable **Keycloak service with PostgreSQL**, deployed separately from
-Sentinel. Google can be an optional upstream sign-in provider. Applications use
+Sentinel, with **one identity realm per organization**. Google can be an optional upstream sign-in provider. Applications use
 OIDC against Keycloak, so adding another upstream provider does not require each
 application to implement that provider's authentication flow.
 
@@ -41,19 +41,50 @@ an email address as the permanent account key.
 
 ### Organization model
 
-The recommended starting point is one application realm with organization
-membership, while retaining a distinct server-side tenant identifier and
-namespace grants in Sentinel. This is a proposed product default awaiting the
-organization-isolation decision. One person may belong to multiple
-organizations; switching organization must change the authorized context and
-invalidate inappropriate cached results.
+The selected default is **a separate realm for every organization**, hosted on
+the shared identity service. This replaces the earlier proposed shared-realm
+model. Each realm has its own users, credentials, roles/groups, application
+clients, signing-key configuration, sessions and upstream identity-provider
+configuration. Platform operators use the separate `master` administration
+realm; customer applications do not authenticate against it.
 
-Keycloak Organizations provide logical membership and identity-provider
-associations inside a realm. They are not separate processes, databases or
-physical security boundaries. Separate realms can provide separate identity
-configuration and issuers, but still share a deployment and database failure
-domain. Customers requiring stronger infrastructure or administrator isolation
-need a separately qualified dedicated deployment.
+The shared HTTPS hostname is selected in the private deployment record. The
+issuer includes the realm path, for example
+`https://identity.example.net/realms/org-example`. The hostname alone is not an
+OIDC issuer. Give each organization an immutable internal tenant ID and a stable
+realm identifier; changing a display name must not rename the realm or issuer.
+
+Maintain an explicit server-owned mapping from tenant ID to exact issuer,
+client ID and permitted namespace IDs. Use only allowlisted issuer discovery
+and key endpoints. A URL parameter, submitted email domain, token `iss` field
+or browser selection cannot register a new trusted issuer. Never fetch metadata
+from an arbitrary issuer or try every realm's keys until a token validates.
+Cache discovery and signing keys by full issuer, including realm, not just host
+or key ID.
+
+Bind the chosen tenant, expected issuer and client to the login transaction
+along with state, nonce and PKCE. Validate the callback and resulting tokens
+against that same binding. Login transactions must expire and be single-use;
+exchange each authorization code only at the transaction's bound issuer token
+endpoint. The authenticated `(issuer, subject)` must map to the
+requested tenant before evaluating direct or team namespace grants. Identical
+emails, subject strings, client names or key IDs in two realms do not merge
+their identities or permissions.
+
+A person participating in multiple organizations has separate realm identities.
+Organization switching must establish the target realm's authenticated session
+and permissions, cancel previous streams and invalidate tenant-specific cached
+results. An upstream Google session may make the next login convenient, but
+cross-realm SSO, account linking and logout are not automatic application
+guarantees. Define logout/revocation behavior per realm and application session.
+
+Keycloak's separate Organizations feature is not required to implement this
+one-realm-per-customer boundary. Realms still share the server, database,
+infrastructure administrators and failure/resource limits. Customers requiring
+stronger infrastructure or administrator isolation need a separately qualified
+dedicated deployment. Realm-per-organization provisioning also increases client,
+broker, policy and key-rotation configuration; keep a versioned baseline and
+review tenant-specific overrides rather than copying secrets between realms.
 
 Do not promise customer isolation from a group claim alone. Prove server-side
 tenant scoping across registry, snapshots, history, streams, search, archives,
@@ -76,6 +107,8 @@ production state must match the intended users. A Workspace-only audience will
 not admit every external collaborator. Request only the identity scopes needed
 for sign-in; Gmail, Drive and organization-directory access are separate needs.
 
+Configure and qualify Google brokering separately in each organization's realm,
+using its exact broker callback URI and scoped client-secret references.
 Avoid automatic account linking or organization admission merely because an
 email or domain matches. Linking existing accounts requires proof of control;
 organization admission and project grants remain explicit administrative acts.
@@ -119,9 +152,12 @@ route, in addition to administrator MFA. A separate admin hostname changes URL
 generation; it does not by itself prevent access to `/admin` on another host.
 Review the vendor's public path allowlist for realm, resource and discovery
 endpoints, and keep management, metrics and administration off the general
-public route.
+public route. Restrict `/realms/master` and its descendants to the operator route
+before applying any broader public `/realms/` rule; hiding `/admin` alone does
+not restrict the platform administration realm's authentication endpoints.
 
-Choose a stable HTTPS issuer hostname before creating clients. TLS protects
+The stable HTTPS hostname is selected; record each realm's full issuer before
+creating application clients. TLS protects
 both LAN and internet-facing authentication. Direct tailnet connectivity can
 carry traffic, but Tailscale Serve is not part of this design and a tailnet
 address is not a user identity. Public login availability and public Sentinel
@@ -160,6 +196,7 @@ identity deployment.
 | Host fit | Current free memory/storage, existing reservations and proxy ownership; resource envelope reviewed |
 | Secure ingress | Exact HTTPS issuer, valid certificate, forwarded-header rejection, no public database/management ports |
 | Human identity | Actual local/upstream sign-in, callback validation, MFA, account-linking and recovery checks |
+| Realm boundary | Two realms with colliding email/subject/client/key labels; wrong-realm tokens, login mix-up and arbitrary-issuer discovery denied; key caches, switching and logout remain scoped |
 | Namespace access | Direct/team grants, no-grant denial, revocation and cross-organization negative tests |
 | Collector access | Exact exporter compatibility, authenticated namespace/source binding and checkpoint-safe migration |
 | Operations | Readiness, persistence across restart, restored backup and reviewed upgrade/rollback |
