@@ -324,7 +324,8 @@ to ensure an auth change does not discard or misattribute observations.
 
 ## Resolved provider gate and remaining deployment choices
 
-The self-hosted direction is selected; Google is an optional sign-in source.
+The self-hosted direction is selected; initial sign-in uses Google with a
+protected local recovery administrator.
 The accepted audience requires individually identified viewers, direct user
 grants and team grants. A stable hostname and separate identity realm per
 organization are now selected. Remaining choices are certificate/ingress

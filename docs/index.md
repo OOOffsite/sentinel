@@ -17,6 +17,7 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 | [MCP client setup](guides/mcp.md) | Optional read-only stdio adapter, binding, limits and removal. |
 | [Specialist suite](guides/specialist-suite.md) | Select a role, retrieve a reusable prompt and evaluate bounded evidence decisions offline. |
 | [Identity deployment preparation](guides/identity-deployment.md) | Prepare a reusable Keycloak service; activation and Sentinel authentication remain separate qualification. |
+| [Google sign-in and local recovery](guides/identity-google-login.md) | Prepare the selected login policy, OAuth client and account-admission checks. |
 | [Interactive API explorer](guides/api-explorer.md) | Browse schemas and execute labeled fixture requests. |
 | [GitHub Pages](guides/github-pages.md) | Build and publish the static knowledge site. |
 | [Release preparation](guides/releasing.md) | Build and validate distributions for GitHub and PyPI. |

@@ -13,6 +13,11 @@ service. This supersedes the original shared-realm recommendation. The stable
 HTTPS hostname is selected in the private deployment record; no DNS, realm or
 service has been activated by this decision.
 
+**Gate 6 decision:** the first organization's realm will use Google sign-in
+with a protected local recovery administrator. The
+[preparation guide](../guides/identity-google-login.md) records the selected
+policy; Google/client/account setup and live verification remain pending.
+
 The required starting audience is an owner across devices and two collaborators.
 Future hosted customers need organization membership and delegated team access.
 Setup must offer direct user grants and team grants, both adjustable later in
@@ -265,8 +270,8 @@ execute OpenRig work.
 
 The canonical hostname and realm-per-organization model are selected. Before
 activation, resolve ingress/TLS ownership, existing host capacity and backup
-destination. Choose Google brokering versus
-initial local accounts and the corresponding enrollment/recovery rules. Select
+destination. Google sign-in with local recovery is selected; qualify the exact
+broker admission/linking flow and recovery procedure. Select
 initial organization membership and direct/team grants without publishing
 personal contacts. Later customer-specific isolation, delegated administration,
 billing policy and RPO/RTO are product decisions rather than container defaults.

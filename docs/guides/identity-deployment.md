@@ -27,8 +27,8 @@ files into one reviewed directory, preserving the names:
 - [Offline validator](../../deployments/identity/validate.py) and
   [boundary tests](../../deployments/identity/test_validate.py).
 
-Keycloak handles identity, authentication, MFA, sessions and optional upstream
-Google login. Each application must independently validate issuer, audience,
+Keycloak handles identity, authentication, MFA and sessions. The initial policy
+uses Google sign-in with protected local administrative recovery. Each application must independently validate issuer, audience,
 signature, expiry and applicable authorization. Organizations and memberships can
 be identity inputs; subscription plans and entitlement enforcement belong in an
 application/service contract. This scaffold does not make Sentinel multi-user or
@@ -275,13 +275,16 @@ changes before adding a second customer. A valid realm export or running
 container does not qualify the application boundary. Separate realms still
 share the database, host and infrastructure administrators.
 
-Google can be added later using Keycloak's supported OIDC identity broker and an
-existing approved Google OAuth client. Use the exact broker redirect URI shown
+The selected initial policy uses Keycloak's supported Google identity broker
+and a protected local recovery administrator. Follow the
+[Google sign-in preparation guide](identity-google-login.md) for OAuth audience,
+client settings, first-login admission, account linking and recovery checks.
+Use the exact broker redirect URI shown
 for each configured realm on the public hostname, protect the upstream client secret with
 the existing secret system, and test callback/logout flows. Treat first-login
 account linking, verified-email trust and accepted domains as policy decisions;
-do not silently link accounts by matching email. Google login is optional and
-does not replace a recovery administrator or application authorization.
+do not silently link accounts by matching email. The local recovery path must
+work during a Google outage, and application authorization remains required.
 
 ## Backup, rollback and an HA path
 

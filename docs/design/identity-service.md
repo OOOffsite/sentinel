@@ -8,7 +8,8 @@ add authentication to that receiver.
 ## Selected direction
 
 Use a reusable **Keycloak service with PostgreSQL**, deployed separately from
-Sentinel, with **one identity realm per organization**. Google can be an optional upstream sign-in provider. Applications use
+Sentinel, with **one identity realm per organization**. The initial policy uses
+Google sign-in with a protected local recovery administrator. Applications use
 OIDC against Keycloak, so adding another upstream provider does not require each
 application to implement that provider's authentication flow.
 
@@ -95,6 +96,9 @@ namespaces merely by changing its label.
 
 ### Human sign-in and invitations
 
+The selected initial policy is [Google sign-in plus local administrative recovery](../guides/identity-google-login.md).
+Google remains replaceable through standard brokering for future organizations.
+
 Use the maintained OIDC authorization-code flow with PKCE, state and nonce
 validation, exact issuer/audience checks and bounded callbacks. Keep tokens
 server-side; use Secure, HttpOnly session cookies and CSRF protection. Require
@@ -115,10 +119,16 @@ organization admission and project grants remain explicit administrative acts.
 Sending invitations is a separate operator action. Preparing this deployment
 does not create accounts, contact collaborators or send email.
 
-Google OAuth project/client setup remains optional. Reuse an appropriate
+Google OAuth project/client preparation is required for this selected initial
+policy. Reuse an appropriate
 existing project if available; creating a project is distinct from enabling
 billable cloud services. No project, client, billing attachment or Google
 Identity Platform resource is created by these files.
+
+Explicitly review broker first-login admission: disabling realm self-registration
+does not disable automatic broker user creation. Google Testing status is not
+an application allowlist. Closed namespace access, proof-of-control linking and
+the local MFA recovery path require separate verification.
 
 ### Machine access
 

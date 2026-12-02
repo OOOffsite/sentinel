@@ -81,6 +81,9 @@ A stable identity hostname and **separate realm per organization** are selected.
 Deployment-specific hostname details remain in the private operational record.
 Application authorization must bind each tenant to its exact approved realm
 issuer; realms share infrastructure and do not provide dedicated databases.
+The initial realm uses [Google sign-in with protected local recovery](../guides/identity-google-login.md);
+account admission, proof-of-control linking and outage recovery require
+qualification, and invitations remain separately gated.
 TLS is required for the authenticated LAN pilot, rather than
 being deferred entirely to hosted deployment. The
 [OpenRig source analysis](../research/openrig-gate3-analysis.md) identifies
