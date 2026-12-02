@@ -48,6 +48,7 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 - [Security](SECURITY.md)
 - [Brand and style guide](brand/style-guide.md)
 - [Documentation reuse research](research/DRTW-public-documentation.md)
+- [OpenRig public navigation reference](research/openrig-what-is-navigation-2026-12-02.md) — time-bounded public route index, with source and verification limits.
 - [OpenRig compatibility and UI refactor plan](design/openrig-compatibility-refactor-plan.md) — reviewed proposals, evidence limits, and phased acceptance.
 - [Source-to-UI capability audit](design/async-capability-matrix.md)
 - [Independent evidence source contract](design/evidence-sources-v3.md)
