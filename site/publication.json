@@ -11,6 +11,7 @@
     "docs/design/evidence-sources-v3.md",
     "docs/design/future-clock-recovery.md",
     "docs/design/github-build-evidence.md",
+    "docs/design/integration-upgrade-plan.md",
     "docs/design/live-observed-parity.md",
     "docs/design/mcp-architecture.md",
     "docs/design/namespace-vertical-slice.md",

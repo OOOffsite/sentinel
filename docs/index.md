@@ -60,6 +60,7 @@ Published prerelease **0.7.0a0** adds optional GitHub/desktop evidence and the c
 
 ## Development planning
 
+- [Useful observation: integration upgrade plan](design/integration-upgrade-plan.md) — prioritized source-to-screen gaps, concurrent ownership, acceptance and rollout.
 - [Shared-server pilot acceptance and roadmap](wiki/namespace-pilot-acceptance.md) — proposed 0.8 behavior, teams and selected rollout policy.
 - [MCP architecture and UML diagrams](design/mcp-architecture.md) — validated read boundaries and separate integration paths.
 - [MCP and explorer verification](reference/mcp-verification.md) — fixture evidence and adoption limits.

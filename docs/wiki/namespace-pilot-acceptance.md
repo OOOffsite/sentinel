@@ -56,6 +56,12 @@ Metadata-only collection is the current content boundary. Prompt, transcript and
 
 ## Current candidate evidence
 
+The [integration upgrade plan](../design/integration-upgrade-plan.md) reconciles
+this acceptance matrix with the current source. The immediate blockers are
+exporter endpoint compatibility, full shared-dashboard parity, explicit task
+scope and recoverable configuration evolution. Authentication is required before
+the selected direct-LAN pilot; Tailscale Serve is excluded.
+
 The local `0.8.0a0` candidate implements a narrow fixture-only starting point:
 an explicit two-to-eight namespace registry, separate SQLite journal per
 namespace, strict namespace paths and a local selector. Its tests cover stable
