@@ -66,7 +66,7 @@ def bundled_contract() -> dict:
     )
     for path, methods in spec["paths"].items():
         for method, operation in methods.items():
-            operation["tags"] = ["Namespaces" if path in SHARED_ROUTES else "Intake" if method == "post" else "Evidence" if "/v3/" in path else "Observation"]
+            operation["tags"] = ["Namespaces" if path in SHARED_ROUTES or path.startswith("/namespaces/") else "Intake" if method == "post" else "Evidence" if "/v3/" in path else "Observation"]
             operation["summary"] = {
                 "/api/v1/status": "Journal identity and retained counters",
                 "/api/v1/roster": "Declared seats",
@@ -84,6 +84,8 @@ def bundled_contract() -> dict:
                 "/api/v1/namespaces/{namespace}/history": "Page one namespace's retained observations",
                 "/api/v2/namespaces/{namespace}/snapshot": "One namespace's observation and native projection",
                 "/api/v3/namespaces/{namespace}/coverage": "One namespace's identity and source coverage",
+                "/namespaces/{namespace}/v1/logs": "Allowlisted OTLP JSON logs for one namespace",
+                "/namespaces/{namespace}/v1/metrics": "Allowlisted OTLP JSON metrics for one namespace",
                 "/v1/logs": "Allowlisted OTLP JSON logs",
                 "/v1/metrics": "Allowlisted OTLP JSON metrics",
             }[path]

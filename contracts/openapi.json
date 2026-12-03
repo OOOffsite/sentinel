@@ -741,6 +741,132 @@
         }
       }
     },
+    "/namespaces/{namespace}/v1/logs": {
+      "post": {
+        "operationId": "namespaceIngestLogs",
+        "description": "Development shared receiver: allowlisted OTLP JSON logs for one registered namespace. Configure the pinned exporter with /namespaces/{namespace}/v1/logs so it can derive the metrics sibling. Payload namespace must match the route and exporter instance remains journal-bound. Maximum 2 MiB; no protobuf, compression or traces. Query parameters, encoded IDs and extra path segments return 404. The original /v1/namespaces/{namespace}/logs remains an alias into the same journal. Error bodies contain an error string and may include a normalization code; they are not the single-project intake-error envelope.",
+        "parameters": [
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Explicit registered stable namespace ID; no default or display-name lookup.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "example": "orbit"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "resourceLogs"
+                ],
+                "properties": {
+                  "resourceLogs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted, empty batch or exact normalized duplicates"
+          },
+          "400": {
+            "description": "Malformed, unsupported or mismatched telemetry batch"
+          },
+          "403": {
+            "description": "Local exporter only"
+          },
+          "404": {
+            "description": "Unknown namespace or invalid ingest route"
+          },
+          "413": {
+            "description": "Invalid batch length"
+          },
+          "415": {
+            "description": "OTLP JSON only"
+          },
+          "503": {
+            "description": "Namespace journal unavailable"
+          }
+        }
+      }
+    },
+    "/namespaces/{namespace}/v1/metrics": {
+      "post": {
+        "operationId": "namespaceIngestMetrics",
+        "description": "Development shared receiver: allowlisted OTLP JSON metrics for one registered namespace. Configure the pinned exporter with /namespaces/{namespace}/v1/logs so it can derive the metrics sibling. Payload namespace must match the route and exporter instance remains journal-bound. Maximum 2 MiB; no protobuf, compression or traces. Query parameters, encoded IDs and extra path segments return 404. The original /v1/namespaces/{namespace}/metrics remains an alias into the same journal. Error bodies contain an error string and may include a normalization code; they are not the single-project intake-error envelope.",
+        "parameters": [
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Explicit registered stable namespace ID; no default or display-name lookup.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "example": "orbit"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "resourceMetrics"
+                ],
+                "properties": {
+                  "resourceMetrics": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted, empty batch or exact normalized duplicates"
+          },
+          "400": {
+            "description": "Malformed, unsupported or mismatched telemetry batch"
+          },
+          "403": {
+            "description": "Local exporter only"
+          },
+          "404": {
+            "description": "Unknown namespace or invalid ingest route"
+          },
+          "413": {
+            "description": "Invalid batch length"
+          },
+          "415": {
+            "description": "OTLP JSON only"
+          },
+          "503": {
+            "description": "Namespace journal unavailable"
+          }
+        }
+      }
+    },
     "/api/v3/namespaces/{namespace}/coverage": {
       "get": {
         "operationId": "namespaceCoverage",

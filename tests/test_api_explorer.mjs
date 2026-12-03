@@ -15,7 +15,7 @@ const sharedRoute = (version, namespace, resource) => `/api/v${version}/namespac
 test('shared reads reuse wire schemas with explicit namespace and bounded queries', () => {
   const expected = [[1, 'status', 'status'], [1, 'roster', 'roster'], [1, 'history', 'history'],
     [2, 'snapshot', 'snapshot-v2'], [3, 'coverage', 'coverage-v3']];
-  assert.equal(Object.keys(data.spec.paths).filter(route => route.includes('{namespace}')).length, 5);
+  assert.equal(Object.keys(data.spec.paths).filter(route => route.startsWith('/api/') && route.includes('{namespace}')).length, 5);
   for (const [version, resource, schema] of expected) {
     const route = sharedRoute(version, '{namespace}', resource);
     const operation = data.spec.paths[route].get;
@@ -199,6 +199,31 @@ test('intake fixture handles no-record examples without pretending to validate a
   assert.equal(oversized.status, 413);
 });
 
+test('shared ingest uses explicit namespaces and simple receiver errors, with empty fixtures only', async () => {
+  for (const namespace of ['orbit', 'harbor']) {
+    for (const [signal, key] of [['logs', 'resourceLogs'], ['metrics', 'resourceMetrics']]) {
+      const route = `/namespaces/${namespace}/v1/${signal}`;
+      const init = {method: 'POST', body: JSON.stringify({[key]: []})};
+      assert.deepEqual(await request(route, 'fresh', init).json(), {});
+      assert.deepEqual(await request(route, 'rejected', init).json(), {error: 'local exporter only'});
+      assert.deepEqual(await request(route, 'unavailable', init).json(), {error: 'journal unavailable'});
+      assert.deepEqual(await request(route, 'fresh', {...init, body: 'no'}).json(), {error: 'malformed telemetry batch'});
+      assert.deepEqual(await request(route, 'fresh', {...init, body: '{}'}).json(), {error: 'unsupported or malformed telemetry batch', code: 'invalid_envelope'});
+      assert.equal(request(route, 'fresh', {...init, body: ' '.repeat(2 * 1024 * 1024 + 1)}).status, 413);
+      assert.throws(() => request(route, 'fresh', {...init, body: JSON.stringify({[key]: [{}]})}), /Fixture limitation/);
+      assert.throws(() => request(route), /Fixture sandbox refused/);
+    }
+  }
+  for (const route of ['/namespaces/unknown/v1/logs', '/namespaces/constructor/v1/logs',
+    '/namespaces/orbit%2fharbor/v1/logs', '/namespaces/%6frbit/v1/logs',
+    '/namespaces/orbit/../harbor/v1/logs', '/namespaces/orbit/../../v1/logs',
+    '/namespaces/orbit/..\\..\\v1/logs', '/namespaces//v1/logs',
+    '/namespaces/orbit/v1/traces', '/namespaces/orbit/v1/logs/extra',
+    '/namespaces/orbit/v1/logs?namespace=harbor']) {
+    assert.equal(request(route, 'fresh', {method: 'POST', body: '{"resourceLogs":[]}'}).status, 404, route);
+  }
+});
+
 test('fixture adapter has no fallback network and rejects endpoint or method substitution', async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = () => {throw new Error('NETWORK MUST NOT BE USED');};
@@ -207,6 +232,7 @@ test('fixture adapter has no fallback network and rejects endpoint or method sub
     assert.equal((await adapter(FIXTURE_ORIGIN + '/api/v1/status', {})).status, 200);
     assert.equal((await adapter(FIXTURE_ORIGIN + sharedRoute(3, 'orbit', 'coverage'), {})).status, 200);
     assert.equal((await adapter(FIXTURE_ORIGIN + sharedRoute(3, 'unknown', 'coverage'), {})).status, 404);
+    assert.equal((await adapter(FIXTURE_ORIGIN + '/namespaces/orbit/v1/logs', {method: 'POST', body: '{"resourceLogs":[]}'})).status, 200);
     for (const destination of ['http://127.0.0.1:8766/api/v1/status', 'https://example.com/api/v1/status', FIXTURE_ORIGIN + '/missing', FIXTURE_ORIGIN + '/api/v1/status#token', 'https://token@sentinel-fixture.invalid/api/v1/status']) {
       await assert.rejects(adapter(destination, {}), /Fixture sandbox refused/);
     }

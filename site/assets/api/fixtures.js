@@ -31,6 +31,7 @@ export function fixtureResponse(input, init, scenario, data) {
   // A malformed namespace request must never become a legacy default read.
   const rawPath = raw.match(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*([^?#]*)/i)?.[1] || '/';
   const shared = /^\/api\/v[123][\/\\]namespaces(?:[\/\\]|$)/.test(rawPath);
+  const sharedIngest = /^\/namespaces(?:[\/\\]|$)/.test(rawPath);
   let route = url.pathname, scoped;
   if (shared) {
     if (method !== 'get') throw new Error('Fixture sandbox refused an undocumented operation. No request was sent.');
@@ -42,6 +43,12 @@ export function fixtureResponse(input, init, scenario, data) {
     // Mirror the shared receiver's strict, at-most-two-field query parsing.
     const fields = url.search.slice(1).split('&');
     if (url.search && (fields.length > 2 || fields.some(field => !field.includes('=')))) return invalidQuery(scenario);
+  }
+  if (sharedIngest) {
+    if (method !== 'post') throw new Error('Fixture sandbox refused an undocumented operation. No request was sent.');
+    const match = /^\/namespaces\/([a-z][a-z0-9-]{0,62})\/v1\/(logs|metrics)$/.exec(rawPath);
+    if (rawPath !== url.pathname || !match || url.search || !Object.hasOwn(data.examples.namespaces, match[1])) return notFound(scenario);
+    route = `/namespaces/{namespace}/v1/${match[2]}`;
   }
   const operation = data.spec.paths[route]?.[method];
   if (!operation) throw new Error('Fixture sandbox refused an undocumented operation. No request was sent.');
@@ -71,20 +78,23 @@ export function fixtureResponse(input, init, scenario, data) {
     return json(copy(scoped[scenario === 'stale' ? 'stale' : 'fresh'][route]), 200, scenario);
   }
   if (method === 'post') {
-    if (scenario === 'rejected') return intakeError(403, 'request_forbidden', 'guard', 'local requests only', scenario);
-    if (scenario === 'unavailable') return intakeError(503, 'journal_unavailable', 'commit', 'journal unavailable', scenario);
+    const failure = (status, code, stage, error, sharedError = error) => sharedIngest
+      ? json({error: sharedError, ...(code === 'invalid_envelope' ? {code} : {})}, status, scenario)
+      : intakeError(status, code, stage, error, scenario);
+    if (scenario === 'rejected') return failure(403, 'request_forbidden', 'guard', 'local requests only', 'local exporter only');
+    if (scenario === 'unavailable') return failure(503, 'journal_unavailable', 'commit', 'journal unavailable');
     const raw = init?.body ?? input?.body ?? '';
     if (typeof raw !== 'string') throw new Error('Fixture sandbox accepts JSON text only. No request was sent.');
     if (new TextEncoder().encode(raw).length > 2 * 1024 * 1024) {
-      return intakeError(413, 'invalid_length', 'headers', 'invalid length', scenario);
+      return failure(413, 'invalid_length', 'headers', 'invalid length', 'invalid batch length');
     }
     let body;
-    try { body = JSON.parse(raw); } catch { return intakeError(400, 'malformed_json', 'parse', 'malformed JSON', scenario); }
+    try { body = JSON.parse(raw); } catch { return failure(400, 'malformed_json', 'parse', 'malformed JSON', 'malformed telemetry batch'); }
     const key = url.pathname.endsWith('logs') ? 'resourceLogs' : 'resourceMetrics';
     // We intentionally do not reproduce the exporter allowlist in a browser.
     // Only the documented no-record example is executable in this sandbox.
     if (!body || typeof body !== 'object' || Array.isArray(body) || !Array.isArray(body[key])) {
-      return intakeError(400, 'invalid_envelope', 'validate', 'invalid envelope', scenario);
+      return failure(400, 'invalid_envelope', 'validate', 'invalid envelope', 'unsupported or malformed telemetry batch');
     }
     if (Object.keys(body).length !== 1 || body[key].length !== 0) {
       throw new Error('Fixture limitation: use the empty no-record example. Nonempty exporter validation requires an isolated local receiver. No request was sent.');
