@@ -15,7 +15,9 @@ work without creating intermediate registry releases. See the
   durable journals and strict scoped routes. Mount the existing rich dashboard
   behind an accessible namespace selector; switching resets replay, comparison
   and pending-response state. Shared snapshots and coverage use bounded polling;
-  the event endpoint is not a sustained stream.
+  the event endpoint is not a sustained stream. Shared UI policy permits the
+  components' style attributes so activity proportions and roster colors render
+  correctly, while inline scripts and style blocks remain blocked.
 - Add `/namespaces/<id>/v1/logs` and `/namespaces/<id>/v1/metrics` for the exact
   pinned exporter's URL derivation. Preserve older receiver aliases. Changing
   an existing endpoint remains a checkpoint-identity change requiring review.

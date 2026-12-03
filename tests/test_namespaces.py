@@ -149,6 +149,33 @@ class NamespaceTests(unittest.TestCase):
             self.assertNotIn(b'"namespace":"beta"', raw)
             self.assertEqual(fetch(base + "/api/v1/namespaces/alpha/status", {"Origin": "https://foreign.example"})[0], 403)
 
+    def test_shared_ui_allows_component_style_attributes_but_not_inline_code(self):
+        with receiver(self.root) as base:
+            for path in ("/", "/assets/sentinel-elements.js", "/assets/sentinel.css"):
+                with self.subTest(path=path):
+                    status, headers, _ = fetch(base + path)
+                    self.assertEqual(status, 200)
+                    directives = {}
+                    for directive in headers["Content-Security-Policy"].split(";"):
+                        name, *sources = directive.split()
+                        self.assertNotIn(name, directives)
+                        directives[name] = sources
+                    # Components set activity widths, roster colors and opacity
+                    # through style attributes; inline blocks/scripts stay blocked.
+                    self.assertEqual(directives.get("style-src-attr"), ["'unsafe-inline'"])
+                    for directive in ("default-src", "script-src", "style-src", "connect-src"):
+                        self.assertEqual(directives[directive], ["'self'"])
+                    for directive, fallback in (("script-src-elem", "script-src"),
+                                                ("script-src-attr", "script-src"),
+                                                ("style-src-elem", "style-src")):
+                        self.assertEqual(directives.get(directive, directives[fallback]), ["'self'"])
+                    self.assertEqual(directives["img-src"], ["'self'", "data:"])
+                    self.assertEqual(directives["frame-ancestors"], ["'none'"])
+                    self.assertEqual(headers["X-Frame-Options"], "DENY")
+                    self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+            _, headers, _ = fetch(base + "/api/v1/namespaces")
+            self.assertEqual(headers["Content-Security-Policy"], "default-src 'none'")
+
     def test_ingest_requires_the_target_namespace_identity(self):
         with receiver(self.root) as base:
             for prefix in ("/namespaces/alpha/v1", "/v1/namespaces/alpha"):
