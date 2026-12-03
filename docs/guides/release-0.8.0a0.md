@@ -1,10 +1,15 @@
 # 0.8.0a0 alpha upgrade guide
 
-**Release candidate; publication pending.** This guide describes the source
-prepared for `0.8.0a0`. It is not yet an installable published pin. The latest
-published prerelease is [0.7.0a0](release-0.7.0a0.md); GitHub's latest
-non-prerelease remains 0.6.0. Final source, CI, package hashes and registry links
-will be recorded in the [publication record](releasing.md#080a0-release-preparation).
+**Published on GitHub and PyPI on 2026-12-03 as an alpha prerelease.**
+[GitHub 0.8.0a0](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.0a0)
+was published at **21:22:35 UTC**, followed by
+[PyPI](https://pypi.org/project/sentinel-openrig/0.8.0a0/) at **21:23:08–09 UTC**.
+All five GitHub asset hashes and both actual PyPI package downloads match the
+checked artifacts. Fresh official-index installation passed at **21:24:43 UTC**.
+GitHub's latest non-prerelease remains 0.6.0. Final source, qualification and
+package hashes are recorded below and in the
+[release record](releasing.md#080a0-release-preparation). The [Pages deployment receipt](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/PAGES.json)
+tracks the exact documentation source and public readback.
 
 This increment brings the existing dashboard to explicit local namespaces,
 adds guided project setup and read-only agent integrations, and supplies the
@@ -14,7 +19,7 @@ source completeness, production capacity or a running monitor.
 
 ## What changes from 0.7.0a0
 
-| Area | Candidate capability | Boundary |
+| Area | Release capability | Boundary |
 | --- | --- | --- |
 | Shared local receiver | Two through eight explicitly registered namespaces, separate journals, strict scoped routes and the existing rich dashboard behind a keyboard-accessible selector | Loopback only; no discovery, remote authentication or automatic conversion of an existing deployment |
 | Exporter routing | `/namespaces/<id>/v1/logs` and `/namespaces/<id>/v1/metrics` preserve the pinned exporter's required suffix | One owned exporter/checkpoint per namespace; changing an existing endpoint changes checkpoint identity |
@@ -63,42 +68,87 @@ The optional [OpenRig web/TUI companions](openrig-companion.md) are separately
 reviewed patches for the exact OpenRig base. Installing this wheel does not
 patch `rig`, activate a daemon extension or qualify a live companion pair.
 
-## Install the candidate or published artifact
+## Install the published artifact
 
-During preparation, use a reviewed source checkout or the exact checked wheel
-in a separate environment. From the checkout root:
+Install the exact published version in a separate environment:
 
 ```bash
 python3 -m venv .venv-sentinel
 . .venv-sentinel/bin/activate
-python -m pip install '.[mcp,tui,project]'
+python -m pip install 'sentinel-openrig[mcp,tui,project]==0.8.0a0'
 python -m pip check
 sentinel-openrig --help
 sentinel-project --help
 sentinel-mcp --help
 ```
 
-Use `python -m pip install .` for the core and guided CLI only. Select extras
+Use `python -m pip install 'sentinel-openrig==0.8.0a0'` for the core and guided
+CLI only. Select extras
 independently: full manifest validation needs `project`, the setup terminal
 interface needs `tui`, and MCP needs `mcp`. None installs OpenRig or starts a
 service. Keep the chosen environment available when its interpreter is recorded
 in project-local hook commands.
 
-**After publication and hash verification**, the equivalent pinned index install
-will be:
-
-```bash
-python -m pip install 'sentinel-openrig[mcp,tui,project]==0.8.0a0'
-```
-
-That command is conditional on the publication record; a candidate version in a
-source file is not proof that PyPI has the artifact. A reviewed core-only wheel
-can instead be installed without resolving extras:
+A wheel downloaded from the GitHub release or PyPI can instead be installed
+without resolving extras after verifying its SHA-256 against the release record:
 
 ```bash
 python -m pip install --no-index --no-deps \
   /path/to/sentinel_openrig-0.8.0a0-py3-none-any.whl
 ```
+
+### Replacing a development install with the same version
+
+An unpublished checkout or local wheel may already report `0.8.0a0`. A matching
+version string, or pip saying “already satisfied”, does not establish that the
+published artifact is installed. Prefer a **new project-owned environment** and
+install the exact published version there. Keep the prior environment available
+for the service owner's controlled switch and rollback.
+
+If deliberately reusing an owned environment, first download the published
+wheel and verify its SHA-256 against this release's checksums. Then replace the
+same-version installation explicitly:
+
+```bash
+python -m pip install --force-reinstall --no-index --no-deps \
+  /path/to/sentinel_openrig-0.8.0a0-py3-none-any.whl
+python -m pip check
+```
+
+`--no-deps` does not install optional dependencies. Prepare selected extras in
+the new environment, or verify the reused environment satisfies their exact
+requirements before switching a client or service. Inspect the actual import
+location and compare every packaged source/resource byte to the checked wheel:
+
+```bash
+python - /path/to/sentinel_openrig-0.8.0a0-py3-none-any.whl <<'PY'
+import hashlib
+from pathlib import Path
+import sys
+import zipfile
+import atlas_sentinel
+
+root = Path(atlas_sentinel.__file__).resolve().parent
+checked = 0
+with zipfile.ZipFile(sys.argv[1]) as wheel:
+    for name in wheel.namelist():
+        if not name.startswith('atlas_sentinel/') or name.endswith('/'):
+            continue
+        installed = root / name.removeprefix('atlas_sentinel/')
+        assert installed.is_file(), f'Missing packaged resource: {name}'
+        assert hashlib.sha256(installed.read_bytes()).digest() == hashlib.sha256(wheel.read(name)).digest(), name
+        checked += 1
+assert checked > 0
+print(atlas_sentinel.__version__, root, f'{checked} packaged files verified')
+PY
+```
+
+Run the check with the same interpreter declared for the intended service or
+client. Portable files already projected into a project are a separate copy:
+preview/apply the update through their existing `init` or `resources` ownership
+profile and verify its inventory. An old resource inventory does not become
+current merely because the package was reinstalled. No command above restarts a
+service or changes journal bindings.
 
 ## Choose the upgrade path
 
@@ -124,9 +174,28 @@ version-1 projection/admission tables and whole-configuration digest guard.
 The candidate recognizes that unmigrated format and retains raw observations,
 cursors, replay, native anchors and the existing future-clock admission rule.
 The [epoch compatibility checks](../design/configuration-epochs.md#recovery-and-compatibility)
-cover retained history and legacy-format guards; they do not establish adoption
-by any particular running 0.6.0 deployment. Exact final-artifact qualification
-and a consumer's consistent-journal-copy comparison remain release/rollout checks.
+cover retained history and legacy-format guards. Release qualification also
+passed five isolated phases using the actual release-verified 0.6.0 package:
+
+1. The old package creates a synthetic six-row journal with a stable namespace,
+   exporter instance and observed ID.
+2. The candidate opens its unchanged configuration/journal, preserves raw
+   history, metadata and current/historical snapshots, and appends three rows.
+3. The old package reopens the unmigrated journal, reads those rows with the
+   preserved historical interpretation and appends three more.
+4. The candidate commits an explicit offline binding epoch. All twelve raw rows
+   and exporter identity remain intact; current mapping changes while the old
+   cursor retains its original mapping. Reconciliation verifies the operation
+   and artifacts.
+5. The old package refuses the migrated journal with either old or operational
+   configuration, leaving the recorded journal state unchanged.
+
+The **110 runtime/schema resources exercised by this probe** are byte-identical
+in the final qualified artifact. This verifies a small unchanged-map journal
+upgrade/downgrade and intentional refusal after an epoch. It does not qualify
+native collection, independent-evidence schema downgrade, large-journal
+performance, a live service switch or any particular consumer. The owner still
+compares a consistent copy of its actual journal before rollout.
 
 Separate the changes that an existing installation may need:
 
@@ -297,13 +366,28 @@ migration and live verification. Preserve those distinctions in rollout reports.
 
 ## Acceptance and publication record
 
-| Evidence | Candidate status |
+| Evidence | Release status |
 | --- | --- |
-| Exact release commit and tag | Pending final release receipt |
-| Complete source and installed-wheel qualification | Pending release-specific CI and artifact record; earlier feature fixtures are scoped evidence |
-| Checked wheel and source archive hashes | Pending |
-| GitHub prerelease and matching assets | Pending |
-| PyPI distribution and matching hashes | Pending |
-| Fresh index installation | Pending |
-| Public documentation deployment | Pending release-specific deployment record |
+| Exact source | `ec4994b57e029694dcae4b89d01e0ba115764332`, merged through [PR #2](https://github.com/OOOffsite/sentinel/pull/2); released as `v0.8.0a0` |
+| Source CI | [Run 47204639620](https://github.com/OOOffsite/sentinel/actions/runs/47204639620) passed on Python 3.11–3.14 |
+| Hosted release qualification | [Run 47204695837](https://github.com/OOOffsite/sentinel/actions/runs/47204695837): build and Python 3.11–3.14 wheel jobs passed; each wheel job ran 366 Python and 139 Node tests with zero skips |
+| Checked local installed wheel | 366 Python and 139 Node tests passed |
+| Independent installed-wheel browser journey | 19/19 checks; no CSP violations or console errors; correct activity-bar proportions and roster styling |
+| Packaged-source equivalence | All 235 packaged source/resource files match the checked local candidate and final source; all 142 non-documentation files match |
+| Actual 0.6.0 compatibility | Five phases passed with 110 exercised runtime/schema resources byte-identical; scope described [above](#direct-upgrade-from-060) |
+| Checked wheel SHA-256 | `4a558bd2241fbeb1f711567407118932e3d556b1a005c27d762a0fbf00021f9f` |
+| Checked source archive SHA-256 | `b0c746710a90bcbd824f5368091f0881db146c21241eb9785476f64097998a5a` |
+| GitHub prerelease and matching assets | [v0.8.0a0](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.0a0), published 2026-12-03 21:22:35 UTC; all five initial asset hashes match |
+| PyPI distribution and matching hashes | [0.8.0a0](https://pypi.org/project/sentinel-openrig/0.8.0a0/): JSON metadata and actual wheel/source archive downloads match the final hosted artifacts |
+| Fresh index installation | Official PyPI, no cache, core only: all 235 package files match the final wheel; both core CLI help commands and `pip check` passed at 21:24:43 UTC; optional extras separately qualified by the hosted matrix |
+| Public documentation deployment | See the [Pages deployment receipt](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/PAGES.json) for deployed source, workflow and public readback |
 | Consumer installation, migration and live telemetry | Separately owned verification; not established by publication |
+
+The artifact names are `sentinel_openrig-0.8.0a0-py3-none-any.whl` and
+`sentinel_openrig-0.8.0a0.tar.gz`. GitHub also publishes
+[PROVENANCE.json](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/PROVENANCE.json),
+[VERIFICATION.md](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/VERIFICATION.md)
+and [SHA256SUMS](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/SHA256SUMS).
+PyPI metadata and actual package downloads match those checksums. The fresh
+index smoke check was core-only; it does not repeat the matrix's optional-extra
+qualification or establish consumer adoption. Documentation deployment is tracked separately in the [Pages deployment receipt](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/PAGES.json).

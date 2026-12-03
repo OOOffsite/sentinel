@@ -1,18 +1,43 @@
 # Status and readiness
 
-Last reviewed: **2026-12-03**. **0.8.0a0 is a release candidate; publication is
-pending.** The latest published prerelease remains **0.7.0a0**, and GitHub's
-latest non-prerelease remains **0.6.0**. Candidate version metadata is not a
-published package pin.
+Last reviewed: **2026-12-03**. **0.8.0a0 is published as an alpha prerelease on
+GitHub and PyPI.** Both registries serve the checked package bytes, and a fresh
+official-PyPI installation passed. GitHub's latest non-prerelease remains
+**0.6.0**. Consult the [Pages deployment receipt](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/PAGES.json)
+for its exact documentation source and public readback.
 
 The [0.8.0a0 guide](guides/release-0.8.0a0.md) covers explicit local namespaces
 and the rich shared dashboard, guided setup/TUI and optional metadata hooks,
 read-only MCP and portable resources, private identity receipts, offline binding
-epochs and one-shot recovery evidence. Final source/installed-wheel CI, artifact
-hashes, GitHub/PyPI publication and fresh index installation remain pending in
-the [release preparation record](guides/releasing.md#080a0-release-preparation).
-Each consumer's installation, ownership, migration and live observation require
-separate evidence.
+epochs and one-shot recovery evidence. Final source
+`ec4994b57e029694dcae4b89d01e0ba115764332` passed
+[source CI on Python 3.11–3.14](https://github.com/OOOffsite/sentinel/actions/runs/47204639620).
+The [release build and installed-wheel matrix](https://github.com/OOOffsite/sentinel/actions/runs/47204695837)
+passed on Python 3.11–3.14. Each hosted wheel job passed **366 Python and 139
+Node tests**, zero skips, matching the checked local installed-wheel result. The
+independent browser run passed **19/19 checks**, with accurate activity-bar
+proportions and no CSP violations or console errors.
+
+All **235 packaged source/resource files** in the hosted wheel match the checked
+local candidate and final source; the **142 non-documentation files** also match.
+A five-phase check with the actual 0.6.0 package verifies a small unchanged-map
+journal upgrade/downgrade and deliberate old-reader refusal after an explicit
+binding epoch. Its exercised **110 runtime/schema resources** are byte-identical
+to the checked candidate. These are isolated fixtures, not a consumer rollout.
+
+The [GitHub prerelease](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.0a0)
+was published at **2026-12-03 21:22:35 UTC**; all five initial asset hashes match
+the checked artifacts. The
+[release record](guides/releasing.md#080a0-release-preparation) links provenance,
+verification and checksums. [PyPI](https://pypi.org/project/sentinel-openrig/0.8.0a0/)
+uploaded the wheel at **21:23:08.289960 UTC** and source archive at
+**21:23:09.414926 UTC** on the same day; metadata and actual downloaded bytes
+match the checked hashes. At **21:24:43 UTC**, a fresh official-index, no-cache,
+core-only install passed both core CLI help commands and `pip check`; all
+**235 installed package files** match the final wheel. Optional extras are
+covered separately by the hosted matrix. Documentation deployment is tracked separately; each consumer's installation,
+ownership, migration and live observation
+still require separate evidence.
 
 ## Published 0.7.0a0 baseline
 
@@ -24,7 +49,10 @@ The final installed-wheel executable headless Chrome run passed 18/18 checks: so
 
 ## Distribution and provenance
 
-- [0.8.0a0 candidate upgrade guide](guides/release-0.8.0a0.md) — publication pending
+- [GitHub 0.8.0a0 prerelease](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.0a0) — five asset hashes verified
+- [PyPI 0.8.0a0 distribution](https://pypi.org/project/sentinel-openrig/0.8.0a0/) — metadata, actual package downloads and fresh index installation verified
+- [0.8.0a0 upgrade guide](guides/release-0.8.0a0.md)
+- [0.8.0a0 release record](guides/releasing.md#080a0-release-preparation)
 - [GitHub 0.7.0a0 prerelease](https://github.com/OOOffsite/sentinel/releases/tag/v0.7.0a0)
 - [PyPI 0.7.0a0 distribution](https://pypi.org/project/sentinel-openrig/0.7.0a0/)
 - [0.7.0a0 publication record](guides/releasing.md#070a0-publication-record)
@@ -39,7 +67,7 @@ The 0.6.0 release adds bounded notifications, request diagnostics, browser recov
 
 ## Compatibility
 
-These rows cover the 0.8.0a0 candidate and its preserved data contracts.
+These rows cover 0.8.0a0 and its preserved data contracts.
 
 | Surface | Current baseline |
 | --- | --- |
@@ -73,7 +101,7 @@ First-open backfill needs a consistent backup, storage headroom and a controlled
 
 Shared native UI components power observation, simulation and the static product preview. Observed mode never fills missing activity from simulation. Native evidence is opt-in and limited to retained transport receipts and bounded rig health. Immutable communication edges, accepted tasks and project-bound mission outcomes remain unavailable where authoritative evidence is absent. The 0.7.0a0 prerelease adds selected GitHub job outcomes and reported desktop turns as separately bound domains; neither establishes mission acceptance or fleet node ownership. Real desktop publishers, a live Sentinel/OpenRig pair, real tab hiding, Safari/Firefox and source-coordinator load remain unqualified.
 
-The 0.8.0a0 candidate adds namespace-scoped routing and polling, not a remote
+The 0.8.0a0 release adds namespace-scoped routing and polling, not a remote
 tenant boundary. Shared mode has no independent evidence-v3 detail/collection,
 intake diagnostics or hook reads. Its event snapshot is not a sustained stream.
 The optional MCP adapter reads explicit receiver scopes; skills, resources and
@@ -82,7 +110,7 @@ receipts remain separate from native observations and task acceptance.
 
 UNH overlay and project-owned entry selection are explicit. Source inspection, successful file creation, a listening port and a passing build are distinct from runtime adoption. Global harness configuration and live sessions are outside package publication. See the [overlay guide](guides/unh-overlay.md) and [entry guide](guides/project-web-entry.md).
 
-The candidate's [UNH recovery observer](guides/recovery-evidence.md) is one-shot
+The [UNH recovery observer](guides/recovery-evidence.md) is one-shot
 only. It adds no polling, receiver/UI registration, journal ingestion, recovery
 control or cross-invocation continuity. No published UNH version or live recovery
 is certified here; consumers retain exact source-contract and service ownership.
