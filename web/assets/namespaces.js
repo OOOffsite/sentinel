@@ -67,7 +67,7 @@ export async function mount(documentRef = document, fetchImpl = fetch) {
     revision++; adapter?.destroy(); coverageRequest?.abort(); coverageRequest = null; current = entry;
     shell.dataset.namespaceState = 'selected';
     message(`Loading ${id}… Previous namespace data is cleared.`);
-    adapter = mountLiveAdapter({...namespaceContext(entry), ui: components(shell)});
+    adapter = mountLiveAdapter({...namespaceContext(entry), ui: components(documentRef)});
     coverage();
   }
   async function start() {
