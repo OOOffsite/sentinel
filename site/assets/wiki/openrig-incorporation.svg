@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 640" role="img" aria-labelledby="title desc">
+  <title id="title">Proposed Sentinel operational interface</title>
+  <desc id="desc">A namespace and source scope leads to six connected areas: Overview, Fleet, Work, Attention, Library and Sources. All share an evidence inspector and verified native OpenRig handoffs. New domain adapters supplement existing telemetry; this is proposed architecture.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#65d9ed"/></marker></defs>
+  <rect width="1040" height="640" rx="18" fill="#071015"/>
+  <g font-family="system-ui,sans-serif" fill="#eef6f7">
+    <text x="38" y="48" font-size="24" font-weight="700">SENTINEL // namespace</text>
+    <text x="1000" y="46" text-anchor="end" font-size="13" fill="#c5f36b">PROPOSED · NOT IMPLEMENTED</text>
+    <path d="M38 68H1002" stroke="#29414c"/>
+    <text x="38" y="102" font-size="16" fill="#b2c4cc">One scope · connected work and fleet context · explicit evidence quality</text>
+    <g stroke="#345363" fill="#10212b">
+      <rect x="38" y="130" width="300" height="100" rx="8"/><rect x="370" y="130" width="300" height="100" rx="8"/><rect x="702" y="130" width="300" height="100" rx="8"/>
+      <rect x="38" y="254" width="300" height="100" rx="8"/><rect x="370" y="254" width="300" height="100" rx="8"/><rect x="702" y="254" width="300" height="100" rx="8"/>
+    </g>
+    <g font-size="21" font-weight="650"><text x="58" y="164">Overview</text><text x="390" y="164">Fleet</text><text x="722" y="164">Work</text><text x="58" y="288">Attention</text><text x="390" y="288">Library</text><text x="722" y="288">Sources</text></g>
+    <g font-size="15" fill="#b2c4cc"><text x="58" y="194">Changes, attention and health</text><text x="390" y="194">Hosts, rigs, pods and seats</text><text x="722" y="194">Missions, custody and proof</text><text x="58" y="318">Cause, owner and resolution</text><text x="390" y="318">Specs, resources and provenance</text><text x="722" y="318">Hooks, intake and coverage</text></g>
+    <path d="M188 366V390H852V366M520 390V414" stroke="#65d9ed" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+    <rect x="38" y="424" width="632" height="88" rx="8" fill="#10252c" stroke="#65d9ed"/>
+    <text x="58" y="455" font-size="20" font-weight="650">Shared search and evidence inspector</text>
+    <text x="58" y="483" font-size="15" fill="#b2c4cc">Identity · source / receipt time · history · scope · completeness</text>
+    <rect x="702" y="424" width="300" height="88" rx="8" fill="#17251d" stroke="#c5f36b"/>
+    <text x="722" y="455" font-size="20" font-weight="650">Native OpenRig actions</text>
+    <text x="722" y="483" font-size="15" fill="#b2c4cc">Exact target · native permissions</text>
+    <path d="M674 468H696" stroke="#65d9ed" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="38" y="559" font-size="17" fill="#65d9ed">Existing telemetry + bounded, versioned domain adapters</text>
+    <text x="38" y="588" font-size="15" fill="#b2c4cc">Declared structure ≠ observed activity ≠ reported completion ≠ accepted work</text>
+    <text x="38" y="615" font-size="13" fill="#829da9">Design diagram · no private runtime data · review basis: OpenRig UI 0.7.21 / Sentinel 0.8.0a0</text>
+  </g>
+</svg>

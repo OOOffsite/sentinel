@@ -73,7 +73,8 @@
     "docs/wiki/documentation-audit.md",
     "docs/wiki/index.md",
     "docs/wiki/namespace-pilot-acceptance.md",
-    "docs/wiki/observation-model.md"
+    "docs/wiki/observation-model.md",
+    "docs/wiki/openrig-ui-integration.md"
   ],
   "assets": [
     "site/assets/api/contract.js",
@@ -144,6 +145,7 @@
     "site/assets/site.js",
     "site/assets/wiki/namespace-context.svg",
     "site/assets/wiki/namespace-selector.svg",
+    "site/assets/wiki/openrig-incorporation.svg",
     "site/assets/wiki/project-onboarding.svg",
     "site/assets/wiki/traceability-chain.svg"
   ],
