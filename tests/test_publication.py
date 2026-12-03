@@ -2,7 +2,7 @@
 import json
 import hashlib
 from unittest.mock import patch
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import sys
 import tempfile
 import unittest
@@ -29,11 +29,15 @@ class PublicationTests(unittest.TestCase):
         return publication.load(self.root)
 
     def test_unlisted_private_notes_are_not_selected(self):
-        (self.root / "docs/internal.md").write_text("/Users/operator/private-project\n")
+        # Construct synthetic paths so the sdist itself stays free of workstation
+        # path literals while exercising the exact publication guard strings.
+        (self.root / "docs/internal.md").write_text(str(PurePosixPath('/', 'Users', 'operator', 'private-project')))
         self.assertEqual(self.load()["documents"], [self.root / "docs/public.md"])
 
     def test_listed_private_context_fails_closed(self):
-        for value in ("/Users/operator/project", "/Volumes/disk/project", "/home/operator/project", "/root/worker"):
+        paths = [('Users', 'operator', 'project'), ('Volumes', 'disk', 'project'),
+                 ('home', 'operator', 'project'), ('root', 'worker')]
+        for value in (str(PurePosixPath('/', *parts)) for parts in paths):
             with self.subTest(value=value):
                 (self.root / "docs/public.md").write_text(value)
                 with self.assertRaisesRegex(ValueError, "Private development context"):

@@ -1,0 +1,63 @@
+@startuml
+!include ../mcp/theme.puml
+title SENTINEL / What reaches the observation layer
+caption Coverage gates · source availability, collection, retention and projection are distinct
+skinparam nodesep 22
+skinparam ranksep 30
+skinparam ArrowFontSize 13
+
+package "1 · SOURCE EXISTS / OpenRig 0.7.21" as source {
+  [Queue transitions\nDaemon-wide retained stream\nNo rig or node filter] as queue
+  [Node inventory\nSelected rig IDs and nodes\n--rig limits this sampling] as inventory
+  [Native metadata reads\nRig-bound outbox + health\nBounded, partial evidence] as native
+}
+
+package "2 · COLLECTOR READS + EMITS / pinned contracts" as collect {
+  [Pinned exporter\nQueue + seat allowlist\nCheckpoint · sample · retry] as exporter
+  [Optional native adapter\nOne explicit rig\nVersion / rig / boot checks] as adapter
+}
+queue -down-> exporter : daemon-wide queue metadata
+inventory -down-> exporter : narrow seat metrics
+native -down-> adapter : outbox + finding subset
+exporter -[hidden]right-> adapter
+
+package "3 · SENTINEL RETAINS / deliberate metadata subset" as retain {
+  [Loopback receiver\nValidate · normalize · deduplicate\nLogs + metrics; traces unsupported] as receiver
+  database "SQLite journal\nNormalized observations\nSeparate native samples" as journal
+  receiver -down-> journal : commit retained fields
+}
+exporter -down-> receiver : OTLP logs + metrics
+adapter -down-> receiver : native snapshot log
+
+package "4 · PRODUCT PROJECTS / bounded reads" as project {
+  [Sentinel read projections\nSnapshot · history · intake\nCoverage · scoped evidence] as projection
+  [Sentinel browser\nRead retained projections\nSSE invalidates; then read] as browser
+  [MCP adapter\nSeven fixed read tools\nNo source polling or cache] as mcp
+  [OpenRig native TUI companion\nGuarded coverage endpoint\nOne-shot read; explicit refresh] as companion
+  projection -down-> browser : JSON + invalidation hints
+  projection -down-> mcp : fixed local read contract
+  projection -down-> companion : scoped coverage frame
+  browser -[hidden]right-> mcp
+  mcp -[hidden]right-> companion
+}
+journal -down-> projection : retained evidence only
+
+note right of receiver
+  **Independent hook source**
+  Project-local lifecycle / tool metadata
+  → own bounded hook journal
+  → CLI / optional hooks read API
+  No OpenRig identity join.
+  No hook tool in the seven-tool MCP map.
+end note
+
+legend bottom
+  **Read the boundary, not just the arrow.**
+  Source exists ≠ collected ≠ retained ≠ projected.
+  Namespace labels do not rig-scope the daemon-wide queue stream.
+  A fresh sample can still report partial, unsupported or unavailable evidence.
+  Browser, MCP and native companion do not broaden the collector.
+  Arrows show metadata or readback, not agent-to-agent communication.
+  Static source audit · exporter pin 1beecce96bef · optional native TUI source patch
+endlegend
+@enduml

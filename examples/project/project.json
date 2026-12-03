@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "orbit",
+  "title": "Orbit example project",
+  "summary": "A fictional two-seat implementation and review pilot.",
+  "teams": [
+    {
+      "id": "delivery",
+      "label": "Delivery",
+      "lead": "builder",
+      "pilot_seats": [
+        "builder",
+        "reviewer"
+      ]
+    }
+  ],
+  "roster": "fleet.json",
+  "missions": "missions.json",
+  "briefs": "briefs",
+  "guidance": "guidance.md",
+  "context_dirs": [
+    "context"
+  ],
+  "source_repositories": [],
+  "policy": {
+    "max_seats": 2,
+    "initial_seats": 2,
+    "permission_policy": "builtin:standard",
+    "approval_required": true,
+    "live_execution_allowed": false,
+    "require_clean_repo": true
+  },
+  "sentinel": {
+    "enabled": true,
+    "ttl_seconds": 90,
+    "default_port": 8766,
+    "exporter_commit": "1beecce96befec880a93f60b11d83b44d7347620",
+    "start": "latest",
+    "poll_ms": 5000,
+    "seat_poll_ms": 5000,
+    "pseudonymize_seats": true
+  }
+}

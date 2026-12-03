@@ -1,0 +1,1448 @@
+{
+  "schema": "sentinel.external-navigation/1",
+  "source_url": "https://openrig.dev/what-is",
+  "retrieved_at": "2026-12-02T23:37:52.165Z",
+  "crawl_scope": "internal navigation declared by /what-is after query/fragment stripping",
+  "verification": {
+    "provider": "obscura",
+    "provider_version": "0.1.8",
+    "command": "obscura scrape",
+    "concurrency": 6,
+    "per_worker_timeout_seconds": 30,
+    "routes_attempted": 94,
+    "routes_succeeded": 94,
+    "routes_failed": 0,
+    "raw_report_sha256": "aed649cdd6c0b7689640a7bd05b0c5f4bd5fd0c6652e81a64511e3a2b0513f01"
+  },
+  "pages": [
+    {
+      "path": "/",
+      "url": "https://openrig.dev/",
+      "title": "OpenRig — Talk to one agent. Build with a whole team.",
+      "h1": "Talk to one agent. Build with a whole team.",
+      "section": "Other declared navigation",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 651
+      }
+    },
+    {
+      "path": "/what-is",
+      "url": "https://openrig.dev/what-is",
+      "title": "What is OpenRig",
+      "h1": "Talk to one agent. Put many teams to work.",
+      "section": "Start here",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 515
+      }
+    },
+    {
+      "path": "/features",
+      "url": "https://openrig.dev/features",
+      "title": "Features | OpenRig",
+      "h1": "Features",
+      "section": "Start here",
+      "parent_path": "/what-is",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 519
+      }
+    },
+    {
+      "path": "/integrations",
+      "url": "https://openrig.dev/integrations",
+      "title": "Integrations | OpenRig",
+      "h1": "Bring your agents into one working network",
+      "section": "Other declared navigation",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 430
+      }
+    },
+    {
+      "path": "/tour/parallel",
+      "url": "https://openrig.dev/tour/parallel",
+      "title": "Coordinate work that takes weeks — OpenRig",
+      "h1": "Coordinate work that takes weeks",
+      "section": "Tour",
+      "parent_path": "/tour",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 454
+      }
+    },
+    {
+      "path": "/blog",
+      "url": "https://openrig.dev/blog",
+      "title": "Blog — OpenRig",
+      "h1": "Blog",
+      "section": "Blog",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 457
+      }
+    },
+    {
+      "path": "/docs",
+      "url": "https://openrig.dev/docs",
+      "title": "Documentation — OpenRig",
+      "h1": "Documentation",
+      "section": "Start here",
+      "parent_path": "/what-is",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 399
+      }
+    },
+    {
+      "path": "/rigs",
+      "url": "https://openrig.dev/rigs",
+      "title": "Rigs — OpenRig",
+      "h1": "Install a team someone already debugged.",
+      "section": "Other declared navigation",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 377
+      }
+    },
+    {
+      "path": "/docs/getting-started",
+      "url": "https://openrig.dev/docs/getting-started",
+      "title": "Getting started — OpenRig",
+      "h1": "Getting started",
+      "section": "Start here",
+      "parent_path": "/what-is",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 389
+      }
+    },
+    {
+      "path": "/whats-new",
+      "url": "https://openrig.dev/whats-new",
+      "title": "What's new | OpenRig",
+      "h1": "What's new",
+      "section": "Start here",
+      "parent_path": "/what-is",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 1760
+      }
+    },
+    {
+      "path": "/guides/growing-your-team",
+      "url": "https://openrig.dev/guides/growing-your-team",
+      "title": "From your first pair to a team of your own — OpenRig",
+      "h1": "From your first pair to a team of your own",
+      "section": "Start here",
+      "parent_path": "/what-is",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 391
+      }
+    },
+    {
+      "path": "/guides/multiple-machines",
+      "url": "https://openrig.dev/guides/multiple-machines",
+      "title": "Run OpenRig across machines — OpenRig",
+      "h1": "Run OpenRig across machines",
+      "section": "Start here",
+      "parent_path": "/what-is",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 384
+      }
+    },
+    {
+      "path": "/docs/what-is-a-rig",
+      "url": "https://openrig.dev/docs/what-is-a-rig",
+      "title": "OpenRig",
+      "h1": "What is a rig?",
+      "section": "Start here",
+      "parent_path": "/what-is",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 457
+      }
+    },
+    {
+      "path": "/docs/tui",
+      "url": "https://openrig.dev/docs/tui",
+      "title": "The terminal UI — OpenRig",
+      "h1": "The terminal UI",
+      "section": "Start here",
+      "parent_path": "/what-is",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 536
+      }
+    },
+    {
+      "path": "/docs/faq",
+      "url": "https://openrig.dev/docs/faq",
+      "title": "FAQ - OpenRig",
+      "h1": "FAQ",
+      "section": "Start here",
+      "parent_path": "/what-is",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 401
+      }
+    },
+    {
+      "path": "/help",
+      "url": "https://openrig.dev/help",
+      "title": "Get help — OpenRig",
+      "h1": "Stuck? Let’s get you moving.",
+      "section": "Start here",
+      "parent_path": "/what-is",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 357
+      }
+    },
+    {
+      "path": "/tour",
+      "url": "https://openrig.dev/tour",
+      "title": "All examples — OpenRig",
+      "h1": "See the team at work",
+      "section": "Tour",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 373
+      }
+    },
+    {
+      "path": "/tour/send",
+      "url": "https://openrig.dev/tour/send",
+      "title": "Ask the specialist — OpenRig",
+      "h1": "Ask the specialist",
+      "section": "Tour",
+      "parent_path": "/tour",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 344
+      }
+    },
+    {
+      "path": "/tour/queue",
+      "url": "https://openrig.dev/tour/queue",
+      "title": "Assign tasks with rig queue — OpenRig",
+      "h1": "Assign tasks with rig queue",
+      "section": "Tour",
+      "parent_path": "/tour",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 310
+      }
+    },
+    {
+      "path": "/tour/across-machines",
+      "url": "https://openrig.dev/tour/across-machines",
+      "title": "Keep work moving across machines. — OpenRig",
+      "h1": "Keep work moving across machines.",
+      "section": "Tour",
+      "parent_path": "/tour",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 352
+      }
+    },
+    {
+      "path": "/tour/scope",
+      "url": "https://openrig.dev/tour/scope",
+      "title": "Keep each task tied to the goal — OpenRig",
+      "h1": "Keep each task tied to the goal",
+      "section": "Tour",
+      "parent_path": "/tour",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 314
+      }
+    },
+    {
+      "path": "/tour/context",
+      "url": "https://openrig.dev/tour/context",
+      "title": "Use the team’s earlier decisions — OpenRig",
+      "h1": "Use the team’s earlier decisions",
+      "section": "Tour",
+      "parent_path": "/tour",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 330
+      }
+    },
+    {
+      "path": "/tour/workflow",
+      "url": "https://openrig.dev/tour/workflow",
+      "title": "Know what comes next — OpenRig",
+      "h1": "Know what comes next",
+      "section": "Tour",
+      "parent_path": "/tour",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 495
+      }
+    },
+    {
+      "path": "/tour/feedback",
+      "url": "https://openrig.dev/tour/feedback",
+      "title": "Bring your ideas to one agent — OpenRig",
+      "h1": "Bring your ideas to one agent",
+      "section": "Tour",
+      "parent_path": "/tour",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 386
+      }
+    },
+    {
+      "path": "/tour/progress",
+      "url": "https://openrig.dev/tour/progress",
+      "title": "Ask one agent where things stand — OpenRig",
+      "h1": "Ask one agent where things stand",
+      "section": "Tour",
+      "parent_path": "/tour",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 341
+      }
+    },
+    {
+      "path": "/tour/workspace",
+      "url": "https://openrig.dev/tour/workspace",
+      "title": "Explore the OpenRig TUI — OpenRig",
+      "h1": "See what your whole team is doing.",
+      "section": "Tour",
+      "parent_path": "/tour",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 344
+      }
+    },
+    {
+      "path": "/docs/messaging",
+      "url": "https://openrig.dev/docs/messaging",
+      "title": "Messaging: how agents talk to each other — OpenRig",
+      "h1": "Messaging: how agents talk to each other",
+      "section": "Concepts",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 396
+      }
+    },
+    {
+      "path": "/docs/coordination",
+      "url": "https://openrig.dev/docs/coordination",
+      "title": "Coordination: assigning tasks to agents — OpenRig",
+      "h1": "Coordination: assigning tasks to agents",
+      "section": "Concepts",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 364
+      }
+    },
+    {
+      "path": "/docs/context",
+      "url": "https://openrig.dev/docs/context",
+      "title": "Context: what an agent knows when it starts — OpenRig",
+      "h1": "Context: what an agent knows when it starts",
+      "section": "Concepts",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 527
+      }
+    },
+    {
+      "path": "/docs/continuity",
+      "url": "https://openrig.dev/docs/continuity",
+      "title": "Continuity: restarts, compaction and handover — OpenRig",
+      "h1": "Continuity: restarts, compaction and handover",
+      "section": "Concepts",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 408
+      }
+    },
+    {
+      "path": "/docs/workflows",
+      "url": "https://openrig.dev/docs/workflows",
+      "title": "Workflows and watchdogs — OpenRig",
+      "h1": "Workflows and watchdogs",
+      "section": "Concepts",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 434
+      }
+    },
+    {
+      "path": "/docs/work-tree",
+      "url": "https://openrig.dev/docs/work-tree",
+      "title": "The work tree: keep the goal beside the work — OpenRig",
+      "h1": "The work tree: keep the goal beside the work",
+      "section": "Concepts",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 680
+      }
+    },
+    {
+      "path": "/docs/architecture",
+      "url": "https://openrig.dev/docs/architecture",
+      "title": "Architecture - OpenRig Documentation",
+      "h1": "Architecture",
+      "section": "Concepts",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 381
+      }
+    },
+    {
+      "path": "/docs/hosts-and-humans",
+      "url": "https://openrig.dev/docs/hosts-and-humans",
+      "title": "Connect machines and reach people — OpenRig",
+      "h1": "Connect machines and reach people",
+      "section": "Concepts",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 5408
+      }
+    },
+    {
+      "path": "/docs/rosters",
+      "url": "https://openrig.dev/docs/rosters",
+      "title": "Find specialists with rosters — OpenRig",
+      "h1": "Find specialists with rosters",
+      "section": "Concepts",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 382
+      }
+    },
+    {
+      "path": "/guides",
+      "url": "https://openrig.dev/guides",
+      "title": "OpenRig",
+      "h1": "Guides",
+      "section": "Guides",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 411
+      }
+    },
+    {
+      "path": "/guides/after-conductor-cloud",
+      "url": "https://openrig.dev/guides/after-conductor-cloud",
+      "title": "Try OpenRig with a Conductor project | OpenRig",
+      "h1": "Try OpenRig with a Conductor project",
+      "section": "Guides",
+      "parent_path": "/guides",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 514
+      }
+    },
+    {
+      "path": "/guides/claude-vs-codex",
+      "url": "https://openrig.dev/guides/claude-vs-codex",
+      "title": "OpenRig",
+      "h1": "Claude vs Codex in a Pod",
+      "section": "Guides",
+      "parent_path": "/guides",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 382
+      }
+    },
+    {
+      "path": "/guides/model-diversity",
+      "url": "https://openrig.dev/guides/model-diversity",
+      "title": "OpenRig",
+      "h1": "Model Diversity in Research",
+      "section": "Guides",
+      "parent_path": "/guides",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 416
+      }
+    },
+    {
+      "path": "/guides/ha-pair",
+      "url": "https://openrig.dev/guides/ha-pair",
+      "title": "OpenRig",
+      "h1": "The HA Pair",
+      "section": "Guides",
+      "parent_path": "/guides",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 536
+      }
+    },
+    {
+      "path": "/guides/pod-vs-single",
+      "url": "https://openrig.dev/guides/pod-vs-single",
+      "title": "OpenRig",
+      "h1": "Pod vs Single Agent",
+      "section": "Guides",
+      "parent_path": "/guides",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 400
+      }
+    },
+    {
+      "path": "/guides/factory-topology",
+      "url": "https://openrig.dev/guides/factory-topology",
+      "title": "OpenRig",
+      "h1": "The Factory Team",
+      "section": "Guides",
+      "parent_path": "/guides",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 393
+      }
+    },
+    {
+      "path": "/guides/growing-organically",
+      "url": "https://openrig.dev/guides/growing-organically",
+      "title": "OpenRig",
+      "h1": "Growing a Topology Organically",
+      "section": "Guides",
+      "parent_path": "/guides",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 448
+      }
+    },
+    {
+      "path": "/docs/lifecycle",
+      "url": "https://openrig.dev/docs/lifecycle",
+      "title": "Lifecycle: start, change and stop a rig — OpenRig",
+      "h1": "Lifecycle: start, change and stop a rig",
+      "section": "Other declared navigation",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 472
+      }
+    },
+    {
+      "path": "/docs/auth-and-env",
+      "url": "https://openrig.dev/docs/auth-and-env",
+      "title": "Accounts, providers and rig services — OpenRig",
+      "h1": "Accounts, providers and rig services",
+      "section": "Other declared navigation",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 494
+      }
+    },
+    {
+      "path": "/docs/non-interruptive-mode",
+      "url": "https://openrig.dev/docs/non-interruptive-mode",
+      "title": "Non-interruptive mode — OpenRig",
+      "h1": "Non-interruptive mode",
+      "section": "Other declared navigation",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 496
+      }
+    },
+    {
+      "path": "/docs/slack-app-setup",
+      "url": "https://openrig.dev/docs/slack-app-setup",
+      "title": "Create your own Slack app for OpenRig (experimental) — OpenRig",
+      "h1": "Create your own Slack app for OpenRig (experimental)",
+      "section": "Other declared navigation",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 605
+      }
+    },
+    {
+      "path": "/docs/troubleshooting",
+      "url": "https://openrig.dev/docs/troubleshooting",
+      "title": "Troubleshooting — OpenRig",
+      "h1": "Troubleshooting",
+      "section": "Other declared navigation",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 507
+      }
+    },
+    {
+      "path": "/explore",
+      "url": "https://openrig.dev/explore",
+      "title": "OpenRig",
+      "h1": "Explore Rigs",
+      "section": "Rig library",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 421
+      }
+    },
+    {
+      "path": "/explore/adversarial-review",
+      "url": "https://openrig.dev/explore/adversarial-review",
+      "title": "OpenRig",
+      "h1": "Adversarial Review",
+      "section": "Rig library",
+      "parent_path": "/explore",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 366
+      }
+    },
+    {
+      "path": "/explore/research-cluster",
+      "url": "https://openrig.dev/explore/research-cluster",
+      "title": "OpenRig",
+      "h1": "Research Cluster",
+      "section": "Rig library",
+      "parent_path": "/explore",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 578
+      }
+    },
+    {
+      "path": "/explore/security-hardening",
+      "url": "https://openrig.dev/explore/security-hardening",
+      "title": "OpenRig",
+      "h1": "Security Hardening",
+      "section": "Rig library",
+      "parent_path": "/explore",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 406
+      }
+    },
+    {
+      "path": "/explore/continuous-refactor",
+      "url": "https://openrig.dev/explore/continuous-refactor",
+      "title": "OpenRig",
+      "h1": "Continuous Refactor",
+      "section": "Rig library",
+      "parent_path": "/explore",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 428
+      }
+    },
+    {
+      "path": "/explore/secrets-manager",
+      "url": "https://openrig.dev/explore/secrets-manager",
+      "title": "OpenRig",
+      "h1": "Secrets Manager",
+      "section": "Rig library",
+      "parent_path": "/explore",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 455
+      }
+    },
+    {
+      "path": "/compare",
+      "url": "https://openrig.dev/compare",
+      "title": "Compare OpenRig to other approaches",
+      "h1": "Compare OpenRig to other approaches",
+      "section": "Compare",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 388
+      }
+    },
+    {
+      "path": "/compare/crewai",
+      "url": "https://openrig.dev/compare/crewai",
+      "title": "OpenRig vs CrewAI: agents you build or a coding team you run",
+      "h1": "OpenRig vs CrewAI",
+      "section": "Compare",
+      "parent_path": "/compare",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 477
+      }
+    },
+    {
+      "path": "/compare/n8n",
+      "url": "https://openrig.dev/compare/n8n",
+      "title": "OpenRig vs n8n: workflows with AI or a team of coding agents",
+      "h1": "OpenRig vs n8n",
+      "section": "Compare",
+      "parent_path": "/compare",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 447
+      }
+    },
+    {
+      "path": "/compare/openclaw",
+      "url": "https://openrig.dev/compare/openclaw",
+      "title": "OpenRig vs OpenClaw: two ways to organize coding agents",
+      "h1": "OpenRig vs OpenClaw",
+      "section": "Compare",
+      "parent_path": "/compare",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 548
+      }
+    },
+    {
+      "path": "/compare/paperclip",
+      "url": "https://openrig.dev/compare/paperclip",
+      "title": "OpenRig vs Paperclip — how you work with the agents",
+      "h1": "OpenRig vs Paperclip",
+      "section": "Compare",
+      "parent_path": "/compare",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 483
+      }
+    },
+    {
+      "path": "/compare/claude-subagents",
+      "url": "https://openrig.dev/compare/claude-subagents",
+      "title": "OpenRig vs Claude subagents — Peers vs delegated workers",
+      "h1": "OpenRig vs Claude subagents",
+      "section": "Compare",
+      "parent_path": "/compare",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 653
+      }
+    },
+    {
+      "path": "/compare/claude-agent-teams",
+      "url": "https://openrig.dev/compare/claude-agent-teams",
+      "title": "OpenRig vs Claude agent teams: mixed runtimes or Claude Code teammates",
+      "h1": "OpenRig vs Claude agent teams",
+      "section": "Compare",
+      "parent_path": "/compare",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 435
+      }
+    },
+    {
+      "path": "/compare/claude-managed-agents",
+      "url": "https://openrig.dev/compare/claude-managed-agents",
+      "title": "OpenRig vs Claude Managed Agents: an API service or a team you run",
+      "h1": "OpenRig vs Claude Managed Agents",
+      "section": "Compare",
+      "parent_path": "/compare",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 503
+      }
+    },
+    {
+      "path": "/docs/cli",
+      "url": "https://openrig.dev/docs/cli",
+      "title": "CLI — OpenRig",
+      "h1": "CLI",
+      "section": "Reference",
+      "parent_path": "/docs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 470
+      }
+    },
+    {
+      "path": "/docs/generated/cli-reference",
+      "url": "https://openrig.dev/docs/generated/cli-reference",
+      "title": "CLI Reference — Registered Commands and Options — OpenRig",
+      "h1": "CLI Reference — Registered Commands and Options",
+      "section": "Reference",
+      "parent_path": "/docs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 499
+      }
+    },
+    {
+      "path": "/docs/configuration",
+      "url": "https://openrig.dev/docs/configuration",
+      "title": "Configuration — OpenRig",
+      "h1": "Configuration",
+      "section": "Reference",
+      "parent_path": "/docs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 338
+      }
+    },
+    {
+      "path": "/docs/browser-access",
+      "url": "https://openrig.dev/docs/browser-access",
+      "title": "Browser access and allowed addresses — OpenRig",
+      "h1": "Browser access and allowed addresses",
+      "section": "Reference",
+      "parent_path": "/docs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 325
+      }
+    },
+    {
+      "path": "/docs/instance-layout",
+      "url": "https://openrig.dev/docs/instance-layout",
+      "title": "OpenRig Instance Layout — OpenRig",
+      "h1": "OpenRig Instance Layout",
+      "section": "Reference",
+      "parent_path": "/docs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 334
+      }
+    },
+    {
+      "path": "/docs/telemetry",
+      "url": "https://openrig.dev/docs/telemetry",
+      "title": "Finite telemetry metadata — OpenRig",
+      "h1": "Finite telemetry metadata",
+      "section": "Reference",
+      "parent_path": "/docs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 372
+      }
+    },
+    {
+      "path": "/docs/seat-delivery",
+      "url": "https://openrig.dev/docs/seat-delivery",
+      "title": "Per-seat terminal delivery — OpenRig",
+      "h1": "Per-seat terminal delivery",
+      "section": "Reference",
+      "parent_path": "/docs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 358
+      }
+    },
+    {
+      "path": "/docs/daemon-http-clients",
+      "url": "https://openrig.dev/docs/daemon-http-clients",
+      "title": "Writing a daemon client — OpenRig",
+      "h1": "Writing a daemon client",
+      "section": "Reference",
+      "parent_path": "/docs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 407
+      }
+    },
+    {
+      "path": "/docs/human-answer-interface",
+      "url": "https://openrig.dev/docs/human-answer-interface",
+      "title": "Core app human-answer job (v1) — OpenRig",
+      "h1": "Core app human-answer job (v1)",
+      "section": "Reference",
+      "parent_path": "/docs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 330
+      }
+    },
+    {
+      "path": "/docs/generated/config-keys",
+      "url": "https://openrig.dev/docs/generated/config-keys",
+      "title": "Configuration keys — OpenRig",
+      "h1": "Configuration keys",
+      "section": "Reference",
+      "parent_path": "/docs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 524
+      }
+    },
+    {
+      "path": "/docs/mcp",
+      "url": "https://openrig.dev/docs/mcp",
+      "title": "MCP — OpenRig",
+      "h1": "MCP",
+      "section": "Reference",
+      "parent_path": "/docs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 388
+      }
+    },
+    {
+      "path": "/docs/generated/mcp-tools",
+      "url": "https://openrig.dev/docs/generated/mcp-tools",
+      "title": "MCP tools — OpenRig",
+      "h1": "MCP tools",
+      "section": "Reference",
+      "parent_path": "/docs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 335
+      }
+    },
+    {
+      "path": "/docs/generated/tui-commands",
+      "url": "https://openrig.dev/docs/generated/tui-commands",
+      "title": "TUI commands — OpenRig",
+      "h1": "TUI commands",
+      "section": "Reference",
+      "parent_path": "/docs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 355
+      }
+    },
+    {
+      "path": "/specs",
+      "url": "https://openrig.dev/specs",
+      "title": "OpenRig",
+      "h1": "Specification",
+      "section": "Specifications",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 384
+      }
+    },
+    {
+      "path": "/specs/taxonomy",
+      "url": "https://openrig.dev/specs/taxonomy",
+      "title": "OpenRig",
+      "h1": "Taxonomy",
+      "section": "Specifications",
+      "parent_path": "/specs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 500
+      }
+    },
+    {
+      "path": "/specs/agentspec",
+      "url": "https://openrig.dev/specs/agentspec",
+      "title": "AgentSpec Reference — OpenRig",
+      "h1": "AgentSpec Reference",
+      "section": "Specifications",
+      "parent_path": "/specs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 389
+      }
+    },
+    {
+      "path": "/specs/agent-startup-guide",
+      "url": "https://openrig.dev/specs/agent-startup-guide",
+      "title": "Agent Startup Guide — OpenRig",
+      "h1": "Agent Startup Guide",
+      "section": "Specifications",
+      "parent_path": "/specs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 370
+      }
+    },
+    {
+      "path": "/specs/rigspec",
+      "url": "https://openrig.dev/specs/rigspec",
+      "title": "RigSpec Reference — OpenRig",
+      "h1": "RigSpec Reference",
+      "section": "Specifications",
+      "parent_path": "/specs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 394
+      }
+    },
+    {
+      "path": "/specs/edge-types",
+      "url": "https://openrig.dev/specs/edge-types",
+      "title": "Edge Types Reference — OpenRig",
+      "h1": "Edge Types Reference",
+      "section": "Specifications",
+      "parent_path": "/specs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 332
+      }
+    },
+    {
+      "path": "/specs/rigbundle",
+      "url": "https://openrig.dev/specs/rigbundle",
+      "title": "RigBundle Reference — OpenRig",
+      "h1": "RigBundle Reference",
+      "section": "Specifications",
+      "parent_path": "/specs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 382
+      }
+    },
+    {
+      "path": "/specs/rigbundle/formats",
+      "url": "https://openrig.dev/specs/rigbundle/formats",
+      "title": "Bundle formats (v1) — OpenRig",
+      "h1": "Bundle formats (v1)",
+      "section": "Specifications",
+      "parent_path": "/specs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 434
+      }
+    },
+    {
+      "path": "/specs/community-harnesses",
+      "url": "https://openrig.dev/specs/community-harnesses",
+      "title": "Community harness presets — OpenRig",
+      "h1": "Community harness presets",
+      "section": "Specifications",
+      "parent_path": "/specs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 443
+      }
+    },
+    {
+      "path": "/specs/author-contracts",
+      "url": "https://openrig.dev/specs/author-contracts",
+      "title": "Integration author contracts — DRAFT, first published with 0.7.6 — OpenRig",
+      "h1": "Integration author contracts — DRAFT, first published with 0.7.6",
+      "section": "Specifications",
+      "parent_path": "/specs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 511
+      }
+    },
+    {
+      "path": "/specs/harness-runner-contract",
+      "url": "https://openrig.dev/specs/harness-runner-contract",
+      "title": "Harness and runner contract (DRAFT, published with 0.7.6) — OpenRig",
+      "h1": "Harness and runner contract (DRAFT, published with 0.7.6)",
+      "section": "Specifications",
+      "parent_path": "/specs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 404
+      }
+    },
+    {
+      "path": "/specs/execution-platform-contract",
+      "url": "https://openrig.dev/specs/execution-platform-contract",
+      "title": "Execution and platform integration contract — draft — OpenRig",
+      "h1": "Execution and platform integration contract — draft",
+      "section": "Specifications",
+      "parent_path": "/specs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 352
+      }
+    },
+    {
+      "path": "/specs/runner-conformance",
+      "url": "https://openrig.dev/specs/runner-conformance",
+      "title": "Runner conformance check — OpenRig",
+      "h1": "Runner conformance check",
+      "section": "Specifications",
+      "parent_path": "/specs",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 401
+      }
+    },
+    {
+      "path": "/blog/orchestrator",
+      "url": "https://openrig.dev/blog/orchestrator",
+      "title": "OpenRig is the Terraform for Coding Agents (Launch Demo) — OpenRig",
+      "h1": "OpenRig is the Terraform for Coding Agents (Launch Demo)",
+      "section": "Blog",
+      "parent_path": "/blog",
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 365
+      }
+    },
+    {
+      "path": "/rigs/workshop",
+      "url": "https://openrig.dev/rigs/workshop",
+      "title": "Workshop — OpenRig rigs",
+      "h1": "Workshop",
+      "section": "Other declared navigation",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 470
+      }
+    },
+    {
+      "path": "/follow",
+      "url": "https://openrig.dev/follow",
+      "title": "Follow OpenRig",
+      "h1": "Follow OpenRig",
+      "section": "Other declared navigation",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 517
+      }
+    },
+    {
+      "path": "/press",
+      "url": "https://openrig.dev/press",
+      "title": "Press kit — OpenRig",
+      "h1": "Press kit",
+      "section": "Other declared navigation",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 379
+      }
+    },
+    {
+      "path": "/privacy",
+      "url": "https://openrig.dev/privacy",
+      "title": "Privacy for OpenRig's developer tools | OpenRig",
+      "h1": "Privacy for OpenRig's developer tools",
+      "section": "Other declared navigation",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 355
+      }
+    },
+    {
+      "path": "/terms",
+      "url": "https://openrig.dev/terms",
+      "title": "Terms for OpenRig's developer tools | OpenRig",
+      "h1": "Terms for OpenRig's developer tools",
+      "section": "Other declared navigation",
+      "parent_path": null,
+      "source": "navigation",
+      "verification": {
+        "provider": "obscura",
+        "status": "success",
+        "title_and_h1": true,
+        "time_ms": 551
+      }
+    }
+  ],
+  "excluded_assets": [
+    "/instrument/openrig-mark-c2c-amber.svg",
+    "/instrument/openrig-wordmark-white.svg",
+    "/_next/static/css/868a7cd7698c9131.css",
+    "/_next/static/css/abccd4f873d282b4.css",
+    "/_next/static/css/87d20d3eb4cfbc32.css",
+    "/_next/static/chunks/webpack-fb4d07f32107c7ba.js",
+    "/icon.svg"
+  ],
+  "excluded_fragment_only_links": [
+    "#try-it",
+    "#install-it-yourself"
+  ],
+  "limitations": [
+    "This is a time-bounded index of navigation declared by /what-is, not a complete site map.",
+    "Routes are recorded as external reference evidence; their presence does not establish Sentinel or OpenRig capability, interoperability, deployment, or support.",
+    "Section and parent_path values reproduce the observed documentation rail where available; routes outside that rail are explicitly labeled Other declared navigation.",
+    "No authenticated pages, APIs, robots.txt, sitemap.xml, or external links are represented."
+  ]
+}

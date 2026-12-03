@@ -1,0 +1,28 @@
+@startuml
+!include ../mcp/theme.puml
+title SENTINEL / Two views, one native foundation
+caption Component responsibilities · implemented native observation path
+skinparam nodesep 24
+skinparam ranksep 30
+package "SENTINEL · observation workspace" as sentinel {
+  [Sentinel dashboard\nObserve · compare · replay] as dashboard
+  [Read API + SQLite journal\nRetained evidence and freshness] as journal
+  [Loopback OTLP receiver\nValidate · allowlist · commit] as receiver
+  dashboard -up-> journal : bounded JSON reads\nSSE prompts a fresh read
+  receiver -up-> journal : normalized metadata
+}
+[Pinned Node.js exporter\nSample · checkpoint · retry] as exporter
+package "OPENRIG · execution authority" as openrig {
+  [OpenRig daemon\nNative metadata · agents · queues] as daemon
+  [OpenRig UI / CLI\nOperate native agents and work] as nativeui
+  nativeui -[#beff63]-> daemon : native controls
+}
+daemon -up-> exporter : supported metadata API
+exporter -up-> receiver : OTLP HTTP JSON subset
+legend bottom
+  Cyan arrows: observation interface or metadata flow
+  Lime arrow: OpenRig control interface
+  Shared source technology; separate UI and storage
+  Static architecture illustration · no live connection
+endlegend
+@enduml

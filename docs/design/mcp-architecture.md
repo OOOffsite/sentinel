@@ -40,6 +40,24 @@ Static semantics and contract resources explain how to interpret the results. Th
 
 ## Response schema and identity
 
+### Shared receiver compatibility
+
+The endpoint table above describes legacy mode. Explicit `--mode shared` inserts
+`/namespaces/<id>` after each API version, preserving the versioned payload:
+shared snapshot uses v2 and coverage uses v3. Startup binding is immutable;
+tools cannot choose a destination or namespace. Five shared projections are
+supported; shared intake/evidence remain unavailable. The
+[mode matrix](../reference/mcp.md#receiver-modes) records exact routes. The
+receiver adds only coverage and v2 snapshot reads backed by existing per-namespace
+stores, leaving its v1 clients and ingest behavior unchanged.
+
+Static discovery now includes the [specialist suite](../guides/specialist-suite.md)
+and four no-argument MCP prompts. A prompt is a fixed workflow plus startup data,
+not a telemetry result or permission grant. Listing/retrieving prompts and suite
+resources invokes no receiver read. The same SDK callbacks and existing package
+resource layout are reused; no new protocol framework or runtime dependency is
+introduced.
+
 ![UML class diagram relating the MCP envelope and checked receiver identity to current coverage, the observation snapshot, independent evidence and bounded source samples; observation cursors and evidence revisions are distinct.](../../site/assets/diagrams/mcp-response-schema.svg)
 
 *Figure 2. A semantic class model, not a replacement for JSON Schema. [Open full-size SVG](../../site/assets/diagrams/mcp-response-schema.svg) · [Editable PlantUML](../diagrams/mcp/response-schema.puml).*

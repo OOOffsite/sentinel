@@ -4,6 +4,9 @@ include module.json __init__.py package.json
 include requirements-dev.txt requirements-docs.txt requirements-release.txt
 recursive-include tools *.py
 include tools/render_mcp_diagrams.sh
+include tools/project-generator-build/*.json tools/project-generator-build/*.mjs
+include tools/project-generator-build/*.md
+prune tools/project-generator-build/node_modules
 recursive-include tests *.py *.mjs
 recursive-include contracts *.json *.ts
 recursive-include web *.html *.js *.css
@@ -12,8 +15,11 @@ include plugin/plugin.json
 include plugin/.claude-plugin/plugin.json
 include plugin/.codex-plugin/plugin.json
 recursive-include plugin/skills *.md
+recursive-include plugin/suite *.json *.md
+recursive-include plugin/evals *.json *.md
 recursive-include docs *.md *.json *.puml
-recursive-include examples *.json
+recursive-include examples *.json *.md
+recursive-include integrations/openrig *.patch *.json
 recursive-include site *.html *.css *.js *.svg *.png *.webp *.ico *.json *.txt *.puml
 global-exclude AGENTS.md CLAUDE.md validation.txt .DS_Store *.py[cod] *.sqlite* *.db checkpoint.json
 prune .git

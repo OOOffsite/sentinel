@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oooffsite.github.io/sentinel/contracts/exporter-identity-receipt.schema.json",
+  "title": "Private derived exporter identity mapping receipt",
+  "description": "A separate local mapping sample and review candidate. It does not authenticate an imported file, prove receiver delivery, or authorize binding changes. Freshness expires 30 seconds after completed_ns; consumers must also check custody and receiver history.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "receipt_id", "state", "reason", "started_ns", "completed_ns", "valid_until_ns", "producer", "binding", "source_version", "completeness", "mappings"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "kind": {"const": "derived_identity_mapping"},
+    "receipt_id": {"$ref": "#/$defs/uuid"},
+    "state": {"enum": ["available", "partial", "unavailable"]},
+    "reason": {"enum": ["awaiting_sample", "inventory_sample", "inventory_limit", "source_unavailable", "source_invalid", "checkpoint_changed", "checkpoint_unavailable", "source_boot_changed", "source_host_changed", "rig_scope_mismatch", "unsupported_source_version", "clock_regression", "collection_unavailable"]},
+    "started_ns": {"$ref": "#/$defs/timestamp"},
+    "completed_ns": {"$ref": "#/$defs/timestamp"},
+    "valid_until_ns": {"$ref": "#/$defs/timestamp"},
+    "producer": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "wrapper_sha256", "helper_sha256", "upstream_commit", "upstream_sha256"],
+      "properties": {
+        "version": {"$ref": "#/$defs/token"},
+        "wrapper_sha256": {"$ref": "#/$defs/sha256"},
+        "helper_sha256": {"$ref": "#/$defs/sha256"},
+        "upstream_commit": {"const": "1beecce96befec880a93f60b11d83b44d7347620"},
+        "upstream_sha256": {"const": "c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7"}
+      }
+    },
+    "binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["config_sha256", "source_endpoint", "rig_id", "instance_id", "namespace", "pseudonymize_seats", "source_host_id", "source_boot_epoch"],
+      "properties": {
+        "config_sha256": {"$ref": "#/$defs/sha256"},
+        "source_endpoint": {"type": "string", "maxLength": 2048, "pattern": "^https?://[^/?#@]+/[^?#]*$"},
+        "rig_id": {"$ref": "#/$defs/token"},
+        "instance_id": {"$ref": "#/$defs/uuid"},
+        "namespace": {"$ref": "#/$defs/token"},
+        "pseudonymize_seats": {"type": "boolean"},
+        "source_host_id": {"$ref": "#/$defs/token"},
+        "source_boot_epoch": {"$ref": "#/$defs/token"}
+      }
+    },
+    "source_version": {"$ref": "#/$defs/token"},
+    "completeness": {"enum": ["bounded_inventory", "limit_reached", "unavailable"]},
+    "mappings": {
+      "type": "array", "maxItems": 64,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["raw_node_id", "exported_node_id"],
+        "properties": {
+          "raw_node_id": {"allOf": [{"$ref": "#/$defs/token"}], "maxLength": 128},
+          "exported_node_id": {"$ref": "#/$defs/token"}
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"state": {"const": "available"}}},
+      "then": {"properties": {"reason": {"const": "inventory_sample"}, "source_version": {"const": "0.7.21"}, "completeness": {"const": "bounded_inventory"}, "mappings": {"maxItems": 63}}}
+    },
+    {
+      "if": {"properties": {"state": {"const": "partial"}}},
+      "then": {"properties": {"reason": {"const": "inventory_limit"}, "source_version": {"const": "0.7.21"}, "completeness": {"const": "limit_reached"}, "mappings": {"minItems": 64, "maxItems": 64}}}
+    },
+    {
+      "if": {"properties": {"state": {"const": "unavailable"}}},
+      "then": {"properties": {"reason": {"not": {"enum": ["inventory_sample", "inventory_limit"]}}, "completeness": {"const": "unavailable"}, "mappings": {"maxItems": 0}}}
+    }
+  ],
+  "$defs": {
+    "token": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,256}$"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "uuid": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"},
+    "timestamp": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$", "description": "Unsigned uint64 decimal nanoseconds; cross-field ordering and the 30-second freshness window require semantic validation."}
+  }
+}

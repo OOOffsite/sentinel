@@ -11,7 +11,7 @@ This is a version/status and public-audience review, not a fresh runtime, securi
 - **2 pages: planned logic.** Namespace and storage roadmaps correctly describe unimplemented features. They remain proposals.
 - **35 pages: correct or historical.** Older release, source and wire versions are often intentional. Public-audience editing may still apply without changing their technical status.
 
-The current architecture also includes the separately tested [MCP development interface](../guides/mcp.md) and [fixture API explorer](../guides/api-explorer.md). They are additions after the original 52-page inventory; the released 0.7.0a0 wheel does not contain the MCP adapter.
+The [MCP interface](../guides/mcp.md) and [fixture API explorer](../guides/api-explorer.md) were added after the original 52-page inventory. The historical 0.7.0a0 wheel does not contain the MCP adapter. The [0.8.0a0 release record](../guides/release-0.8.0a0.md) supersedes current availability labels; the dated findings and counts below remain an audit of the earlier baseline.
 
 ## Page inventory
 

@@ -58,9 +58,18 @@ class Receiver:
     port: int
     project_id: str
     namespace: str
+    mode: str = "legacy"
+
+    def __post_init__(self) -> None:
+        if self.mode not in {"legacy", "shared"}:
+            raise ValueError("Receiver mode must be legacy or shared")
+        # Unlike the legacy exporter namespace, the shared registry ID is a
+        # single lowercase path segment. Never decode or normalize this value.
+        if self.mode == "shared" and not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", self.namespace):
+            raise ValueError("Shared namespace must be an exact namespace registry ID")
 
     @classmethod
-    def from_url(cls, url: str, project_id: str, namespace: str) -> Receiver:
+    def from_url(cls, url: str, project_id: str, namespace: str, *, mode: str = "legacy") -> Receiver:
         # Exact numeric IPv4 avoids DNS, proxy/environment resolution and URL
         # normalization surprises. The receiver itself binds IPv4 loopback.
         if not re.fullmatch(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}/?", url):
@@ -72,7 +81,7 @@ class Receiver:
             raise ValueError("Invalid project ID")
         if not re.fullmatch(r"[A-Za-z0-9._:-]{1,256}", namespace):
             raise ValueError("Invalid namespace")
-        return cls(port, project_id, namespace)
+        return cls(port, project_id, namespace, mode)
 
 
 @dataclass(frozen=True)
@@ -81,6 +90,13 @@ class ReadTool:
     contract: str
     description: str
     parameters: tuple[str, ...] = ()
+
+    def receiver_path(self, receiver: Receiver) -> str:
+        """Route a fixed tool contract; API versions never downgrade by mode."""
+        if receiver.mode == "legacy":
+            return self.path
+        _, api, version, resource = self.path.split("/")
+        return f"/{api}/{version}/namespaces/{receiver.namespace}/{resource}"
 
     def input_schema(self) -> dict[str, Any]:
         properties = {
@@ -241,7 +257,10 @@ def read_tool(receiver: Receiver, name: str, arguments: Any) -> dict[str, Any]:
     deadline = time.monotonic() + CALL_TIMEOUT_SECONDS
 
     def coverage() -> dict[str, Any]:
-        result = get_json(receiver, TOOLS["sentinel_coverage"].path, deadline)
+        # Shared receivers must expose this same identity/epoch contract. Older
+        # namespace servers return 404, which remains unavailable with no
+        # discovery, legacy fallback or manufactured coverage/epoch.
+        result = get_json(receiver, TOOLS["sentinel_coverage"].receiver_path(receiver), deadline)
         validate_payload("coverage-v3.schema.json", result)
         _check_identity(receiver, result)
         return result
@@ -252,7 +271,7 @@ def read_tool(receiver: Receiver, name: str, arguments: Any) -> dict[str, Any]:
     else:
         query = {"after": 0, "limit": 100} if name == "sentinel_history" else {}
         query.update(arguments)
-        path = tool.path + ("?" + urlencode(query) if query else "")
+        path = tool.receiver_path(receiver) + ("?" + urlencode(query) if query else "")
         data = get_json(receiver, path, deadline)
         validate_payload(tool.contract, data, before["module_version"])
         _check_payload_identity(receiver, data)

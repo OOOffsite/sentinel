@@ -18,12 +18,16 @@ import tarfile
 import tempfile
 import tomllib
 import zipfile
+from packaging.requirements import Requirement
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "atlas_sentinel"
 COMMANDS = {
     "sentinel-openrig": "atlas_sentinel.tools.sentinel:main",
     "sentinel-project": "atlas_sentinel.tools.bootstrap:main",
+}
+OPTIONAL_COMMANDS = {
+    "sentinel-mcp": "atlas_sentinel.tools.mcp_server:main",
 }
 PRIVATE_PARTS = {"AGENTS.md", "CLAUDE.md", "validation.txt", ".env", ".git", ".agents", ".uharness", ".claude-flow", ".venv", "runtime", "__pycache__", "checkpoint.json"}
 PRIVATE_CONTENT = re.compile(
@@ -57,7 +61,13 @@ def inspect_metadata(data: bytes, project: dict, label: str) -> None:
     require(metadata["Name"] == project["name"], f"{label}: package name mismatch")
     require(metadata["Version"] == project["version"], f"{label}: version mismatch")
     require(metadata["Requires-Python"] == project["requires-python"], f"{label}: Python requirement mismatch")
-    require(not metadata.get_all("Requires-Dist"), f"{label}: unexpected runtime dependencies")
+    expected = {str(Requirement(r)) for r in project.get('dependencies', [])}
+    for extra, requirements in project.get('optional-dependencies', {}).items():
+        expected.update(str(Requirement(f'{r}; extra == "{extra}"')) for r in requirements)
+    actual = {str(Requirement(r)) for r in metadata.get_all('Requires-Dist', [])}
+    require(actual == expected, f"{label}: dependency metadata differs from declared core/extras")
+    require(set(metadata.get_all('Provides-Extra', [])) == set(project.get('optional-dependencies', {})),
+            f"{label}: optional extra metadata differs")
     require(metadata["Description-Content-Type"] == "text/markdown", f"{label}: Markdown content type missing")
     require(metadata["License-Expression"] == project.get("license"), f"{label}: license expression mismatch")
     require("LICENSE" in metadata.get_all("License-File", []), f"{label}: license file metadata missing")
@@ -122,15 +132,35 @@ def check(directory: Path, require_publishable: bool) -> dict:
 
     entrypoints = configparser.ConfigParser()
     entrypoints.read_string(wheel[f"{info}/entry_points.txt"].decode())
-    require(dict(entrypoints["console_scripts"]) == COMMANDS, "Console entry points differ")
+    require(dict(entrypoints["console_scripts"]) == {**COMMANDS, **OPTIONAL_COMMANDS},
+            "Console entry points differ")
     must_ship = ["__init__.py", "module.json", "README.pypi.md", "CHANGELOG.md",
                  "web/live.html", "web/simulation.html", "tools/sentinel.py", "tools/bootstrap.py",
                  "tools/project_skill.py", "tools/web_entry.py", "tools/native_evidence.py", "tools/native_exporter.py",
                  "tools/evidence_sources.py", "tools/github_build_evidence.py", "tools/desktop_evidence.py",
+                 "tools/recovery_evidence.py", "docs/guides/recovery-evidence.md",
+                 "site/fixtures/software-team-demo.json", "site/assets/product-preview.html",
+                 "site/assets/product-preview.js", "site/assets/product-preview-data.js",
+                 "site/assets/product-preview-elements.js", "site/assets/product-preview-elements.css",
                  "exporter/native-evidence.mjs", "plugin/skills/sentinel-monitor/SKILL.md", "plugin/plugin.json",
                  "plugin/.claude-plugin/plugin.json", "plugin/.codex-plugin/plugin.json"]
+    must_ship += ['tools/mcp_server.py', 'tools/mcp_adapter.py', 'tools/onboarding.py',
+                   'tools/onboarding_tui.py', 'tools/hook_capture.py', 'tools/namespaces.py',
+                   'web/namespaces.html', 'web/assets/namespaces.js', 'web/assets/namespaces.css',
+                   'contracts/namespace-registry.schema.json', 'examples/namespaces/two-project-registry.json',
+                   'plugin/skills/sentinel-setup/SKILL.md']
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "web" / "assets").rglob("*") if path.is_file()]
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "contracts").iterdir() if path.is_file()]
+    must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "examples" / "project").rglob("*") if path.is_file()]
+    must_ship += ['tools/ai_suite.py', 'tools/evaluate_suite.py', 'tools/suite_install.py',
+                  'tools/config_epochs.py', 'exporter/identity-receipt.mjs',
+                  'docs/design/configuration-epochs.md',
+                  'docs/design/exporter-identity-receipts.md',
+                  'docs/guides/specialist-suite.md',
+                  f"docs/guides/release-{project['version']}.md"]
+    must_ship += [str(path.relative_to(ROOT)) for directory in ('skills', 'suite', 'evals')
+                  for path in (ROOT / 'plugin' / directory).rglob('*')
+                  if path.is_file() and path.suffix in {'.md', '.json'}]
     # Research plans link to nested lane reports; a wheel must preserve those
     # targets just as the recursive source distribution does.
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "docs" / "research").rglob("*.md") if path.is_file()]

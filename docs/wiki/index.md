@@ -1,12 +1,17 @@
 # Sentinel wiki
 
+Start with [guided project setup](../guides/guided-setup.md) and the illustrated [Sentinel/OpenRig foundation](../guides/openrig-foundation.md).
+
 The wiki lives alongside the code and is published with the site. Documentation changes can be reviewed with implementation changes; there is no separate Wiki repository to synchronize.
 
 ## Learn the model
 
 - [Architecture](architecture.md): component responsibilities and data flow.
 - [Observation model](observation-model.md): identity, freshness, replay, and uncertainty.
+- [Source coverage](../reference/source-coverage.md): source routes, retained fields, unsupported data and missing-data decisions.
+- [Exporter identity receipts](../design/exporter-identity-receipts.md): private mapping candidates, custody and receiver corroboration in development source.
 - [MCP architecture](../design/mcp-architecture.md): editable UML, bounded reads and agentic integration boundaries.
+- [Specialist suite](../guides/specialist-suite.md): skill/role catalog, prompts, evidence patterns and offline behavior evaluation.
 - [Interactive API explorer](../../site/api/index.html): rendered schemas and synthetic request/state examples.
 - [Integration decision](../INTEGRATION.md): ADR-S01 and proposed enhancements.
 - [OpenRig compatibility plan](../design/openrig-compatibility-refactor-plan.md): source-backed proposals for the existing UI, with version and acceptance limits.

@@ -1,16 +1,70 @@
 # Changelog
 
-Release notes describe shipped behavior and its limits. See GitHub release assets and PyPI metadata for publication records.
+Release notes distinguish pending candidates from published behavior. See GitHub
+release assets and PyPI metadata for publication records.
 
-## Unreleased — MCP and visual API documentation
+## 0.8.0a0 — release candidate, publication pending
 
-- Add an optional read-only stdio MCP adapter with seven tools, static schema resources, explicit project/namespace binding, stable receiver-epoch checks and bounded HTTP reads. Existing receiver contracts remain unchanged; no collector, agent control or remote MCP listener is added.
-- Add a locally bundled Swagger UI explorer with canonical schemas and labeled fresh, stale, unavailable, replay and rejected request fixtures. Public request testing stays in memory and preserves receiver guards.
-- Refresh architecture documentation with eight editable UML/component diagrams, source references, installation guidance and [verification evidence](docs/reference/mcp-verification.md).
+The latest published prerelease remains 0.7.0a0; GitHub's latest non-prerelease
+remains 0.6.0. This candidate consolidates the following previously unreleased
+work without creating intermediate registry releases. See the
+[upgrade guide](docs/guides/release-0.8.0a0.md) and
+[release preparation](docs/guides/releasing.md#080a0-release-preparation).
 
-This is additive minor-version development intended for the parent 0.8 workstream.
-Package version files remain unchanged until its complete milestone is qualified;
-the already-published 0.7.0a0 artifacts do not contain these changes.
+- Add an explicit local registry for two through eight namespaces, separate
+  durable journals and strict scoped routes. Mount the existing rich dashboard
+  behind an accessible namespace selector; switching resets replay, comparison
+  and pending-response state. Shared snapshots and coverage use bounded polling;
+  the event endpoint is not a sustained stream.
+- Add `/namespaces/<id>/v1/logs` and `/namespaces/<id>/v1/metrics` for the exact
+  pinned exporter's URL derivation. Preserve older receiver aliases. Changing
+  an existing endpoint remains a checkpoint-identity change requiring review.
+- Add guided project-local setup, preview/apply, doctor and owned removal, with
+  an optional Textual terminal interface over the same planning engine. Preserve
+  foreign files and existing hooks; start no agent or service.
+- Validate project, fleet and mission documents against their canonical schemas
+  through the optional `project` extra. Expand the setup guide and add a
+  browser-local JSON generator with copy/download output; declarations do not
+  establish discovered topology or live adoption.
+- Add optional independent Claude Code lifecycle/tool-category hooks and bounded
+  CLI/HTTP inspection. Discard prompts, transcripts, tool bodies and raw session
+  identity. Keep receipts separate from native fleet telemetry and task acceptance.
+- Add the optional read-only stdio MCP adapter with seven tools, bounded reads,
+  explicit project/namespace binding and receiver-epoch checks. Shared mode
+  supports status, roster, history, native-aware snapshots and coverage; legacy
+  routing remains the default. No controller or remote listener is added.
+- Package five specialist skills, four command prompts and four evidence patterns
+  with static MCP retrieval and a source/hash inventory. Support full-suite setup
+  and separate resources-only planning, apply, verification and removal. Refuse
+  legacy/mixed ownership and preserve custom receiver/service files. Optional
+  MCP fragments remain inert until separately registered.
+- Add private identity receipt 1.1 in the existing native exporter wrapper. Map a
+  separately sampled exact-rig inventory through the pinned identity helper;
+  require invocation custody and receiver-history corroboration. Explicit native
+  inventory provenance permits complete responses through 64 nodes; preserve
+  historical 1.0 semantics and refuse oversized/unproven responses without
+  slicing. The receipt applies no binding and proves no original-sample delivery.
+- Add offline, bindings-only journal migration with read-only preview,
+  recoverable commit, reconciliation and compensating-epoch rollback. Preserve
+  generated configs, raw history and original replay interpretation; create a
+  separate operational config and consistent backup. Stale readers/writers and
+  older receiver startups refuse migrated journals. Unchanged mappings require
+  no migration.
+- Add one-shot `inspect-recovery` for explicitly configured compatible UNH
+  manager state and recovery receipts. Bind exact projects/services/declarations,
+  retain source clocks and qualify incomplete or conflicting evidence. No
+  polling, receiver/UI registration, persistence or recovery control is added;
+  no published UNH pin or live recovery is certified.
+- Bundle a Swagger UI reference with canonical schemas and labeled local
+  fixtures, expand editable architecture diagrams, and add offline specialist
+  behavior cases and a structured-response scorer.
+
+Observation/configuration **1.1.0**, native evidence **1.0.0**, snapshot v2
+**2.0.0**, evidence-v3, simulation **1.0.0** and the exporter pin remain preserved.
+Shared intake diagnostics, shared independent source/hook collection, remote
+authentication, automatic registration and cold archival storage remain outside
+this release. Final CI, artifacts and publication are pending; consumer upgrades
+and live verification remain separately owned.
 
 ## 0.7.0a0 — 2026-11-30 (alpha prerelease)
 

@@ -26,3 +26,87 @@
 @media(max-width:680px){.hero.hero-product{grid-template-columns:1fr;gap:24px;padding-block:38px 30px}.hero-product h1{font-size:clamp(2.75rem,10.3vw,4rem)}.hero-intro{padding:0}.hero-intro .hero-description{font-size:1.25rem}.hero-intro .hero-description br{display:block}.hero-intro .hero-detail{font-size:1rem}.hero-intro .hero-actions{margin-block:20px 18px}.product-stage{width:calc(100% - 24px);margin-bottom:30px}.product-context{padding-inline:8px}.product-context a{white-space:normal}}
 
 @media(max-width:680px){.product-stage:before{inset:-35px 0 30%}}
+/* Documentation wayfinding: global location above, section position alongside. */
+html:has(.docs-body){scroll-padding-top:0}
+.docs-body{--docs-header-height:80px;--docs-context-height:56px;--docs-anchor-offset:160px}
+.docs-body .site-header{height:var(--docs-header-height)}
+.docs-context{position:sticky;top:var(--docs-header-height);z-index:15;background:var(--ink);border-bottom:1px solid var(--line)}
+.docs-context-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;width:min(1480px,calc(100% - 84px));min-height:var(--docs-context-height);margin-inline:auto;position:relative}
+.docs-breadcrumb{min-width:0;margin:0;padding:0;border:0;letter-spacing:0;font:.8125rem/1.5 var(--sans)}
+.docs-breadcrumb ol{display:flex;align-items:center;list-style:none;gap:0;margin:0;padding:0;min-width:0}
+.docs-breadcrumb li{display:flex;align-items:center;min-width:0;white-space:nowrap}
+.docs-breadcrumb li+li:before{content:"";display:block;height:12px;border-right:1px solid var(--dim);transform:rotate(18deg);margin-inline:12px;flex:none}
+.docs-breadcrumb a{color:var(--muted);padding-block:12px}
+.docs-breadcrumb a:hover{color:var(--cyan);text-decoration:underline;text-underline-offset:4px}
+.docs-breadcrumb .breadcrumb-current{flex:1;overflow:hidden}
+.docs-breadcrumb span[aria-current]{display:block;overflow:hidden;text-overflow:ellipsis;color:var(--text);padding:0}
+.docs-layout{grid-template-columns:230px minmax(0,830px) 210px;gap:34px;padding-top:34px}
+.docs-sidebar,.docs-aside{top:calc(var(--docs-header-height) + var(--docs-context-height) + 28px);max-height:calc(100dvh - var(--docs-header-height) - var(--docs-context-height) - 48px);scrollbar-gutter:stable}
+.docs-sidebar{padding-right:8px}
+.docs-aside{display:block;padding-left:17px;border-left:1px solid var(--line)}
+.docs-aside>p{margin-bottom:15px;font:600 .6875rem/1.5 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.docs-toc,.docs-toc ul{list-style:none;padding:0;margin:0}
+.docs-toc>li{margin:0 0 12px}
+.docs-toc li li{margin:0}
+.docs-toc ul{padding:4px 0 0 12px;border-left:1px solid var(--line);margin-left:3px}
+.docs-toc a{display:block;padding:5px 0;color:var(--muted);font-size:.8125rem;line-height:1.45;overflow-wrap:anywhere;border-left:2px solid transparent;padding-left:9px;margin-left:-10px}
+.docs-toc>li>a{font-weight:550}
+.docs-toc ul a{font-size:.75rem}
+.docs-toc a:hover{color:var(--text)}
+.docs-toc a[aria-current=location]{border-left-color:var(--lime);color:var(--lime);background:linear-gradient(90deg,#beff630a,transparent)}
+.docs-page-menu{display:none;flex:none}
+.docs-page-menu summary{display:flex;align-items:center;gap:9px;list-style:none;min-height:44px;color:var(--cyan);font-size:.8125rem;padding:8px 0 8px 12px;white-space:nowrap}
+.docs-page-menu summary::-webkit-details-marker{display:none}
+.docs-page-menu summary:after{content:"";border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;width:6px;height:6px;transform:rotate(45deg);margin-top:-4px}
+.docs-page-menu[open] summary:after{transform:rotate(225deg);margin-top:3px}
+.docs-page-menu nav{position:absolute;right:0;top:100%;width:min(420px,100%);max-height:min(65dvh,600px);overflow:auto;overscroll-behavior:contain;padding:22px 22px 12px;background:var(--surface);border:1px solid var(--line);box-shadow:0 18px 40px #0008;border-radius:0 0 5px 5px}
+.docs-page-menu .docs-toc a{font-size:.875rem;padding-block:10px}
+.docs-page-menu .docs-toc ul a{font-size:.8125rem}
+.docs-body [hidden]{display:none!important}
+.docs-main{scroll-margin-top:var(--docs-anchor-offset)}
+.prose h1,.prose h2,.prose h3,.prose h4{scroll-margin-top:var(--docs-anchor-offset)}
+.prose h2{margin-block:44px 18px;padding-top:28px}
+.prose h3{letter-spacing:-.02em;margin-top:32px}
+.prose h2 code,.prose h3 code{font-size:.85em;font-weight:500;line-height:1.45;background:transparent;border:0;padding:0;color:var(--cyan)}
+.prose .table-scroll{max-width:100%;overflow:auto;margin-block:24px;border:1px solid var(--line);border-radius:4px;scrollbar-width:thin;scrollbar-color:#526b77 var(--surface)}
+.prose .table-scroll table{display:table;margin:0;border-style:hidden;width:100%;overflow:visible}
+.prose .table-scroll td,.prose .table-scroll th{vertical-align:top;min-width:125px}
+.prose .table-scroll th{font-size:.75rem;letter-spacing:.025em}
+.prose .table-scroll td:first-child{color:var(--text)}
+.prose .table-scroll td code{overflow-wrap:normal;white-space:nowrap}
+.prose pre{padding-top:52px}
+.code-language{position:absolute;left:20px;top:15px;font:500 .6875rem/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+@media(max-width:1200px){
+  .docs-layout{grid-template-columns:205px minmax(0,1fr);gap:32px}
+  .docs-aside{display:none}
+  .docs-page-menu{display:block}
+}
+@media(max-width:960px){
+  .docs-body{--docs-header-height:76px;--docs-anchor-offset:152px}
+  .docs-layout{display:block;max-width:820px;padding-top:24px}
+  .docs-context-inner{width:calc(100% - 56px);max-width:820px;gap:14px}
+  .docs-sidebar{position:static;max-height:none;margin-bottom:28px}
+  .docs-navigation>summary{min-height:44px}
+}
+@media(max-width:680px){
+  .docs-body{--docs-context-height:52px;--docs-anchor-offset:148px}
+  .docs-layout{width:calc(100% - 40px)}
+  .docs-context-inner{width:calc(100% - 40px);gap:8px}
+  .docs-breadcrumb{font-size:.75rem}
+  .docs-breadcrumb .breadcrumb-category{display:none}
+  .docs-breadcrumb li+li:before{margin-inline:7px}
+  .docs-page-menu summary{font-size:.75rem;padding-left:6px;gap:7px}
+  .docs-page-menu nav{width:100%;padding:18px 20px 8px}
+  .docs-sidebar a{padding-block:10px}
+  .prose .table-scroll td,.prose .table-scroll th{min-width:115px;padding:11px 13px}
+}
+@media print{
+  .docs-context{display:none}
+  .docs-layout{display:block}
+  .prose .table-scroll{overflow:visible;border:0}
+  .prose .table-scroll table{width:100%;table-layout:fixed}
+  .prose .table-scroll td code{white-space:normal;overflow-wrap:anywhere}
+}
+/* Keep the skip link fully outside the viewport even at enlarged text sizes. */
+.skip-link{top:12px;transform:translateY(calc(-100% - 16px))}
+.skip-link:focus{transform:none}

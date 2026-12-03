@@ -1,0 +1,15 @@
+[
+  {
+    "id": "M01",
+    "owner": "delivery.builder",
+    "reviewer": "delivery.reviewer",
+    "depends_on": [],
+    "title": "Create a documented example change",
+    "acceptance": "The reviewer can reproduce the focused test and verify the documented behavior.",
+    "write_paths": [
+      "src/",
+      "tests/"
+    ],
+    "status": "proposed"
+  }
+]

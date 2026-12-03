@@ -1,6 +1,13 @@
 
 import {components} from './sentinel-elements.js';
-const ui=components(),palette=['#47c5f4','#ab91ff','#49e7ad','#ff9b77','#ffc47b','#7f9fe8'],UNMAPPED='__unmapped__';
+// One adapter owns one immutable API context. Shared views dispose the previous
+// session before mounting another, so neither late reads nor replay cross scope.
+export function mountLiveAdapter({ui=components(),route=path=>path,identity=null,streamEnabled=true,pollMs=2000}={}) {
+const palette=['#47c5f4','#ab91ff','#49e7ad','#ff9b77','#ffc47b','#7f9fe8'],UNMAPPED='__unmapped__';
+let disposed=false;
+const listeners=[],requests=new Set(),intervals=[];
+const listen=(target,type,fn)=>{target.addEventListener?.(type,fn);listeners.push(()=>target.removeEventListener?.(type,fn));};
+const requestController=()=>{const request=new AbortController();requests.add(request);return request;};
 const tones={working:1,idle:.48,'needs-input':.85,unknown:.32,unobserved:.1},glyphs={working:'▪',idle:'·','needs-input':'!',unknown:'?',unobserved:'○'};
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 let status=null,roster=[],snapshot=null,native=null,nativeSupported=true,available=true,follow=true,visibility='all',motion=!motionPreference.matches,items=[],teams=[],itemMap=new Map(),visible=new Set(),selected='',teamFilter='all',query='',activityFilter='all',runtimeFilter='all',eventFilter='all',selectedEvent=null,marks=[],comparison=[],generation=0,controller=null,loading=false,seekTimer=null,v2Absent=false,retryAt,failureDetail='';
@@ -87,6 +94,7 @@ const state=item=>item.observation?.activity||'unobserved';
 function scoped(){return items.filter(i=>(teamFilter==='all'||i.team===teamFilter)&&(runtimeFilter==='all'||i.runtime===runtimeFilter)&&(activityFilter==='all'||state(i)===activityFilter)&&(visibility==='all'||i.observation)&&(!query||[i.name,i.team,i.runtime,i.observation?.node_id].join(' ').toLowerCase().includes(query)));}
 function counts(list){const observations=list.map(i=>i.observation).filter(Boolean),byState=Object.fromEntries(Object.keys(tones).map(st=>[st,list.filter(i=>state(i)===st).length]));return {observations,...byState};}
 function render(){
+ if(disposed)return;
  rebuildItems();const scope=scoped(),c=counts(scope),all=snapshot?.seats||[],hasRecords=(snapshot?.high_watermark||0)>0,hasEvidence=hasRecords||!!native?.payload;
  const transport=domainView('transport'),receipts=transportProjection(transport),health=domainView('health'),missions=domainView('missions'),details=nativeEntries();
  const healthCoverage=health.domain?.coverage||[],assessed=!!health.domain?.evaluated_ns;
@@ -121,6 +129,7 @@ function render(){
  renderCoverage();
 }
 function renderCoverage(){
+ if(disposed)return;
  const all=snapshot?.seats||[],runningKnown=all.some(s=>s.presence!=='unknown'),inputKnown=all.some(s=>s.needs_input!=='unknown');
  // The panel is short: lead with the one intake line that must be seen without scrolling.
  ui.coverage.data={fields:[intakeSummary(),{label:'Observed IDs',value:snapshot?all.length:'—'},{label:'Running',value:runningKnown?all.filter(s=>s.presence==='running').length:'—'},{label:'Needs input',value:inputKnown?all.filter(s=>s.needs_input==='yes').length:'—'},{label:'Bindings',value:status?.bindings??'—'},{label:'Bound IDs',value:snapshot?all.filter(s=>s.seat).length:'—'},{label:follow?'Receipt UTC':'Latest receipt UTC',value:timeLabel(status?.last_received_ns)},{label:'TTL',value:snapshot?snapshot.ttl_seconds+'s':'—'},...intakeFields()],note:'— = unknown, not zero. Intake: receiver-local counts from all local clients, including duplicates; not producer delivery.',unmapped:items.filter(i=>!i.declared).map(i=>({id:i.id,label:i.name}))};
@@ -154,20 +163,20 @@ function intakeFields(){
 async function readIntake(){
  if(intakeBusy||intakeState==='absent'||hidden())return;
  intakeBusy=true;
- const request=new AbortController();let timeoutId,timedOut=false;
+ const request=requestController();let timeoutId,timedOut=false;
  const deadline=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{timedOut=true;request.abort();reject(new Error('timeout'));},INTAKE_TIMEOUT_MS);});
  try{intake=await Promise.race([getJSON('/api/v2/intake',request.signal,validIntake),deadline]);intakeState='current';}
  catch(error){
   if(!timedOut&&(error.status===404||error.status===405)){intake=null;intakeState='absent';}
   else{intakeState='failed';intakeReason=timedOut?'timed out.':describeFailure(error);}
  }
- finally{clearTimeout(timeoutId);intakeBusy=false;}
+ finally{clearTimeout(timeoutId);requests.delete(request);intakeBusy=false;}
  try{renderCoverage();}catch{}
 }
 const isObject=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const isCount=value=>Number.isInteger(value)&&value>=0;
 const isRows=(value,check=()=>true)=>Array.isArray(value)&&value.every(row=>isObject(row)&&check(row));
-const validStatus=value=>isObject(value)&&['namespace','project_id','title'].every(key=>typeof value[key]==='string');
+const validStatus=value=>isObject(value)&&['namespace','project_id','title'].every(key=>typeof value[key]==='string')&&(!identity||(value.namespace===identity.id&&value.project_id===identity.project_id));
 const validRoster=value=>isRows(value,row=>typeof row.seat==='string'&&typeof row.team==='string');
 const validObservation=value=>isObject(value)&&isCount(value.cursor)&&isCount(value.high_watermark)&&isRows(value.seats,row=>typeof row.node_id==='string')&&isRows(value.recent??[],row=>isCount(row.seq)&&typeof row.name==='string');
 const validNative=value=>isObject(value)&&['transport','health','missions'].every(kind=>{const rows=value.payload?.[kind]?.rows;return rows===undefined||rows===null||isRows(rows);});
@@ -182,18 +191,19 @@ function describeFailure(error){
  return 'GET '+error.path+': '+cause+'.';
 }
 async function getJSON(path,signal,valid){
- const route=path.split('?')[0];
+ const target=route(path),displayPath=(target||path).split('?')[0];
+ if(target===null)throw readError(displayPath,'http',{status:404});
  let response,body;
- try{response=await fetch(path,{signal,cache:'no-store'});}
- catch(error){if(error.name==='AbortError')throw error;throw readError(route,'network');}
+ try{response=await fetch(target,{signal,cache:'no-store'});}
+ catch(error){if(error.name==='AbortError')throw error;throw readError(displayPath,'network');}
  if(!response.ok){
   let reason;
   try{const failure=await response.json();if(SAFE_REASONS.has(failure?.error))reason=failure.error;}catch{}
-  throw readError(route,'http',{status:response.status,reason});
+  throw readError(displayPath,'http',{status:response.status,reason});
  }
  try{body=await response.json();}
- catch(error){if(error.name==='AbortError')throw error;throw readError(route,'invalid_response');}
- if(!valid(body))throw readError(route,'invalid_response');
+ catch(error){if(error.name==='AbortError')throw error;throw readError(displayPath,'invalid_response');}
+ if(!valid(body))throw readError(displayPath,'invalid_response');
  return body;
 }
 async function getEvidenceSnapshot(at,signal){
@@ -330,7 +340,7 @@ async function readEvidence(){
  if(evidenceBusy){evidenceDirty=true;return;}
  evidenceBusy=true;evidenceDirty=false;
  const generationRead=evidenceGeneration;
- const request=new AbortController();let timeoutId,timedOut=false;
+ const request=requestController();let timeoutId,timedOut=false;
  const deadline=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{timedOut=true;request.abort();reject(new Error('timeout'));},EVIDENCE_TIMEOUT_MS);});
  try{
   const next=await Promise.race([getJSON('/api/v3/evidence',request.signal,validSources),deadline]);
@@ -341,7 +351,8 @@ async function readEvidence(){
   else if(!timedOut&&(error.status===404||error.status===405)){evidence=null;evidenceState='absent';}
   else{evidenceState='failed';evidenceReason=timedOut?'timed out.':describeFailure(error);}
  }
- finally{clearTimeout(timeoutId);evidenceBusy=false;}
+ finally{clearTimeout(timeoutId);requests.delete(request);evidenceBusy=false;}
+ if(disposed)return;
  // Keep exactly one stream, on the route this receiver currently offers.
  if(stream&&streamPath!==wantedStream()){closeStream();openStream();}
  try{reconcileEvidenceSelection();render();}catch{}
@@ -349,7 +360,7 @@ async function readEvidence(){
 }
 // The event stream only says "something changed"; snapshot reads stay the data path.
 const now=()=>performance.now();
-const hidden=()=>unloaded||document.hidden===true;
+const hidden=()=>disposed||unloaded||document.hidden===true;
 const RECONNECT_MS=[2000,4000,8000,30000],SILENCE_MS=20000,THROTTLE_MS=1000,AGE_REFRESH_MS=10000;
 // Each route has its own closed schema; anything else is a failed stream, not a change.
 const noticeShape={schema_version:oneOf('1.0.0'),epoch:isEpoch,observation_cursor:isSafe,native_sample_id:orNull(isSafe)};
@@ -380,9 +391,9 @@ function onNotice(text){
 }
 const wantedStream=()=>evidence&&!v3Failed?'/api/v3/events':'/api/v2/events';
 function openStream(){
- if(stream||!follow||hidden()||!snapshot||!nativeSupported||typeof EventSource!=='function'||now()<reconnectAt)return;
+ if(!streamEnabled||stream||!follow||hidden()||!snapshot||!nativeSupported||typeof EventSource!=='function'||now()<reconnectAt)return;
  streamPath=wantedStream();
- const source=new EventSource(streamPath);stream=source;streamLive=false;lastSignal=now();
+ const source=new EventSource(route(streamPath));stream=source;streamLive=false;lastSignal=now();
  source.addEventListener('snapshot',event=>{if(stream===source)onNotice(event.data);});
  source.addEventListener('ping',()=>{if(stream===source)lastSignal=now();});
  source.addEventListener('error',()=>{
@@ -393,6 +404,7 @@ function openStream(){
  });
 }
 function tick(){
+ if(disposed)return;
  if(stream&&now()-lastSignal>=SILENCE_MS)failStream();
  if(loading)return;
  if(!follow){if(retryAt!==undefined)pull(retryAt);return;}
@@ -422,6 +434,7 @@ function install(nextStatus,nextRoster,evidence){
  }
 }
 async function pull(at=null){
+ if(disposed)return;
  const mine=++generation;controller?.abort();
  const requestController=new AbortController();controller=requestController;loading=true;
  cancelRefresh();lastRead=now();
@@ -453,20 +466,20 @@ function seek(cursor){follow=false;leaveLive();clearTimeout(seekTimer);pull(Math
 function compare(){if(marks.length<2)return;const [a,b]=marks.slice(-2);comparison=['#'+a.cursor+' → #'+b.cursor,'Observed: '+a.observed+' → '+b.observed,'Working: '+a.working+' → '+b.working,'Idle: '+a.idle+' → '+b.idle,'Unknown: '+a.unknown+' → '+b.unknown,'Entire observed fleet at each marked cursor.'];render();}
 function exportSnapshot(){if(!snapshot)return;const data={exported_at:new Date().toISOString(),provenance:'Sentinel observed metadata; no simulation data',status,roster,snapshot,native,native_supported:nativeSupported},url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='sentinel-'+(status?.project_id||'project')+'-'+snapshot.cursor+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 ui.legend.data={states:Object.keys(tones).map(id=>({id,glyph:glyphs[id]})),note:'Hollow = declared, unobserved. Hexagon = declared lead. Ring = observed needs-input. No communication links are inferred.'};
-ui.shell.addEventListener('sentinel-control',({detail:d})=>{if(d.action==='live'){
+listen(ui.shell,'sentinel-control',({detail:d})=>{if(d.action==='live'){
  // Follow re-probes v2. Marks stay: only namespace or counter regression proves a reset.
  clearTimeout(seekTimer);follow=true;retryAt=undefined;v2Absent=false;reconnectAt=0;failures=0;pull();
  if(intakeState==='absent')intakeState='loading';readIntake();
  if(evidenceState==='absent')evidenceState='loading';v3Failed=false;readEvidence();
 }if(d.action==='pause'){follow=false;leaveLive();generation++;controller?.abort();loading=false;pull(snapshot?snapshot.cursor:null);}if(d.action==='visibility')visibility=d.value;if(d.action==='motion')motion=!motion;if(d.action==='export')exportSnapshot();render();});
-ui.shell.addEventListener('scope-change',({detail:d})=>{if(d.field==='search')query=d.value.toLowerCase().trim();if(d.field==='state')activityFilter=d.value;if(d.field==='runtime')runtimeFilter=d.value;render();});
-ui.shell.addEventListener('team-select',({detail:d})=>{teamFilter=teamFilter===d.id?'all':d.id;render();});
-ui.shell.addEventListener('seat-select',({detail:d})=>{if(itemMap.has(d.id))selected=d.id;render();});
-ui.shell.addEventListener('event-filter',({detail:d})=>{eventFilter=d.value;render();});
-ui.shell.addEventListener('event-select',({detail:d})=>{const sourced=evidenceEntries().get(String(d.id));if(sourced){showEvidenceDetail(sourced);render();return;}selectedEvent=nativeEntries().get(String(d.id))||(snapshot?.recent||[]).find(row=>row.seq===Number(d.id)&&row.seq<=snapshot.cursor);if(selectedEvent)ui.events.inspect(selectedEvent.nativeKey?selectedEvent.record:selectedEvent,selectedEvent.nativeKey?selectedEvent.label:'Observation #'+selectedEvent.seq);else clearSelectedEvent();render();});
-ui.shell.addEventListener('time-control',({detail:d})=>{if(d.action==='mark'){if(snapshot){const c=counts(items);marks.push({cursor:snapshot.cursor,asOf:snapshot.as_of_ns,observed:c.observations.length,working:c.working,idle:c.idle,unknown:c.unknown});marks=marks.slice(-12);render();}return;}follow=false;leaveLive();if(d.action==='seek'){clearTimeout(seekTimer);seekTimer=setTimeout(()=>seek(d.value),100);}else seek((snapshot?.cursor||0)+(d.action==='previous'?-1:1));});
-ui.shell.addEventListener('comparison-control',({detail:d})=>{if(d.action==='compare')compare();else seek(d.value);});
-motionPreference.addEventListener('change',event=>{motion=!event.matches;render();});
+listen(ui.shell,'scope-change',({detail:d})=>{if(d.field==='search')query=d.value.toLowerCase().trim();if(d.field==='state')activityFilter=d.value;if(d.field==='runtime')runtimeFilter=d.value;render();});
+listen(ui.shell,'team-select',({detail:d})=>{teamFilter=teamFilter===d.id?'all':d.id;render();});
+listen(ui.shell,'seat-select',({detail:d})=>{if(itemMap.has(d.id))selected=d.id;render();});
+listen(ui.shell,'event-filter',({detail:d})=>{eventFilter=d.value;render();});
+listen(ui.shell,'event-select',({detail:d})=>{const sourced=evidenceEntries().get(String(d.id));if(sourced){showEvidenceDetail(sourced);render();return;}selectedEvent=nativeEntries().get(String(d.id))||(snapshot?.recent||[]).find(row=>row.seq===Number(d.id)&&row.seq<=snapshot.cursor);if(selectedEvent)ui.events.inspect(selectedEvent.nativeKey?selectedEvent.record:selectedEvent,selectedEvent.nativeKey?selectedEvent.label:'Observation #'+selectedEvent.seq);else clearSelectedEvent();render();});
+listen(ui.shell,'time-control',({detail:d})=>{if(d.action==='mark'){if(snapshot){const c=counts(items);marks.push({cursor:snapshot.cursor,asOf:snapshot.as_of_ns,observed:c.observations.length,working:c.working,idle:c.idle,unknown:c.unknown});marks=marks.slice(-12);render();}return;}follow=false;leaveLive();if(d.action==='seek'){clearTimeout(seekTimer);seekTimer=setTimeout(()=>seek(d.value),100);}else seek((snapshot?.cursor||0)+(d.action==='previous'?-1:1));});
+listen(ui.shell,'comparison-control',({detail:d})=>{if(d.action==='compare')compare();else seek(d.value);});
+listen(motionPreference,'change',event=>{motion=!event.matches;render();});
 // Withdraw confidence on leaving, so neither a restored paint nor an earlier read shows current success.
 function withdrawEvidence(){
  evidenceGeneration++;
@@ -474,7 +487,16 @@ function withdrawEvidence(){
 }
 function resume(){
  reconnectAt=0;readIntake();readEvidence();if(!follow)return;if(loading)dirty=true;else pull();}
-document.addEventListener?.('visibilitychange',()=>{if(hidden()){leaveLive();withdrawEvidence();}else resume();});
-globalThis.addEventListener?.('pagehide',()=>{unloaded=true;leaveLive();withdrawEvidence();});
-globalThis.addEventListener?.('pageshow',event=>{if(!unloaded&&!event?.persisted)return;unloaded=false;resume();});
-render();pull();setInterval(tick,2000);readIntake();setInterval(readIntake,INTAKE_REFRESH_MS);readEvidence();setInterval(readEvidence,EVIDENCE_REFRESH_MS);
+listen(document,'visibilitychange',()=>{if(hidden()){leaveLive();withdrawEvidence();}else resume();});
+listen(globalThis,'pagehide',()=>{unloaded=true;leaveLive();withdrawEvidence();});
+listen(globalThis,'pageshow',event=>{if(!unloaded&&!event?.persisted)return;unloaded=false;resume();});
+clearSelectedEvent();
+for(const [selector,value] of [['#search',''],['#stateFilter','all'],['#runtime','all'],['#visibility','all']]){const control=ui.shell.querySelector?.(selector);if(control)control.value=value;}
+render();pull();intervals.push(setInterval(tick,pollMs));readIntake();intervals.push(setInterval(readIntake,INTAKE_REFRESH_MS));readEvidence();intervals.push(setInterval(readEvidence,EVIDENCE_REFRESH_MS));
+return {destroy(){
+ if(disposed)return;
+ disposed=true;generation++;evidenceGeneration++;controller?.abort();for(const request of requests)request.abort();
+ leaveLive();clearTimeout(seekTimer);for(const timer of intervals)clearInterval(timer);for(const remove of listeners)remove();
+}};
+}
+if(!document.querySelector?.('sentinel-shell[namespace-managed]'))mountLiveAdapter();

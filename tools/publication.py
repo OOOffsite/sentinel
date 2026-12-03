@@ -5,7 +5,7 @@ import hashlib
 import re
 
 GROUPS = {"documents", "assets", "contracts", "examples", "references", "resources"}
-TEXT = {".md", ".html", ".css", ".js", ".json", ".ts", ".svg", ".puml", ".toml", ".txt"}
+TEXT = {".md", ".html", ".css", ".js", ".json", ".ts", ".svg", ".puml", ".toml", ".txt", ".patch"}
 PRIVATE = re.compile(r"(?<![\w:/])/(?:Users|Volumes|home)/[^\s<>'\"]+|(?<![\w:/])/root/[a-zA-Z_]", re.IGNORECASE)
 # Fingerprints avoid publishing the consumer-name inventory in the checker itself.
 # This regression guard complements review; it is not a general secret detector.

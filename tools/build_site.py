@@ -32,6 +32,55 @@ def walk(tokens):
         yield from walk(token.children or [])
 
 
+def heading_text(inline) -> str:
+    """Readable navigation labels, without Markdown formatting delimiters."""
+    return "".join(" " if child.type in {"softbreak", "hardbreak"} else child.content
+                   for child in (inline.children or [])).strip() or inline.content
+
+
+def table_of_contents(headings) -> str:
+    """Keep section/subsection relationships in the navigation's list semantics."""
+    groups = []
+    for level, slug, label in headings:
+        item = (slug, label)
+        if level == "h2" or not groups:
+            groups.append((item, []))
+        else:
+            groups[-1][1].append(item)
+
+    def link(item):
+        slug, label = item
+        return f'<a href="#{html.escape(slug)}">{html.escape(label)}</a>'
+
+    rows = []
+    for section, children in groups:
+        nested = '<ul>' + ''.join(f'<li>{link(child)}</li>' for child in children) + '</ul>' if children else ''
+        rows.append(f'<li>{link(section)}{nested}</li>')
+    return '<ul class="docs-toc">' + ''.join(rows) + '</ul>'
+
+
+def breadcrumb(source: Path, page: Path, title: str) -> str:
+    home = OUTPUT / "docs/index.html"
+    categories = {
+        "guides": ("Guides", home, "guides"),
+        "wiki": ("Wiki", OUTPUT / "docs/wiki/index.html", ""),
+        "reference": ("Reference", home, "reference-and-specifications"),
+        "design": ("Design", home, "development-planning"),
+        "research": ("Research", home, "development-planning"),
+        "brand": ("Project", home, "project-information"),
+    }
+    parts = []
+    if page != home:
+        parts.append(f'<li><a href="{relative(home, page)}">Documentation</a></li>')
+    category = categories.get(source.parent.name)
+    if category and category[1] != page:
+        label, target, fragment = category
+        href = relative(target, page) + ("#" + fragment if fragment else "")
+        parts.append(f'<li class="breadcrumb-category"><a href="{href}">{label}</a></li>')
+    parts.append(f'<li class="breadcrumb-current"><span aria-current="page">{html.escape(title)}</span></li>')
+    return '<ol>' + ''.join(parts) + '</ol>'
+
+
 def build() -> None:
     public = publication.load(ROOT)
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
@@ -40,6 +89,7 @@ def build() -> None:
     escaped_version = html.escape(version)
     subprocess.run([sys.executable, str(ROOT / "tools/build_product_preview.py"), "--check"], check=True)
     subprocess.run([sys.executable, str(ROOT / "tools/build_api_explorer.py"), "--check"], check=True)
+    subprocess.run([sys.executable, str(ROOT / "tools/build_project_generator.py"), "--check"], check=True)
     # Refuse to erase a directory we did not create.
     if OUTPUT.is_symlink():
         raise ValueError("_site must not be a symlink")
@@ -84,10 +134,14 @@ def build() -> None:
         mapping[source.resolve()] = OUTPUT / source.relative_to(ROOT).with_suffix(".html")
     template = (ROOT / "site/docs-template.html").read_text()
     publication.validate_text("site/docs-template.html", template)
-    for key in ("TITLE", "CONTENT", "TOC", "ROOT", "VERSION"):
+    for key in ("TITLE", "CONTENT", "TOC", "ROOT", "VERSION", "BREADCRUMB"):
         if "{{" + key + "}}" not in template:
             raise ValueError(f"Missing template placeholder: {key}")
     parser = MarkdownIt("commonmark", {"html": False}).enable("table")
+    # Render wrappers before first paint: adding them after hash navigation can
+    # change table heights and leave the restored section behind sticky bars.
+    parser.renderer.rules["table_open"] = lambda tokens, index, options, env: '<div class="table-scroll" role="region" aria-label="Reference table"><table>\n'
+    parser.renderer.rules["table_close"] = lambda tokens, index, options, env: '</table></div>\n'
     for source in sources:
         page = mapping[source.resolve()]
         tokens = parser.parse(source.read_text())
@@ -97,8 +151,9 @@ def build() -> None:
         for index, token in enumerate(tokens):
             if token.type != "heading_open":
                 continue
-            label = tokens[index + 1].content
-            slug = re.sub(r"[^\w\s-]", "", label.lower()).strip().replace(" ", "-") or "section"
+            label = heading_text(tokens[index + 1])
+            # Preserve existing published anchors while improving visible labels.
+            slug = re.sub(r"[^\w\s-]", "", tokens[index + 1].content.lower()).strip().replace(" ", "-") or "section"
             base, counter = slug, 0
             while slug in ids:
                 counter += 1
@@ -108,7 +163,7 @@ def build() -> None:
             if token.tag == "h1":
                 title = label
             if token.tag in {"h2", "h3"}:
-                toc.append(f'<li><a href="#{html.escape(slug)}">{html.escape(label)}</a></li>')
+                toc.append((token.tag, slug, label))
         for token in walk(tokens):
             for attr in ("href", "src"):
                 value = token.attrGet(attr)
@@ -122,8 +177,25 @@ def build() -> None:
                     raise ValueError(f"Unpublished link in {source.relative_to(ROOT)}: {value}")
                 token.attrSet(attr, urlunsplit(("", "", relative(mapping[target], page), url.query, url.fragment)))
         content = parser.renderer.render(tokens, parser.options, {})
-        values = {"TITLE": html.escape(title), "CONTENT": content, "TOC": "<ul>" + "".join(toc) + "</ul>", "ROOT": relative(OUTPUT, page) + "/", "VERSION": escaped_version}
-        rendered = re.sub(r"\{\{(TITLE|CONTENT|TOC|ROOT|VERSION)\}\}", lambda match: values[match[1]], template)
+        has_generator = any(line.strip() == "{{PROJECT_GENERATOR}}" for line in source.read_text().splitlines())
+        if has_generator:
+            if content.count('<p>{{PROJECT_GENERATOR}}</p>') != 1:
+                raise ValueError("Project generator marker must appear once in its own paragraph")
+            schema_href = relative(OUTPUT / "references/contracts/project-init.schema.json", page)
+            generator = ('<section id="project-manifest-generator" data-project-generator '
+                         f'data-schema="{html.escape(schema_href)}" aria-label="Project manifest generator">'
+                         '<p>Loading the local project generator.</p>'
+                         '<noscript>JavaScript is required for the local form. Use the downloadable example and CLI validation in this guide.</noscript></section>')
+            content = content.replace('<p>{{PROJECT_GENERATOR}}</p>', generator)
+        values = {"TITLE": html.escape(title), "CONTENT": content, "TOC": table_of_contents(toc),
+                  "BREADCRUMB": breadcrumb(source, page, title),
+                  "ROOT": relative(OUTPUT, page) + "/", "VERSION": escaped_version}
+        rendered = re.sub(r"\{\{(TITLE|CONTENT|TOC|ROOT|VERSION|BREADCRUMB)\}\}", lambda match: values[match[1]], template)
+        if has_generator:
+            assets = relative(OUTPUT / "assets/project-generator", page)
+            rendered = rendered.replace('</head>',
+                f'<link rel="stylesheet" href="{assets}/generator.css">\n'
+                f'<script type="module" src="{assets}/app.js"></script>\n</head>')
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(rendered)
     print(f"Built {len(sources)} documentation pages into _site/")

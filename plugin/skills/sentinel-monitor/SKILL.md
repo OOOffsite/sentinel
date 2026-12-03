@@ -3,6 +3,16 @@ name: sentinel-monitor
 description: Inspect Sentinel's local OpenRig observation status and explain coverage gaps without changing agents or queues. Use for fleet monitoring, blocked input investigation, and read-only telemetry inspection.
 ---
 # Sentinel monitor
+Use the receiver mode and immutable project/namespace already selected by the
+operator. With MCP, use the startup-bound `sentinel_coverage` then the relevant
+fixed read tool; `--mode shared` uses explicit namespaced routes. Tool arguments
+cannot retarget a namespace. With authorized direct HTTP, shared status/history
+use `/api/v1/namespaces/ID/...`, combined snapshot uses
+`/api/v2/namespaces/ID/snapshot`, and coverage uses
+`/api/v3/namespaces/ID/coverage`. Verify returned identity before interpreting it.
+No default namespace or fallback is permitted; namespaced intake/evidence/hooks
+are absent in this slice. The examples below are for the legacy receiver only.
+
 Use the already-running shared module. Never launch an exporter per seat, install hooks, alter OpenRig state, send messages or modify the journal. Read-only local requests, with operator-approved port if not default:
 
 ```sh

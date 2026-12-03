@@ -1,0 +1,41 @@
+{
+  "upstream": "https://github.com/mvschwarz/openrig",
+  "upstream_tag": "v0.7.21",
+  "base_commit": "255fa70888fbcb8f62df3b31c7d3b5e81e2447dc",
+  "prerequisite_patch": "openrig-0.7.21-sentinel-0.7.0a0.patch",
+  "prerequisite_sha256": "06175503a7762271464dfe45471e4bcd394308b92966a0b782151ff12216f0c6",
+  "patch": "openrig-0.7.21-sentinel-tui.patch",
+  "patch_sha256": "018123d3476f88ad71dc49d59c78e5dd610c14ce0c73c47d49cdb6cbf69f9be5",
+  "patch_bytes": 48132,
+  "result_tree": "7aff578d1cc34eed4363e241a68807e124a5ed52",
+  "files": [
+    "packages/tui/src/daemon-client.ts",
+    "packages/tui/src/hydrate.ts",
+    "packages/tui/src/main.ts",
+    "packages/tui/src/render.ts",
+    "packages/tui/src/types.ts",
+    "packages/tui/src/sentinel-coverage.ts",
+    "packages/tui/test/sentinel-companion.test.ts",
+    "test/capture-sentinel-tui.mjs",
+    "docs/reference/sentinel-companion.md"
+  ],
+  "applies_after_prerequisite_on_clean_base": true,
+  "checks": {
+    "final_focused_tests": 46,
+    "full_tui_passed": 1378,
+    "full_tui_skipped": 9,
+    "full_tui_files": 139,
+    "daemon_companion_tests": 26,
+    "web_companion_tests": 12,
+    "root_build": "passed",
+    "root_lint": "passed",
+    "final_tui_build": "passed",
+    "diff_check": "passed"
+  },
+  "installed_or_activated": false,
+  "qualified_runtime": {
+    "node": "24.22.1",
+    "npm": "11.19.1"
+  },
+  "full_repository_regression": "Not qualified: exploratory Node 26 run was unsupported, failed in unrelated native tests and was interrupted; scoped Node 24 suites are recorded above."
+}

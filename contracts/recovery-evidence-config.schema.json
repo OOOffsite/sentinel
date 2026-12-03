@@ -1,0 +1,66 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "sentinel.recovery-evidence-config/1"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,120}$"
+    },
+    "state_path": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 4096,
+      "pattern": "^/(?:[^\\u0000-\\u001f]+/)?state\\.json$"
+    },
+    "receipts_path": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 4096,
+      "pattern": "^/(?:[^\\u0000-\\u001f]+/)?recovery-receipts\\.jsonl$"
+    },
+    "services": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "service_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,120}$"
+          },
+          "declaration_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "service_id",
+          "declaration_sha256"
+        ]
+      }
+    },
+    "ttl_seconds": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 600
+    }
+  },
+  "required": [
+    "schema",
+    "project_id",
+    "state_path",
+    "receipts_path",
+    "services",
+    "ttl_seconds"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oooffsite.github.io/sentinel/contracts/recovery-evidence-config.schema.json",
+  "title": "Explicit one-shot UNH recovery source bindings",
+  "description": "Runtime validation additionally enforces unique service IDs, canonical absolute paths, exact sibling filenames and the optional receiver project identity. Validation itself performs no filesystem access."
+}

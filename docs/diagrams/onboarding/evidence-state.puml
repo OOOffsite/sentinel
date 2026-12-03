@@ -1,0 +1,28 @@
+@startuml
+!include ../mcp/theme.puml
+title SENTINEL / Interpret the evidence you have
+caption UML state view · conceptual reading aid, not a wire enum
+hide empty description
+state "Readable projection" as readable {
+  state "Awaiting evidence\nNo usable observation" as unknown
+  state "Current retained evidence\nIdentity, admission and TTL checked" as current
+  state "Stale retained evidence\nFreshness window exceeded" as stale
+  state classify <<choice>>
+  [*] --> classify
+  classify -down-> unknown : [no usable sample]
+  classify -down-> current : [admitted + within TTL]
+  classify -down-> stale : [freshness expired]
+  unknown -down-> current : New usable source sample
+  current -down-> stale : Freshness window expires
+  stale -up-> current : New usable source sample
+}
+state "View unavailable\nRead, contract or rendering failed" as unavailable
+[*] --> readable
+readable -down-> unavailable : Read fails
+unavailable -up-> classify : Valid read; reevaluate\nretained evidence
+legend bottom
+  A read failure does not prove the agent stopped.
+  Rereading a sample does not refresh its source time.
+  Current evidence can report idle, failed or waiting.
+endlegend
+@enduml

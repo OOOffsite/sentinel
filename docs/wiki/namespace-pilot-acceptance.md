@@ -1,6 +1,9 @@
 # Shared-server pilot: proposed acceptance
 
-**Status: planned 0.8 work; not available in released 0.7.0a0.** This page describes product requirements and acceptance gates. A published proposal is not a release, deployment or capacity claim.
+**Status: local `0.8.0a0` source candidate; not published, deployed or adopted.**
+The released `0.7.0a0` package does not include this shared-server slice. This
+page describes product requirements and acceptance gates; fixture verification
+of a source candidate is not a release, deployment, capacity or pilot claim.
 
 ## Product purpose
 
@@ -51,11 +54,37 @@ The initial proposed workload is **8 projects, 32 declared agents per project, 6
 
 Metadata-only collection is the current content boundary. Prompt, transcript and tool-body collection is not implied. Exact cadence, storage patches, principal model and performance budgets require qualification.
 
+## Current candidate evidence
+
+The [integration upgrade plan](../design/integration-upgrade-plan.md) reconciles
+this acceptance matrix with the current source. Exporter-compatible endpoint
+aliases now pass exact pinned sender checks against synthetic journals. The
+shared page also reuses the rich live dashboard with isolated selection and
+replay; its source-specific intake/detail parity is still incomplete. The
+remaining immediate blockers are full source parity, explicit task
+scope and recoverable configuration evolution. Authentication is required before
+the selected direct-LAN pilot; Tailscale Serve is excluded.
+
+The local `0.8.0a0` candidate implements a narrow fixture-only starting point:
+an explicit two-to-eight namespace registry, separate SQLite journal per
+namespace, strict namespace paths and a local selector driving the existing live
+dashboard. Its tests cover stable
+identity after a display-name rename/restart, overlapping upstream IDs in
+separate journals, unknown/malformed namespace rejection, namespace-labelled
+SSE snapshots and selector response-identity checks. This is preliminary
+source-level evidence for SA-01 through SA-03, not their full acceptance.
+An isolated browser check now covers selection, keyboard switching, journal
+replay and clearing prior comparison marks. Sustained subscriptions, two real project registrations,
+load qualification, authentication and service lifecycle remain open.
+
+See the [vertical-slice design record](../design/namespace-vertical-slice.md)
+for exact route/storage limits and the deliberate no-launch boundary.
+
 ## Proposed version checkpoints
 
 | Target | Deliverable | Exit evidence |
 | --- | --- | --- |
-| 0.8.0a0 | Stable identity/registration and two-namespace vertical slice | Isolation, baseline parity and independent contract review |
+| 0.8.0a0 | Local source candidate: stable registry, isolated journals and two-namespace server/UI slice | Fixture namespace isolation; browser/subscription/real-project qualification still pending |
 | 0.8.1a0 | Project/harness onboarding | Idempotent application, verification and removal |
 | 0.8.2a0 | Selected integrations and cohesive evidence UI | Real supported paths, source limits and accessibility |
 | 0.8.3a0 | Transport and remote-mode qualification | Permissions, reconnection, revocation and bounded resources |

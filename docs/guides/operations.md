@@ -42,9 +42,51 @@ node "$RUN_DIR/sentinel/exporter/telemetry-otlp.mjs" \
 
 Clone once; subsequent runs use the same pinned checkout. The illustrated flags are example settings; select values for your verified deployment. For a prepared project, use its generated `exporter-plan.json`. Preserve checkpoint-bound flags on restart. These commands are documented setup, not evidence that interoperability was executed in this release preparation.
 
+### Shared receiver endpoint — introduced in 0.8.0a0
+
+With an explicitly configured shared receiver, keep a separate exporter and
+checkpoint for each registered namespace. Use this endpoint in the command above:
+
+```bash
+--endpoint "http://127.0.0.1:$PORT/namespaces/$NAMESPACE/v1/logs"
+```
+
+Its `/v1/logs` suffix lets the pinned exporter derive the corresponding metrics
+route. Keep `--signals logs,metrics`; Sentinel does not accept traces. The older
+`/v1/namespaces/$NAMESPACE/logs` receiver route remains available to existing
+clients but is incompatible with the exporter's endpoint parser.
+
+Changing the endpoint changes checkpoint identity. Do not overwrite a live
+checkpoint or point an existing producer at a different journal without the
+reviewed migration/rollback procedure. This source increment was checked with
+the exact pinned URL derivation, resource builder and HTTP sender against two
+synthetic namespace journals, including repeated logs and metrics. It does not
+establish live OpenRig collection or task-to-project attribution.
+
+Open the shared receiver's root page and choose a registered namespace after
+`SENTINEL //`. No project is selected automatically. The existing fleet view,
+agent inspector, activity summary and journal replay then use that namespace's
+store. Switching clears replay, comparison marks, filters and old responses.
+The shared view polls every five seconds; coverage refreshes every ten seconds.
+Intake and independent source details remain explicitly unavailable in this
+increment. Polling success is not proof that the upstream source is healthy.
+
 ## Establish identity
 
 Confirm exported immutable node IDs from authoritative host evidence, including pseudonymized IDs when enabled. Leave nodes unmapped if correlation cannot be verified.
+
+Sentinel 0.8.0a0 adds an opt-in [private exporter identity receipt](../design/exporter-identity-receipts.md)
+to the existing native wrapper. It provides a separate mapping sample using the
+checkpoint's effective pseudonymization mode.
+Imported JSON alone is unverified; compare producer custody and receiver history
+before accepting a mapping. The receipt neither applies a binding nor proves
+delivery of the corresponding source sample.
+
+Receipt 1.1 can report a complete 64-node response only under its explicit pinned
+native inventory contract. Existing exporters must already have the startup
+receipt option and authoritative invocation custody; no passive attach command
+exists. `--once` still performs an export/checkpoint transaction and must not be
+used as a read-only custody check.
 
 ```bash
 read -r -p 'Verified exported node ID: ' NODE
@@ -54,6 +96,13 @@ sentinel-openrig bind --config "$RUN_DIR/sentinel/config.json" \
 ```
 
 Configure known bindings before creating the first journal. If a journal already exists, stop the receiver, preserve its old configuration/history, and plan a new journal or explicit migration before changing bindings. The receiver refuses changed journal configuration; `bind` does not migrate stored data.
+
+Since 0.8.0a0, [offline binding migration](#change-bindings-in-an-existing-journal)
+can change verified node-to-seat bindings while preserving historical
+interpretation. Preview the exact plan, stop every writer through its existing
+owner, and retain the operation artifacts before committing. An identity receipt
+does not perform this migration. Broader identity changes still require a
+separate reviewed plan.
 
 ## Inspect independent signals
 
@@ -117,6 +166,33 @@ An accepted empty batch or exact duplicate can return 200 without moving a journ
 counter. A failed response write can leave committed data uncounted. See the
 [intake scope and limits](../reference/api.md#receiver-intake-counts--available-since-060).
 Do not alter checkpoint identity or reset history to force visible advancement.
+
+## Change bindings in an existing journal
+
+The [offline binding migration](../design/configuration-epochs.md) creates a
+separate operational config and preserves historical cursor interpretation.
+Use `config-migration preview` with the complete desired mapping, review its
+exact revision and paths, then stop all journal users before explicit commit.
+Do not use the file-only `bind` command against an existing journal and then
+try to repair its configuration digest by hand.
+
+The [CLI sequence](../reference/cli.md#migrate-existing-bindings-config-migration)
+includes reconciliation and compensating rollback. Keep the original plan and
+operation directory private: they contain project configuration, bindings and a
+journal backup. Prepared artifacts do not prove a committed transition. A
+committed transition does not prove installation, restart or live telemetry.
+
+Select the committed operational config explicitly when the service owner
+restarts the receiver. Preserve exporter source, endpoint, namespace, rig,
+instance and checkpoint scope; this operation does not migrate any of them.
+Keep generated declaration configs unchanged. For shared mode, a separately
+reviewed registry update selects the new operational configuration.
+
+The migrated journal intentionally refuses older receiver binaries. A stale
+new receiver also refuses guarded data reads/writes after its generation
+changes; static UI and receiver-local diagnostics are not shutdown evidence.
+After later ingestion, reverse bindings through a new inverse epoch, never by
+copying the pre-transition database over current history.
 
 ## Upgrade a running consumer
 

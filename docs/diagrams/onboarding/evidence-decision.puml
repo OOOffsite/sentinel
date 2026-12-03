@@ -1,0 +1,72 @@
+@startuml
+!include ../mcp/theme.puml
+title SENTINEL / Diagnose missing evidence
+caption UML activity · classify the missing boundary before changing an integration
+skinparam ArrowFontSize 13
+skinparam activityDiamondFontSize 15
+skinparam activityFontSize 16
+skinparam ConditionStyle InsideDiamond
+skinparam partitionBorderColor #8096a2
+skinparam partitionBackgroundColor #0e181f
+
+start
+:Name the missing fact and selected view;\nKeep project, namespace and receiver epoch visible;
+
+partition "A · Check the supported coverage path" {
+  if (Permitted source contract\nsupports this fact?) then (yes)
+  else (no)
+    :**Unsupported or excluded**\nPreserve the source and privacy limit;
+    stop
+  endif
+  if (Collector reads and exports\nthis fact?) then (yes)
+  else (no)
+    :**Collection / export gap**\nSource exists; reading or emission is absent.\nDo not label the source offline;
+    stop
+  endif
+  if (Normalizer retains this field?) then (yes)
+  else (no)
+    :**Retention gap**\nA query cannot reconstruct\na field that was not retained;
+    stop
+  endif
+  if (Selected API, UI or MCP tool\nprojects this retained fact?) then (yes)
+  else (no)
+    :**Projection gap**\nRetained does not mean displayed.\nInspect the documented contract;
+    stop
+  endif
+}
+
+partition "B · Check this observation, not just the capability" {
+  if (Scope, epoch and required\nidentity binding match?) then (yes)
+  else (no)
+    :**Scope unresolved or unmapped**\nVerify explicit identifiers;\nnever join by name or recency;
+    stop
+  endif
+  if (Read answered with a sample\nfor this fact?) then (yes)
+  else (no)
+    :**Missing, waiting or unavailable**\nCompare intake, configuration and\nauthorized collector logs.\nRoster is not observation;
+    stop
+  endif
+  if (Source clock admitted\nand field freshness valid?) then (yes)
+  else (no)
+    :**Stale, expired or unknown**\nKeep the admission / freshness reason.\nRereading does not refresh source time\nor revive an older good value;
+    stop
+  endif
+  :Read the domain state and reason\ninside the fresh wrapper;
+  if (Domain is unsupported,\nunavailable or unknown?) then (yes)
+    :**Keep the reported limit**\nFresh receipt is not usable data.\nEmpty partial health is not healthy zero;
+    stop
+  else (no)
+  endif
+  :Interpret the retained value with\nits scope, partial coverage and history limits;
+}
+
+:**Fresh ≠ healthy ≠ advancing work**\nIdle, failed or input-required may be current.\nProgress and accepted outcomes need their own evidence;
+stop
+
+legend bottom
+  Decision aids are not wire enums or automatic repair actions.
+  Queue transitions remain daemon-wide even with a project namespace.
+  Native companion receipt expiry requires a new read; it is not source TTL.
+  Source, collector, journal and view are separate verification boundaries.
+endlegend
+@enduml

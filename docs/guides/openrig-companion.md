@@ -53,6 +53,87 @@ Successful responses contain an exact selected-scope envelope, native registered
 
 The Sentinel projection has its own `evidence_revision`, independent of `observation_cursor` and `native_sample_id`, so source-only commits remain visible. `captured_ns` describes the projection read, not original source capture or execution. The card displays last-reported source states (including stale, unknown, waiting, partial and unavailable), with no build outcome. Detailed evidence remains in Sentinel. Visible cards poll every 10 seconds; background polling is disabled. The browser response frame expires after 30 seconds, checked every 5 seconds and on focus/visibility changes, independently of Sentinel's observation TTL. The displayed receipt age is browser-local, not native capture age. A failed read, expired frame or backward client-clock jump replaces the prior frame with unavailable. A disabled or unassociated companion has no card.
 
+## Native terminal companion
+
+The development TUI extension brings the same coverage projection into
+OpenRig's existing **local rig → Overview** page. It uses OpenRig's native
+TypeScript renderer, detail fields, colors and command navigation. It does not
+embed Sentinel's Python setup TUI or add a competing fleet explorer. See
+[the foundation guide](openrig-foundation.md#the-terminal-foundation-is-openrigs-own-renderer)
+for the implementation and dependency comparison.
+
+The terminal extension is a separate, version-pinned source patch on top of the
+web/daemon patch above. Installing the Sentinel Python package does not change
+`rig tui`. The existing companion configuration and exact scope association
+remain required; the feature is off unless the selected daemon supports and
+explicitly enables it.
+
+Download the [TUI add-on patch](../../integrations/openrig/openrig-0.7.21-sentinel-tui.patch)
+and [verification receipt](../../integrations/openrig/tui-patch-receipt.json).
+After applying the original web/daemon patch to the exact clean base, apply this
+add-on once:
+
+```bash
+git -C openrig-sentinel-review apply --check /path/to/openrig-0.7.21-sentinel-tui.patch
+git -C openrig-sentinel-review apply /path/to/openrig-0.7.21-sentinel-tui.patch
+```
+
+The add-on is not a standalone replacement for the prerequisite patch. Both
+hashes and the resulting Git tree are recorded in its receipt. Rebuild and review
+the selected distribution before activating it; none of these patch operations
+changes an installed executable or starts a service.
+
+In a reviewed patched distribution:
+
+1. Open its normal `rig tui` against the intended daemon.
+2. Navigate to the local rig, using the existing explorer or `rig NAME` command.
+3. Select **Overview**, or enter `tab overview`.
+4. Read the separate Sentinel coverage section. Registered native nodes,
+   configured Sentinel bindings and retained metadata identities have different
+   meanings; the section does not calculate a coverage percentage from them.
+5. Use the existing `refresh` command to request another snapshot. Native
+   activity events do not establish a Sentinel evidence subscription.
+
+Unknown or remote host selection does not issue a companion request. Navigation
+cancels the previous page read. A failed, invalid or expired frame cannot reuse
+an earlier successful result. Receipt time describes when the terminal read the
+projection; source states and evidence revision describe the returned evidence.
+An expiry redraw updates an otherwise idle screen without fetching new data.
+The terminal read has a 3-second whole-request deadline and a 64 KiB body limit;
+the daemon's narrower upstream limits still apply. Available receipt frames
+expire after 30 seconds, with a redraw at most 5 seconds apart while relevant.
+Expiry or an observed backward-clock jump retires that receipt until another
+request supplies a new frame.
+
+![Actual OpenRig native rig Overview renderer with a separate Sentinel coverage section, captured from a fictional local rig without a live daemon connection.](../../site/assets/integration/openrig-tui-wide.png)
+
+*Native terminal output, fictional evidence. [Wide fixture](../../site/assets/integration/openrig-tui-wide.png)
+· [84-column fixture](../../site/assets/integration/openrig-tui-narrow.png).*
+
+![UML sequence showing a local rig selection, guarded daemon association, bounded Sentinel coverage read, scope validation, cancellation and an expiry redraw without polling.](../../site/assets/diagrams/onboarding-terminal-companion.svg)
+
+*Optional native TUI request flow. [Full-size SVG](../../site/assets/diagrams/onboarding-terminal-companion.svg)
+· [Editable PlantUML](../diagrams/onboarding/terminal-companion.puml).*
+
+The add-on passed 46 focused tests, the complete TUI suite (1,378 passed;
+9 pre-existing skips), 26 daemon companion tests, 12 web companion tests and
+build/type checks on Node 24.22.1. Pure-renderer fixtures were checked at 84, 120 and 160 columns,
+including unavailable/expired states. Clean-base application of the prerequisite
+and add-on reproduced the tested source files. These checks do not establish a
+live installed OpenRig/Sentinel pairing.
+
+To reproduce the terminal checks in the patched source checkout:
+
+```bash
+npm run build -w packages/tui
+npm run test -w packages/tui
+node test/capture-sentinel-tui.mjs /path/to/fixture-artifacts
+```
+
+The capture helper writes plain-text and ANSI frames from the real renderer;
+it opens no terminal, daemon connection or native session. The guide's PNGs are
+rasterized versions of those labeled fixture frames.
+
 ## Review and rollback
 
 Tests use fictional loopback HTTP fixtures and the existing browser boundary/read-through middleware. They cover default-off behavior, exact host/rig/project binding, redirect refusal, timeout and byte limits, schema rejection, independent evidence revisions, remote/unknown host suppression, delayed old-rig cancellation and unavailable states. The existing digital twin renders the real rig page with a fictional companion fixture; its data is not live observation.

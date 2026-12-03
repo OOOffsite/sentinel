@@ -10,7 +10,31 @@ SLUG=re.compile(r'^[a-z][a-z0-9-]{0,62}$')
 COMMIT='1beecce96befec880a93f60b11d83b44d7347620'
 def require(ok,msg):
     if not ok: raise ValueError(msg)
-def read(p): return json.loads(p.read_text())
+def read(p):
+    def unique(items):
+        result={}
+        for key,value in items:
+            require(key not in result,'duplicate JSON key in project resource')
+            result[key]=value
+        return result
+    return json.loads(p.read_text(),object_pairs_hook=unique,
+        parse_constant=lambda _: (_ for _ in ()).throw(ValueError('nonfinite JSON value in project resource')))
+def project_validators():
+    # Optional only for full fleet preparation; local init and the receiver do
+    # not import this dependency or acquire a new runtime requirement.
+    try:
+        from jsonschema import Draft202012Validator
+    except ImportError:
+        raise ValueError('Project validation requires the project extra; install sentinel-openrig[project] from a version that includes it (reviewed source: python -m pip install ".[project]").') from None
+    return {name:Draft202012Validator(read(ROOT/'contracts'/f'{name}.schema.json'))
+            for name in ('project-init','fleet-registry','mission-registry')}
+def checked_document(path,name,validators):
+    value=read(path)
+    error=next(validators[name].iter_errors(value),None)
+    if error is not None:
+        location='/'.join(str(part) for part in error.absolute_path) or '<root>'
+        raise ValueError(f'{name} schema violation at {location} ({error.validator}); see the canonical contract')
+    return value
 def put(p,obj):
     p.parent.mkdir(parents=True,exist_ok=True)
     with p.open('x') as f: json.dump(obj,f,indent=2,ensure_ascii=False);f.write('\n')
@@ -18,16 +42,19 @@ def rel(base,value):
     p=Path(value); q=(base/p).resolve();require(not p.is_absolute() and q.is_relative_to(base) and q!=base and q.exists(),f'invalid project resource: {value}');return q
 def git(repo,*args): return subprocess.check_output(['git','-C',str(repo),*args],text=True).strip()
 def load(path):
-    path=path.resolve(); base=path.parent; p=read(path)
+    validators=project_validators()
+    path=path.resolve(); base=path.parent; p=checked_document(path,'project-init',validators)
+    rows=checked_document(rel(base,p['roster']),'fleet-registry',validators)
+    tasks=checked_document(rel(base,p['missions']),'mission-registry',validators)
     require(p['schema_version']=='1.0.0' and SLUG.fullmatch(p['project_id']) and 1<=len(p['title'])<=160,'invalid project')
     ts=p['teams']; teams={t['id']:t for t in ts};require(1<=len(ts)<=16 and len(teams)==len(ts) and all(SLUG.fullmatch(t['id']) and t['id']!='unmapped' for t in ts),'invalid teams')
-    rows=read(rel(base,p['roster']));seats={r['team']+'.'+r['seat']:r for r in rows}; require(len(seats)==len(rows),'duplicate seat')
+    seats={r['team']+'.'+r['seat']:r for r in rows}; require(len(seats)==len(rows),'duplicate seat')
     monitor.roster_index([{'seat':sid,'team':r['team'],'runtime':r['runtime']} for sid,r in seats.items()]);require(all(r['team'] in teams and r['role'] and r['scope'] and r['cell'] for r in rows),'invalid seat declaration')
     pilots=[]
     for t in ts:
         ids=[t['id']+'.'+x for x in t['pilot_seats']];require(ids and len(set(ids))==len(ids) and t['id']+'.'+t['lead'] in ids and set(ids)<=seats.keys(),'invalid pilot or lead');pilots.extend(ids)
     pol=p['policy'];require(pol['approval_required'] is True and pol['require_clean_repo'] is True and pol['live_execution_allowed'] is False and pol['permission_policy']=='builtin:standard','unsafe or unsupported policy');require(len(pilots)==pol['initial_seats'] and len(pilots)<=len(rows)<=pol['max_seats']<=128,'invalid capacity')
-    tasks=read(rel(base,p['missions']));seen=set();briefs=rel(base,p['briefs']);require(isinstance(tasks,list),'missions must be array')
+    seen=set();briefs=rel(base,p['briefs']);require(isinstance(tasks,list),'missions must be array')
     for m in tasks:
         mid=m['id'];require(re.fullmatch(r'[A-Za-z0-9_-]{1,64}',mid) and mid not in seen and set(m['depends_on'])<=seen,'missions must be unique and topologically ordered');require(m['owner'] in seats and m['reviewer'] in seats and m['owner']!=m['reviewer'] and m['status']=='proposed' and m['acceptance'] and m['write_paths'],'invalid mission');rel(briefs,mid+'.md');seen.add(mid)
     cfg=p['sentinel'];require(cfg['enabled'] is True and cfg['exporter_commit']==COMMIT and cfg['start'] in ('latest','retained') and type(cfg['default_port']) is int and 1024<=cfg['default_port']<=65535 and 10<=cfg['ttl_seconds']<=600 and 10<=cfg['poll_ms']<=60000 and 10<=cfg['seat_poll_ms']<=600000 and type(cfg['pseudonymize_seats']) is bool,'invalid Sentinel policy')
@@ -77,12 +104,18 @@ def prepare(args):
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__); sub=ap.add_subparsers(dest='command',required=True)
+    try:
+        from . import onboarding
+    except ImportError:
+        import onboarding
+    onboarding.add_commands(sub)
     v=sub.add_parser('validate');v.add_argument('project',type=Path)
     p=sub.add_parser('prepare');p.add_argument('project',type=Path);p.add_argument('--repo',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--namespace',required=True);p.add_argument('--fleet',choices=['pilot','full'],default='pilot');p.add_argument('--port',type=int);p.add_argument('--apply',action='store_true')
     a=ap.parse_args()
     try:
         if a.command=='validate':
             p,rows,seats,pilots,tasks=load(a.project);print(json.dumps({'project_id':p['project_id'],'teams':len(p['teams']),'logical_seats':len(rows),'pilot_seats':pilots,'missions':len(tasks),'status':'valid'},indent=2))
-        else:prepare(a)
+        elif a.command=='prepare':prepare(a)
+        else:onboarding.run(a)
     except (ValueError,KeyError,TypeError,OSError,subprocess.CalledProcessError) as e:ap.exit(2,f'Validation/preparation failed: {e}\n')
 if __name__=='__main__':main()
