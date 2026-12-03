@@ -113,7 +113,7 @@ class Plan:
         receipt = next((c for c in self.changes if c.path == RECEIPT), None)
         old_hooks = strict_json(receipt.before)['hooks'] if receipt and receipt.before else {}
         new_hooks = strict_json(receipt.after)['hooks'] if receipt and receipt.after else {}
-        return {'operation': self.operation, 'project': str(self.root),
+        result = {'operation': self.operation, 'project': str(self.root),
                 'changes': [{'path': c.path, 'action': 'remove' if c.after is None else
                              'create' if c.before is None else 'update',
                              'before_sha256': sha(c.before), 'after_sha256': sha(c.after)}
@@ -124,10 +124,18 @@ class Plan:
                 'suite_inventory': self.suite_inventory,
                 'starts_services': False, 'binds_agents': False,
                 'global_settings': False, 'runtime_verified': False}
+        if self.operation in ('resources', 'resources-remove'):
+            result.update(profile=suite_install.RESOURCE_PROFILE,
+                          retained_metadata=[suite_install.INVENTORY] if self.operation == 'resources-remove' else [],
+                          receiver_verified=False, hooks_verified=False, executable_verified=False)
+        return result
 
 
 def ledger(root):
-    raw = read(root, RECEIPT)
+    return _ledger_value(read(root, RECEIPT))
+
+
+def _ledger_value(raw):
     if raw is None:
         return None
     value = strict_json(raw)
@@ -148,6 +156,108 @@ def ledger(root):
                 or fragment['hooks'][0]['timeout'] != 2):
             raise ValueError('invalid owned hook fragment')
     return value
+
+
+def _resource_profile(root, prior):
+    """Recognize only owned metadata; never inspect an unowned receiver path."""
+    if prior is None or suite_install.INVENTORY not in prior['files']:
+        return False
+    # A resources-only receipt cannot be adopted by legacy init even when its
+    # marker is missing/corrupt. Mixed records also fail through their marker.
+    if not set(prior['files']) - suite_install.OWNED:
+        return True
+    raw = read(root, suite_install.INVENTORY)
+    if raw is None or sha(raw) != prior['files'][suite_install.INVENTORY]:
+        return False
+    value = strict_json(raw)
+    return (isinstance(value, dict) and (value.get('schema_version') == suite_install.RESOURCE_SCHEMA
+                                       or 'profile' in value))
+
+
+def _resource_state(root):
+    """Admit only a fresh ledger or an exactly owned resources profile."""
+    observed = {RECEIPT: read(root, RECEIPT)}
+    prior = _ledger_value(observed[RECEIPT])
+    if prior is not None and (prior['hooks'] or suite_install.INVENTORY not in prior['files']
+                              or set(prior['files']) - suite_install.OWNED):
+        raise ValueError('resources refuse legacy or mixed installation ownership')
+    raw = read(root, suite_install.INVENTORY)
+    observed[suite_install.INVENTORY] = raw
+    if prior is None:
+        if raw is not None:
+            raise ValueError('orphan suite inventory; resources will not adopt unowned metadata')
+        return None, None, observed
+    if raw is None or sha(raw) != prior['files'][suite_install.INVENTORY]:
+        raise ValueError('owned resources inventory was edited or is missing')
+    inventory = suite_install.validate_resource_inventory(strict_json(raw))
+    expected = {suite_install.INVENTORY: sha(raw)}
+    if prior['state'] == 'installed':
+        expected.update({row['destination']: row['projected_sha256'] for row in inventory['files']})
+    if prior['files'] != expected:
+        raise ValueError('resources receipt differs from the exclusive profile inventory')
+    return prior, inventory, observed
+
+
+def _plan_resources(root, prior, inventory, files, observed, operation):
+    """Use the existing transaction for both resource projection and removal."""
+    changes = []
+    owned = prior['files'] if prior else {}
+    for path in sorted(set(files) | set(owned)):
+        before = observed[path] if path in observed else read(root, path)
+        observed[path] = before
+        if path in owned:
+            if sha(before) != owned[path]:
+                raise ValueError(f'owned resource was edited or is missing: {path}')
+        elif before is not None:
+            raise ValueError(f'existing unmanaged resource: {path}')
+        after = files.get(path)
+        if before != after:
+            changes.append(Change(path, before, after))
+    receipt = packed({'schema_version': '1.0.0',
+                      'state': 'removed' if operation == 'resources-remove' else 'installed',
+                      'files': {path: sha(content) for path, content in files.items()}, 'hooks': {}})
+    if observed[RECEIPT] != receipt:
+        changes.append(Change(RECEIPT, observed[RECEIPT], receipt))
+    return Plan(root, operation, tuple(changes),
+                tuple((path, sha(content)) for path, content in observed.items()),
+                suite_inventory=inventory)
+
+
+def plan_resources(repo, project_id=None, namespace=None, port=None, skill_targets=None,
+                   mcp_command=None, mcp_mode=None, no_mcp=False):
+    root = project_root(repo)
+    prior, saved, observed = _resource_state(root)
+    context, targets, mcp = suite_install.resource_selections(
+        saved, project_id, namespace, port, skill_targets, mcp_command, mcp_mode, no_mcp)
+    files, inventory = suite_install.project_resources(ROOT, root, context, targets, mcp)
+    return _plan_resources(root, prior, inventory, files, observed, 'resources')
+
+
+def plan_resources_remove(repo):
+    root = project_root(repo)
+    prior, inventory, observed = _resource_state(root)
+    if prior is None:
+        raise ValueError('no owned resources profile to remove')
+    return _plan_resources(root, prior, inventory,
+                           {suite_install.INVENTORY: observed[suite_install.INVENTORY]},
+                           observed, 'resources-remove')
+
+
+def verify_resources(repo):
+    root = project_root(repo)
+    prior, inventory, observed = _resource_state(root)
+    problems = ([] if prior else ['resources profile is absent'])
+    for path, expected in (prior['files'] if prior else {}).items():
+        actual = observed[path] if path in observed else read(root, path)
+        if sha(actual) != expected:
+            problems.append(f'owned resource was edited or is missing: {path}')
+    return {'installation': prior['state'] if prior else 'absent',
+            'profile': suite_install.RESOURCE_PROFILE, 'resources_valid': not problems,
+            'problems': problems, 'suite_inventory': inventory,
+            'retained_metadata': [suite_install.INVENTORY] if prior and prior['state'] == 'removed' else [],
+            'mcp_registered': False, 'receiver_verified': False, 'hooks_verified': False,
+            'executable_verified': False, 'runtime_verified': False,
+            'note': 'Resource projection only. Receiver, hooks, executable and runtime remain unchecked.'}
 
 
 def setup_config(root):
@@ -215,6 +325,8 @@ def plan_init(repo, project_id, namespace, title=None, port=8766, harness='none'
     if harness not in {'none', 'claude-code'}:
         raise ValueError('unsupported hook harness')
     prior = ledger(root)
+    if _resource_profile(root, prior):
+        raise ValueError('resources profile requires sentinel-project resources; legacy init is refused')
     existing_setup = read(root, '.sentinel/setup.json')
     if existing_setup and prior is None:
         raise ValueError('unmanaged setup exists; inspect it before initialization')
@@ -291,6 +403,8 @@ def plan_init(repo, project_id, namespace, title=None, port=8766, harness='none'
 def plan_remove(repo):
     root = project_root(repo)
     prior = ledger(root)
+    if _resource_profile(root, prior):
+        raise ValueError('resources profile requires sentinel-project resources --remove')
     if prior is None:
         raise ValueError('no owned installation receipt')
     changes = []
@@ -377,6 +491,8 @@ def apply(plan):
 def doctor(repo):
     root = project_root(repo)
     prior = ledger(root)
+    if _resource_profile(root, prior):
+        return verify_resources(root)
     if prior is None:
         return {'installation': 'absent', 'runtime_verified': False}
     setup = setup_config(root)
@@ -429,6 +545,20 @@ def add_commands(sub):
     init.add_argument('--mcp-mode', choices=['legacy', 'shared'], help='Receiver mode for the inert MCP review fragment')
     init.add_argument('--no-mcp', action='store_true', help='Remove only the unchanged owned MCP review fragment')
     init.add_argument('--apply', action='store_true')
+    resources = sub.add_parser('resources', help='Preview the project-local instruction suite without receiver or hook setup')
+    resources.add_argument('--repo', type=Path, default=Path.cwd())
+    resources.add_argument('--project-id', help='Explicit resource context on first adoption')
+    resources.add_argument('--namespace', help='Explicit resource context on first adoption')
+    resources.add_argument('--port', type=int, help='Explicit resource context on first adoption; no receiver configuration is inferred')
+    resources.add_argument('--skill-target', dest='skill_targets', action='append', choices=suite_install.SKILL_TARGETS,
+                           help='Repeat to select independent agents and/or claude skill destinations')
+    resources.add_argument('--mcp-command', help='Absolute executable path for an inert MCP review fragment')
+    resources.add_argument('--mcp-mode', choices=['legacy', 'shared'])
+    resources.add_argument('--no-mcp', action='store_true')
+    action = resources.add_mutually_exclusive_group()
+    action.add_argument('--verify', action='store_true', help='Verify owned resources without receiver or runtime checks')
+    action.add_argument('--remove', action='store_true', help='Remove unchanged owned payloads; retain profile inventory')
+    resources.add_argument('--apply', action='store_true')
     for name in ('doctor', 'remove', 'hooks', 'tui'):
         parser = sub.add_parser(name, help={'doctor': 'Inspect configuration and bounded hook evidence',
             'remove': 'Preview removing unchanged owned integration files; retains data',
@@ -451,7 +581,20 @@ def run(args):
                 raise ValueError('TUI extra missing; install sentinel-openrig[tui] from the development checkout') from None
         launch(args.repo)
         return
-    if args.command == 'init':
+    if args.command == 'resources':
+        options = (args.project_id, args.namespace, args.port, args.skill_targets,
+                   args.mcp_command, args.mcp_mode)
+        if (args.verify or args.remove) and (any(value is not None for value in options) or args.no_mcp):
+            raise ValueError('resources verify/remove cannot change resource selections')
+        if args.verify:
+            if args.apply:
+                raise ValueError('resources --verify is read-only; --apply is not accepted')
+            result = verify_resources(args.repo)
+        else:
+            plan = (plan_resources_remove(args.repo) if args.remove else
+                    plan_resources(args.repo, *options, no_mcp=args.no_mcp))
+            result = apply(plan) if args.apply else plan.public()
+    elif args.command == 'init':
         plan = plan_init(args.repo, args.project_id, args.namespace, args.title, args.port, args.harness,
                          args.suite, args.mcp_command, args.mcp_mode, args.no_mcp)
         result = apply(plan) if args.apply else plan.public()

@@ -4,6 +4,11 @@ Release notes describe shipped behavior and its limits. See GitHub release asset
 
 ## 0.8.0a0 — unreleased shared-namespace candidate
 
+- Add resources-only suite planning, apply, verification and removal for custom
+  integrations. Select agents/Claude skill destinations independently of hooks;
+  preserve receiver and service files. Reuse the existing transaction and ledger,
+  refuse legacy or mixed ownership, and retain explicit profile metadata for
+  reinstall. Optional MCP remains an inert review fragment.
 - Extend project setup with an explicit full-suite installation using the existing
   collision-safe plan, ownership ledger and removal workflow. Include all five
   skills, command/pattern resources, a source/hash inventory and optional inert

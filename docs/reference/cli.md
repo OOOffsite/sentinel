@@ -212,6 +212,39 @@ The [complete suite installation guide](../guides/specialist-suite.md#install-th
 lists every destination, link projection, update/removal rule and MCP limitation.
 Plan output includes `suite_inventory` independently of whether any file changes.
 
+### Install instruction resources only: resources
+
+**Development.** For an existing custom integration, preview the full suite with
+independent skill targets and no receiver or hook initialization:
+
+```bash
+sentinel-project resources --repo /path/to/project \
+  --project-id orbit --namespace orbit-local --port 8766 \
+  --skill-target agents --skill-target claude
+sentinel-project resources --repo /path/to/project --verify
+sentinel-project resources --repo /path/to/project --remove
+```
+
+| Argument | Required / default | Meaning |
+| --- | --- | --- |
+| `--repo DIR` | Current directory | Existing project directory |
+| `--project-id ID` | Required first use; then saved value | Declared resource context using the existing project ID grammar |
+| `--namespace NAME` | Required first use; then saved value | Declared namespace; no receiver is inferred or verified |
+| `--port PORT` | Required first use; then saved value | Integer 1024–65535; numeric loopback resource/MCP URL |
+| `--skill-target TARGET` | At least one first use; then saved selection | Repeatable `agents` or `claude`; explicit values replace the target set independently of hooks |
+| `--mcp-command PATH`, `--mcp-mode MODE` | Saved choice; initially off | Inert fragment with an explicitly supplied absolute executable path; mode `legacy` or `shared` |
+| `--no-mcp` | Off | Remove the unchanged owned fragment; conflicts with MCP selection flags |
+| `--verify` | Off | Read-only resource verification; exclusive with removal/apply |
+| `--remove` | Off | Preview removal of unchanged owned payloads; retain profile metadata |
+| `--apply` | Off | Apply the resource or removal plan; no runtime or client registration |
+
+An omitted action previews installation/update. There are no `--harness`,
+`--suite` or `--title` flags. Verify/remove use the recorded profile. Fresh
+adoption refuses any installation ledger or occupied intended destination;
+repeats require an exact owned resources profile. Legacy-init, mixed and orphan
+ownership are refused before writes. See the [resources lifecycle and retained
+metadata](../guides/specialist-suite.md#existing-custom-integrations).
+
 ### Open the terminal workflow: tui
 
 ```bash
@@ -232,6 +265,8 @@ sentinel-project doctor --repo /path/to/project
 Reports installation state, owned-file drift, configuration validity, dependency
 command discovery and bounded hook evidence. It does not start a process or
 claim native exporter activity. `runtime_verified` remains false.
+For a resources profile, it performs resource verification without requiring
+receiver setup or reading hooks.
 
 ### Read independent hook metadata: hooks
 
@@ -254,6 +289,8 @@ sentinel-project remove --repo /path/to/project --apply
 Removes unchanged owned integration files and exact owned hook fragments.
 Retains journals, setup data, configuration/bindings and unrelated hook settings.
 Does not stop a service. Edited owned files require reconciliation first.
+Resources profiles require `resources --remove`; this legacy command refuses
+them rather than removing their profile metadata.
 
 ### Validate an existing fleet manifest: validate
 

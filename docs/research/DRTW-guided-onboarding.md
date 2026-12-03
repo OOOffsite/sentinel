@@ -127,6 +127,15 @@ registration or optional dependencies to core setup. The
 [suite guide](../guides/specialist-suite.md#install-the-complete-suite-in-a-project)
 records installation and remaining adoption boundaries.
 
+Custom receiver layouts reuse that projection through an explicit resources
+profile in the same planner. Skill destinations are selected independently of
+hooks; the versioned inventory records context without becoming receiver
+configuration. Exclusive ownership admission avoids borrowing overlapping legacy
+init assets whose hash-only ledger cannot restore prior content. Removal retains
+profile identity in the existing ledger/inventory, with no second undo store or
+controller. This extends the selected primitives rather than introducing a new
+installation framework; consumer adoption remains a separate verification step.
+
 Full fleet preparation now reuses the existing `jsonschema` library, already used
 by MCP and test tooling, through an optional `project` extra. `validate` and
 `prepare` check the three canonical Draft 2020-12 contracts before semantic

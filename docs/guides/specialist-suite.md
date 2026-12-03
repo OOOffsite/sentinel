@@ -210,26 +210,75 @@ client registration and actual observation remain separate acceptance steps.
 
 ### Existing custom integrations
 
-The current full-suite option is part of receiver initialization. It is not a
-resources-only installer: without the existing onboarding ownership ledger,
-`init` proposes its own `.sentinel/config.json`, roster and setup metadata.
-It does not discover or adopt a custom receiver configuration elsewhere in the
-project. Selecting Claude skills through `--harness claude-code` also selects
-that mode's hooks. Keep a custom integration unchanged rather than applying this
-plan solely to obtain instruction resources.
+**Development source.** Use `resources` to install instruction resources into an
+existing project without initializing a receiver. Select each skill destination
+explicitly on the first preview; these targets are independent of hook support.
 
-The proposed extension is a **resources-only operation in the existing planner**,
-with skill destinations selected independently of hooks. It would reuse the
-same ownership ledger, lock, preimage checks and rollback; limit writes to the
-suite, skill entrypoints and optional inert MCP fragment. Its first increment
-would support fresh resource adoption and updates to an explicit resources
-profile. It would refuse existing receiver-init or ambiguous ownership records
-before writes, even for identical overlapping files. Migration between profiles
-requires a separate design. Resource verification/removal would require no
-receiver setup. Explicit projection options would live in a versioned inventory,
-with older inventories still readable through their existing lifecycle. This is
-a design proposal, not a currently supported command or proof of custom-project
-adoption.
+```sh
+sentinel-project resources --repo /path/to/project \
+  --project-id orbit --namespace orbit-local --port 8766 \
+  --skill-target agents --skill-target claude
+```
+
+The first preview requires project ID, namespace, port and at least one target.
+`agents` selects `.agents/skills/`; `claude` selects `.claude/skills/`. Both use
+the same five role IDs and neutral suite subtree listed above. There is no
+`--harness` option and no hook installation. The command does not read a custom
+receiver configuration to manufacture defaults. Project/namespace/port are
+declared resource and optional MCP context; they do not establish receiver
+identity or verify a listener.
+
+Inspect `changes`, their hashes and `suite_inventory`, then repeat the reviewed
+command with `--apply`. Apply uses the existing ownership ledger, writer lock,
+preimage checks and rollback. No receiver config, roster, setup file, ignore
+file, hook collector, settings, journal or service declaration is generated.
+Existing custom files stay outside this operation's write set. Optional MCP
+flags work as described above and only prepare an inert fragment.
+
+```sh
+sentinel-project resources --repo /path/to/project --verify
+sentinel-project resources --repo /path/to/project
+```
+
+Verification reads the owned resources and profile metadata without requiring
+receiver setup. `resources_valid` reports that bounded check; receiver, hooks,
+executable and runtime verification remain false. The inventory uses
+`sentinel.suite-installation/2` with `profile: "resources-only"`, explicit
+`skill_targets`, `context` (project ID, namespace and port) and nullable `mcp`
+selection, alongside the existing package/source/projection hashes.
+An unchanged repeat preview has no file changes and still
+returns its complete inventory. Omitted context, target and MCP choices use the
+recorded selections. Explicit `--skill-target` values replace the target set;
+for example, a single `--skill-target agents` removes only unchanged owned
+Claude skill copies. `--no-mcp` removes only the unchanged owned fragment.
+
+Fresh adoption requires no existing installation ledger, suite inventory or
+occupied intended resource destination. A collision is refused even when the
+file has identical bytes. Updates require an explicitly owned resources profile,
+empty owned hooks and exact file hashes. Legacy `init` installations, mixed or
+orphan ownership, and edited or missing owned assets require reconciliation
+before writes. The installer does not convert or borrow files from those
+profiles. Existing version-1 suite inventories retain their original `init`
+lifecycle.
+
+```sh
+sentinel-project resources --repo /path/to/project --remove
+sentinel-project resources --repo /path/to/project --remove --apply
+```
+
+Removal deletes unchanged owned resource payloads. It retains
+`.sentinel/suite/inventory.json` as the profile/selection record and its hash in
+`.sentinel/installation.json`, marked `removed`. The shared lock file and empty
+directories may remain. A later `resources` preview can reinstall from those
+recorded choices; inspect and apply that plan explicitly. Foreign files and all
+receiver data remain untouched. `init` and legacy `remove` refuse a resources
+profile; `doctor` delegates to resource verification. Profile migration is not
+implemented.
+
+Resource validity, harness discovery, client registration and live telemetry are
+separate checks. This command neither invokes an executable nor connects to a
+receiver, and it makes no runtime adoption claim. It is not in the published
+`0.7.0a0` wheel.
 
 ### Source verification
 
@@ -246,3 +295,13 @@ inventory without creating project files. Packaging inspection confirms the
 helper, suite assets and directly referenced supporting docs are included by the
 existing wheel/sdist declarations. These are source/fixture and declaration
 checks, not a published artifact or live client adoption claim.
+
+Resources-only source validation adds 23 focused cases for profile admission,
+independent targets, metadata consistency, custom-file isolation, stale plans,
+collisions and rollback. The 20 suite cases and 15 non-TUI onboarding cases also
+pass; the 10 optional Textual cases remain skipped in that environment. An actual
+source CLI run with Python site packages disabled passes 18 lifecycle steps,
+including target/MCP changes, legacy-command refusals, removal and reinstall,
+while preserving eight pre-existing fixture files byte for byte. These isolated
+results and independent source review do not establish installation or telemetry
+in a real consumer project.
