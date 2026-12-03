@@ -166,6 +166,33 @@ counter. A failed response write can leave committed data uncounted. See the
 [intake scope and limits](../reference/api.md#receiver-intake-counts--available-since-060).
 Do not alter checkpoint identity or reset history to force visible advancement.
 
+## Change bindings in an existing journal — development
+
+The [offline binding migration](../design/configuration-epochs.md) creates a
+separate operational config and preserves historical cursor interpretation.
+Use `config-migration preview` with the complete desired mapping, review its
+exact revision and paths, then stop all journal users before explicit commit.
+Do not use the file-only `bind` command against an existing journal and then
+try to repair its configuration digest by hand.
+
+The [CLI sequence](../reference/cli.md#migrate-existing-bindings-config-migration)
+includes reconciliation and compensating rollback. Keep the original plan and
+operation directory private: they contain project configuration, bindings and a
+journal backup. Prepared artifacts do not prove a committed transition. A
+committed transition does not prove installation, restart or live telemetry.
+
+Select the committed operational config explicitly when the service owner
+restarts the receiver. Preserve exporter source, endpoint, namespace, rig,
+instance and checkpoint scope; this operation does not migrate any of them.
+Keep generated declaration configs unchanged. For shared mode, a separately
+reviewed registry update selects the new operational configuration.
+
+The migrated journal intentionally refuses older receiver binaries. A stale
+new receiver also refuses guarded data reads/writes after its generation
+changes; static UI and receiver-local diagnostics are not shutdown evidence.
+After later ingestion, reverse bindings through a new inverse epoch, never by
+copying the pre-transition database over current history.
+
 ## Upgrade a running consumer
 
 The [clock recovery introduced in 0.6.0](../design/future-clock-recovery.md) uses zero

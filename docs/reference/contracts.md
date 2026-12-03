@@ -22,6 +22,15 @@ contract numbers remain correct because package and wire versions are independen
 | [TypeScript types](../../contracts/types.d.ts) | Consumer declarations. |
 | [Interactive OpenAPI explorer](../../site/api/index.html) · [Raw OpenAPI](../../contracts/openapi.json) | Rendered HTTP routes, schemas and fixture request testing. |
 
+## Journal configuration migration — development source
+
+The closed [migration schema](../../contracts/journal-config-migration.schema.json)
+defines offline plans, receipts and reconciliation. Its [epoch semantics](../design/configuration-epochs.md)
+preserve historical binding interpretation while the current mapping evolves.
+Only bindings may change; observation/configuration wire schemas remain 1.1.0.
+Opt-in migrated journals use a format marker that older receivers refuse.
+This contract is not a hot-reload, exporter checkpoint or service-control API.
+
 ## Private exporter identity receipt — development source
 
 The additive [receipt schema 1.1.0](../../contracts/exporter-identity-receipt-v1.1.schema.json)

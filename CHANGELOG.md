@@ -4,6 +4,13 @@ Release notes describe shipped behavior and its limits. See GitHub release asset
 
 ## 0.8.0a0 — unreleased shared-namespace candidate
 
+- Add an offline, bindings-only journal migration interface with read-only
+  preview, recoverable commit, reconciliation and compensating-epoch rollback.
+  Preserve generated declaration configs, raw observations and historical
+  cursor interpretation; create a separate operational config and consistent
+  backup. Guard stale receiver and independent-evidence generations. Migrated
+  journals reject older receiver startups; unmigrated compatibility remains unchanged.
+  Installation, consumer migration and live telemetry require separate checks.
 - Add private identity receipt 1.1 with explicit reviewed native inventory
   provenance and complete-response support through 64 nodes. Preserve historical
   1.0 interpretation; refuse oversized or unproven responses without slicing.

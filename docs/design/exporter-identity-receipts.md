@@ -161,6 +161,14 @@ unreadable output or backward clock movement. An expired file remains historical
 
 ## Consumer custody and corroboration
 
+After custody and receiver corroboration are established, development source
+provides [offline binding migrations](configuration-epochs.md) for an existing
+journal. That separate library operation previews exact old/new configurations,
+preserves original replay epochs, and creates a separate operational config.
+The receipt itself still applies no binding. Binding-only changes preserve
+checkpoint scope; source/instance/namespace transitions remain separately
+reviewed work.
+
 Imported JSON is **unverified**, even when valid and carrying expected hashes.
 The consumer needs the explicitly owned wrapper invocation, expected identity
 and recorded artifact digest through its existing custody mechanism. Ownership,
@@ -202,14 +210,13 @@ snapshot IDs alone lack that join. Matching rows prove the exported IDs were
 observed from the bound exporter; they do not prove delivery of this separate
 mapping sample. Without matching retained rows, keep the candidate uncorroborated.
 
-The whole-configuration journal digest still prevents changing existing journal
-bindings. Preserve original configuration/history; SU-03 in the
-[upgrade plan](integration-upgrade-plan.md) remains **planned, not implemented**.
-The `bind` command changes configuration only; it does not migrate a journal.
-The producer prerequisite is qualified configuration/binding epochs and an
-explicit recoverable migration that preserves history through crash, retry and
-rollback, including any exporter checkpoint transition. A separately reviewed
-new journal preserves the original history but does not migrate its bindings.
+Unmigrated journals retain the whole-configuration digest guard. SU-03's
+[offline interface](configuration-epochs.md) is now implemented in development
+source; release and consumer adoption remain separate prerequisites. The `bind`
+command changes configuration only and cannot migrate a journal. Changes to
+exporter checkpoint identity remain outside the bindings-only interface. A
+separately reviewed new journal preserves the original history but does not
+migrate its bindings.
 The receipt does not repair daemon-wide queue attribution, activity or task
 acceptance.
 

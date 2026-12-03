@@ -1308,9 +1308,9 @@
                     "summary": "Synthetic orbit: fresh",
                     "value": [
                       {
+                        "runtime": "codex",
                         "seat": "orbit.operator",
-                        "team": "orbit",
-                        "runtime": "codex"
+                        "team": "orbit"
                       }
                     ]
                   },
@@ -1318,9 +1318,9 @@
                     "summary": "Synthetic orbit: stale",
                     "value": [
                       {
+                        "runtime": "codex",
                         "seat": "orbit.operator",
-                        "team": "orbit",
-                        "runtime": "codex"
+                        "team": "orbit"
                       }
                     ]
                   },
@@ -1328,9 +1328,9 @@
                     "summary": "Synthetic harbor: fresh",
                     "value": [
                       {
+                        "runtime": "codex",
                         "seat": "harbor.operator",
-                        "team": "harbor",
-                        "runtime": "codex"
+                        "team": "harbor"
                       }
                     ]
                   },
@@ -1338,9 +1338,9 @@
                     "summary": "Synthetic harbor: stale",
                     "value": [
                       {
+                        "runtime": "codex",
                         "seat": "harbor.operator",
-                        "team": "harbor",
-                        "runtime": "codex"
+                        "team": "harbor"
                       }
                     ]
                   }

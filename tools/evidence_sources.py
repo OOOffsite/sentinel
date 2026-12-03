@@ -15,9 +15,11 @@ from contextlib import contextmanager
 try:
     from . import github_build_evidence as github
     from . import desktop_evidence as desktop
+    from . import config_epochs
 except ImportError:
     import github_build_evidence as github
     import desktop_evidence as desktop
+    import config_epochs
 
 SOURCES = ('github', 'desktop')
 MAX_SAMPLE_BYTES = 384 * 1024
@@ -141,17 +143,17 @@ def validate_config(value, project_id):
 
 
 class EvidenceStore:
-    def __init__(self, path, config, project_id, *, now_ns=time.time_ns):
+    def __init__(self, path, config, project_id, *, now_ns=time.time_ns, config_generation=None):
         self.path = path
         self.config = validate_config(config, project_id)
         self.project_id = project_id
         self.now_ns = now_ns
         self.enabled = bool(self.config and self.config['sources'])
         self.selections = {}
+        self.config_generation = config_generation
         if self.config is None:
             return
-        with self.db() as c:
-            c.execute('BEGIN IMMEDIATE')
+        with self.db(write=True) as c:
             c.execute('CREATE TABLE IF NOT EXISTS evidence_meta (id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL,project_id TEXT NOT NULL)')
             meta = c.execute('SELECT version,project_id FROM evidence_meta WHERE id=1').fetchone()
             if meta and meta != (1, project_id):
@@ -188,10 +190,15 @@ class EvidenceStore:
                 if entry is not None:self.selections[source] = epoch
 
     @contextmanager
-    def db(self):
+    def db(self, write=False):
         c = sqlite3.connect(self.path, timeout=5)
         try:
-            with c:yield c
+            with c:
+                c.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
+                if self.config_generation is None:
+                    self.config_generation = config_epochs.read_config_state(c)['generation']
+                config_epochs.guard_generation(c, self.config_generation)
+                yield c
         finally:
             c.close()
 
@@ -240,8 +247,7 @@ class EvidenceStore:
             nano(observed)
             raw = canonical(payload)
             if len(raw.encode()) > MAX_SAMPLE_BYTES:raise ValueError('oversized source projection')
-        with self.db() as c:
-            c.execute('BEGIN IMMEDIATE')
+        with self.db(write=True) as c:
             active = c.execute('SELECT epoch FROM evidence_revisions WHERE source=? AND kind=? ORDER BY revision DESC LIMIT 1', (source, 'selection')).fetchone()
             if active is None or active[0] != epoch:return False
             high_observed, high_received, prior_clocks = c.execute('SELECT high_observed,high_received,desktop_clocks FROM evidence_bindings WHERE epoch=?', (epoch,)).fetchone()
@@ -268,9 +274,9 @@ class EvidenceStore:
     def snapshot(self, at=None, _connection=None, _now=None):
         if _connection is None:
             with self.db() as c:
-                c.execute('BEGIN')
                 return self.snapshot(at,c,_now)
         c = _connection
+        config_epochs.guard_generation(c, self.config_generation)
         high = c.execute('SELECT COALESCE(MAX(revision),0) FROM evidence_revisions').fetchone()[0]
         if at is not None and (type(at) is not int or not 0 <= at <= high):raise ValueError('invalid evidence cursor')
         cursor = high if at is None else at

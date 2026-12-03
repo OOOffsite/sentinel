@@ -6,7 +6,7 @@ Use this page to look up a command after following [guided setup](../guides/guid
 
 | Entry point | Purpose | Source equivalent | Availability |
 | --- | --- | --- | --- |
-| `sentinel-openrig` | Configure and serve the local observation receiver | `python tools/sentinel.py` | Released core; `--hook-dir` is development |
+| `sentinel-openrig` | Configure and serve the local observation receiver | `python tools/sentinel.py` | Released core; `--hook-dir` and `config-migration` are development |
 | `sentinel-project` | Project setup and isolated fleet preparation | `python tools/bootstrap.py` | `validate`/`prepare` released; guided commands are development |
 | `sentinel-mcp` | Read an existing local receiver over MCP stdio | `python tools/mcp_server.py` | Development, optional `mcp` extra |
 
@@ -41,6 +41,69 @@ sentinel-openrig bind --config runtime/config.json \
 
 Only use an immutable exported node ID verified through OpenRig. The roster seat
 must already exist. Duplicate/reassigned bindings are refused.
+Use this file-only command before creating a journal. For an existing journal,
+use the reviewed offline migration below; editing the config alone cannot evolve
+its persisted interpretation.
+
+### Migrate existing bindings: config-migration
+
+**Development.** Available in reviewed source, not the published 0.7.0a0 wheel.
+`preview` takes a complete replacement mapping, not a patch. For example, save
+this synthetic mapping as `desired-bindings.json`, replacing the placeholder
+with an independently verified exported ID and an existing roster seat:
+
+```json
+{"VERIFIED_EXPORTED_NODE_ID": "project.observer"}
+```
+
+```bash
+sentinel-openrig config-migration preview \
+  --db runtime/journal.sqlite3 --config runtime/config.json \
+  --bindings desired-bindings.json --operation-dir runtime/binding-upgrade \
+  > binding-plan.json
+```
+
+Preview reads the existing journal and configuration without creating the
+operation directory. Review the full mapping, source/target digests, journal
+revision and paths. Stop every journal reader/writer and the exporter through
+their established owner before the separate commit:
+
+```bash
+sentinel-openrig config-migration commit --plan binding-plan.json --offline
+```
+
+`--offline` is an explicit caller attestation, not a stop command or proof of
+process shutdown. Commit creates a separate operational config and recovery
+artifacts, then records an atomic journal transition. It never overwrites the
+source config. Preserve the opaque `operation_id` returned in the plan:
+
+```bash
+sentinel-openrig config-migration reconcile --db runtime/journal.sqlite3 \
+  --operation-id OPERATION_ID --operation-dir runtime/binding-upgrade
+```
+
+Reconcile is read-only. The optional directory locates preparation that has no
+committed journal operation yet. Retry commit with the **same exact plan** to
+recover interrupted preparation or receipt publication. Do not select a merely
+prepared config for startup. After reconciliation establishes a committed
+operation and valid artifacts, explicitly select
+`runtime/binding-upgrade/config.json` for the reviewed receiver restart. A
+namespace registry must also be reviewed separately; the command does not edit it.
+
+To reverse the current operation, preview a new inverse epoch and commit that
+plan through the same offline gate:
+
+```bash
+sentinel-openrig config-migration rollback --db runtime/journal.sqlite3 \
+  --operation-id OPERATION_ID --config runtime/binding-upgrade/config.json \
+  --operation-dir runtime/binding-rollback > rollback-plan.json
+sentinel-openrig config-migration commit --plan rollback-plan.json --offline
+```
+
+Rollback preserves later observations; it does not restore the old database.
+Superseded operations, stale plans, changed identity/roster/TTL and foreign
+artifacts are refused. See [configuration epochs](../design/configuration-epochs.md)
+for exact replay semantics, compatibility and recovery limits.
 
 ### Run the local receiver: serve
 
@@ -69,7 +132,9 @@ sentinel-openrig materialize-entry --output project-monitor.html
 
 Writes one new project-owned entry and starts nothing. It refuses overwrite.
 
-TTL must be 10–600 seconds. Bindings are immutable per journal configuration; stop the receiver and plan configuration/journal migration before changing identity. `bind` refuses reused nodes or seats.
+TTL must be 10–600 seconds. Released journals bind the complete configuration.
+Development source supports explicit offline binding epochs; broader identity
+changes remain outside that interface. `bind` refuses reused nodes or seats.
 
 `--web-entry` selects one bounded, regular UTF-8 HTML file created with `materialize-entry`. Assets remain packaged; no directory is exposed. The default is the installed entry. See [project-owned web entry](../guides/project-web-entry.md) for the exact inert integration hook, source/response hashes and adoption boundaries.
 

@@ -125,7 +125,7 @@ class Evidence(unittest.TestCase):
         started=threading.Event();release=threading.Event();thread_ids=[]
         def collect():
             thread_ids.append(threading.get_ident());started.set()
-            with self.store.db() as c:c.execute('BEGIN IMMEDIATE')
+            with self.store.db(write=True):pass
             release.wait(3);return github_payload(self.clock)
         coordinator=e.Coordinator(self.store,collectors={'github':collect})
         coordinator.start();self.assertTrue(started.wait(2))

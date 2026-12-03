@@ -96,6 +96,8 @@ class Registry:
             }
 
     def describe(self):
+        for store in self.stores.values():
+            store.check_generation()
         return {"schema_version": REGISTRY_VERSION, "namespaces": [self.entries[key] for key in sorted(self.entries)]}
 
     def store(self, namespace):
@@ -205,7 +207,10 @@ def serve(registry: Registry, port: int):
             if parsed.path in assets and not parsed.query:
                 return self.send_asset(parsed.path)
             if parsed.path == "/api/v1/namespaces" and not parsed.query:
-                return self.send_json(200, registry.describe())
+                try:
+                    return self.send_json(200, registry.describe())
+                except sqlite3.Error:
+                    return self.send_json(503, {"error": "journal unavailable"})
             routed = _route(self.path)
             if routed is None:
                 return self.send_json(404, {"error": "not found"})
@@ -218,7 +223,7 @@ def serve(registry: Registry, port: int):
                     return self.send_json(200, store.status())
                 if resource == "roster":
                     if query: raise ValueError()
-                    return self.send_json(200, store.config["roster"])
+                    return self.send_json(200, store.roster())
                 if resource in {"snapshot", "snapshot-v2"}:
                     if set(query) - {"at"}: raise ValueError()
                     at = _int_query(query, "at", 0, 0, 9007199254740991) if "at" in query else None

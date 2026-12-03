@@ -1,0 +1,398 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oooffsite.github.io/sentinel/contracts/journal-config-migration.schema.json",
+  "title": "Offline binding-only journal configuration migration plan",
+  "description": "Review-only plan. Commit requires explicit offline confirmation, the exact unchanged logical journal revision and source configuration, and a dedicated private operation directory. Only bindings may differ between full old/new configurations. Prepared artifacts do not establish a committed transition or runtime adoption. The atomic journal operation is the authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation_id",
+    "kind",
+    "rollback_of",
+    "db_path",
+    "config_path",
+    "operation_dir",
+    "old_config",
+    "new_config",
+    "old_digest",
+    "new_digest",
+    "expected_generation",
+    "start_seq",
+    "journal_revision"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "operation_id": {
+      "$ref": "#/$defs/operation_id"
+    },
+    "kind": {
+      "enum": [
+        "binding_transition",
+        "binding_rollback"
+      ]
+    },
+    "rollback_of": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/operation_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "db_path": {
+      "$ref": "#/$defs/path"
+    },
+    "config_path": {
+      "$ref": "#/$defs/path"
+    },
+    "operation_dir": {
+      "$ref": "#/$defs/path"
+    },
+    "old_config": {
+      "$ref": "module-config.schema.json"
+    },
+    "new_config": {
+      "$ref": "module-config.schema.json"
+    },
+    "old_digest": {
+      "$ref": "#/$defs/sha256"
+    },
+    "new_digest": {
+      "$ref": "#/$defs/sha256"
+    },
+    "expected_generation": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775806
+    },
+    "start_seq": {
+      "$ref": "#/$defs/sequence"
+    },
+    "journal_revision": {
+      "$ref": "#/$defs/sha256",
+      "description": "Deterministic logical pre-transition SQLite snapshot hash, including schema, all table rows, sqlite_sequence, native/evidence state, application_id, user_version and encoding."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "binding_transition"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "rollback_of": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "binding_rollback"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "rollback_of": {
+            "$ref": "#/$defs/operation_id"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Normalized absolute filesystem path, with symlinks and input/output aliases rejected by semantic validation."
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9223372036854775807
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "operation_id",
+        "state",
+        "generation",
+        "start_seq",
+        "old_digest",
+        "new_digest",
+        "plan_digest",
+        "reviewed_journal_revision",
+        "config_path",
+        "backup_path",
+        "restart_required",
+        "runtime_verified"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "operation_id": {
+          "$ref": "#/$defs/operation_id"
+        },
+        "state": {
+          "const": "committed"
+        },
+        "generation": {
+          "$ref": "#/$defs/sequence"
+        },
+        "start_seq": {
+          "$ref": "#/$defs/sequence"
+        },
+        "old_digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "new_digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "plan_digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "reviewed_journal_revision": {
+          "$ref": "#/$defs/sha256",
+          "description": "Exact reviewed PRE-transition logical revision; not the current journal revision."
+        },
+        "config_path": {
+          "$ref": "#/$defs/path"
+        },
+        "backup_path": {
+          "$ref": "#/$defs/path"
+        },
+        "restart_required": {
+          "const": true
+        },
+        "runtime_verified": {
+          "const": false
+        }
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan.json",
+        "config.json",
+        "backup.sqlite3",
+        "receipt.json"
+      ],
+      "properties": {
+        "plan.json": {
+          "enum": [
+            "valid",
+            "invalid",
+            "missing"
+          ]
+        },
+        "config.json": {
+          "enum": [
+            "valid",
+            "invalid",
+            "missing"
+          ]
+        },
+        "backup.sqlite3": {
+          "enum": [
+            "valid",
+            "invalid",
+            "missing"
+          ]
+        },
+        "receipt.json": {
+          "enum": [
+            "valid",
+            "invalid",
+            "missing"
+          ]
+        }
+      }
+    },
+    "reconciliation": {
+      "description": "Read-only status. Only the committed operation row establishes a transition; artifact validity never establishes runtime adoption. No directory hint means uncommitted artifact status may be unknown.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "operation_id",
+            "state",
+            "generation",
+            "start_seq",
+            "old_digest",
+            "new_digest",
+            "plan_digest",
+            "reviewed_journal_revision",
+            "config_path",
+            "backup_path",
+            "restart_required",
+            "runtime_verified",
+            "current_generation",
+            "artifacts"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "1.0.0"
+            },
+            "operation_id": {
+              "$ref": "#/$defs/operation_id"
+            },
+            "state": {
+              "enum": [
+                "committed",
+                "superseded"
+              ]
+            },
+            "generation": {
+              "$ref": "#/$defs/sequence"
+            },
+            "start_seq": {
+              "$ref": "#/$defs/sequence"
+            },
+            "old_digest": {
+              "$ref": "#/$defs/sha256"
+            },
+            "new_digest": {
+              "$ref": "#/$defs/sha256"
+            },
+            "plan_digest": {
+              "$ref": "#/$defs/sha256"
+            },
+            "reviewed_journal_revision": {
+              "$ref": "#/$defs/sha256",
+              "description": "Exact reviewed PRE-transition logical revision; not the current journal revision."
+            },
+            "config_path": {
+              "$ref": "#/$defs/path"
+            },
+            "backup_path": {
+              "$ref": "#/$defs/path"
+            },
+            "restart_required": {
+              "const": true
+            },
+            "runtime_verified": {
+              "const": false
+            },
+            "current_generation": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9223372036854775807
+            },
+            "artifacts": {
+              "$ref": "#/$defs/artifacts"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "operation_id",
+            "state",
+            "current_generation",
+            "artifacts",
+            "restart_required",
+            "runtime_verified"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "1.0.0"
+            },
+            "operation_id": {
+              "$ref": "#/$defs/operation_id"
+            },
+            "state": {
+              "enum": [
+                "prepared",
+                "uncommitted"
+              ]
+            },
+            "current_generation": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "artifacts": {
+              "oneOf": [
+                {
+                  "const": "unknown"
+                },
+                {
+                  "$ref": "#/$defs/artifacts"
+                }
+              ]
+            },
+            "restart_required": {
+              "const": false
+            },
+            "runtime_verified": {
+              "const": false
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "prepared"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "artifacts": {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/artifacts"
+                      },
+                      {
+                        "properties": {
+                          "plan.json": {
+                            "const": "valid"
+                          },
+                          "config.json": {
+                            "const": "valid"
+                          },
+                          "backup.sqlite3": {
+                            "const": "valid"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
