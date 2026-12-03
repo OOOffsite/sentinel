@@ -1,9 +1,15 @@
 # Shared-server pilot: proposed acceptance
 
-**Status: local `0.8.0a0` source candidate; not published, deployed or adopted.**
-The released `0.7.0a0` package does not include this shared-server slice. This
-page describes product requirements and acceptance gates; fixture verification
-of a source candidate is not a release, deployment, capacity or pilot claim.
+**Status: the local `0.8.0a0` checkpoint is published; full pilot acceptance
+remains open.** The alpha prerelease was published on **2026-12-03** to
+[GitHub](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.0a0) and
+[PyPI](https://pypi.org/project/sentinel-openrig/0.8.0a0/), with matching package
+hashes and a verified fresh index installation. The
+[upgrade guide](../guides/release-0.8.0a0.md) defines released capabilities;
+the [release record](../guides/releasing.md#080a0-release-preparation) records
+qualification and publication evidence, including the separate Pages receipt.
+Package and documentation delivery do not establish consumer adoption, remote
+support, workload capacity or completion of this acceptance matrix.
 
 ## Product purpose
 
@@ -23,7 +29,7 @@ A failed source must never be replaced by simulated activity. Namespace changes 
 
 ## Namespace interface and architecture
 
-The proposed selector appears after `SENTINEL //`, with a monospace namespace label, a down caret, a bottom border at rest, hover feedback and visible keyboard focus. Selection should work with keyboard and assistive technology and remain readable on narrow screens.
+The released local selector appears after `SENTINEL //`, with a monospace namespace label, a down caret, a bottom border at rest, hover feedback and visible keyboard focus. Selection must continue to work with keyboard and assistive technology and remain readable on narrow screens. The retained illustration shows the original design concept.
 
 ![Namespace selector concept at rest and keyboard focus.](../../site/assets/wiki/namespace-selector.svg)
 
@@ -54,38 +60,56 @@ The initial proposed workload is **8 projects, 32 declared agents per project, 6
 
 Metadata-only collection is the current content boundary. Prompt, transcript and tool-body collection is not implied. Exact cadence, storage patches, principal model and performance budgets require qualification.
 
-## Current candidate evidence
+## Released checkpoint evidence
 
-The [integration upgrade plan](../design/integration-upgrade-plan.md) reconciles
-this acceptance matrix with the current source. Exporter-compatible endpoint
-aliases now pass exact pinned sender checks against synthetic journals. The
-shared page also reuses the rich live dashboard with isolated selection and
-replay; its source-specific intake/detail parity is still incomplete. The
-remaining immediate blockers are full source parity, explicit task
-scope and recoverable configuration evolution. Authentication is required before
-the selected direct-LAN pilot; Tailscale Serve is excluded.
+The released local slice provides an explicit two-to-eight namespace registry,
+a separate SQLite journal per namespace, strict namespace paths and the rich
+live dashboard. Exporter-compatible endpoints pass exact pinned sender checks
+against synthetic journals. Tests cover stable identity after a display-name
+rename/restart, overlapping upstream IDs in separate journals, malformed or
+unknown namespaces, namespace-labelled event snapshots and response-identity
+checks. The independent installed-wheel browser journey passed **19/19 checks**,
+including selection, keyboard switching, replay, cleared comparison marks and
+correct activity proportions, with no CSP violations or console errors.
 
-The local `0.8.0a0` candidate implements a narrow fixture-only starting point:
-an explicit two-to-eight namespace registry, separate SQLite journal per
-namespace, strict namespace paths and a local selector driving the existing live
-dashboard. Its tests cover stable
-identity after a display-name rename/restart, overlapping upstream IDs in
-separate journals, unknown/malformed namespace rejection, namespace-labelled
-SSE snapshots and selector response-identity checks. This is preliminary
-source-level evidence for SA-01 through SA-03, not their full acceptance.
-An isolated browser check now covers selection, keyboard switching, journal
-replay and clearing prior comparison marks. Sustained subscriptions, two real project registrations,
-load qualification, authentication and service lifecycle remain open.
+The [published verification](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/VERIFICATION.md)
+and [release record](../guides/releasing.md#080a0-release-preparation) also cover
+the Python 3.11–3.14 installed-wheel matrix, exact packaged-source equivalence
+and actual-0.6.0 journal compatibility fixtures. This is released, bounded
+evidence toward SA-01 through SA-03 and SA-13; it does not pass every pilot gate.
 
-See the [vertical-slice design record](../design/namespace-vertical-slice.md)
-for exact route/storage limits and the deliberate no-launch boundary.
+Guided setup, optional Claude Code hooks, read-only MCP, portable resources,
+private identity receipts, offline bindings-only epochs and one-shot recovery
+inspection also ship in 0.8.0a0. The
+[upgrade guide](../guides/release-0.8.0a0.md#choose-the-upgrade-path) distinguishes
+normal package upgrades from reviewed binding migration. Roster changes and
+exporter/checkpoint identity transitions remain outside that migration interface.
+
+Remaining pilot work includes full shared source parity, explicit task scope,
+two real project adoptions, authenticated remote access, storage/archive behavior
+and measured capacity. Shared mode has no intake diagnostics, independent
+evidence-v3 detail/collection or hook reads; it polls snapshots and coverage,
+and its event endpoint is not a sustained subscription. Authentication is
+required before direct-LAN use; Tailscale Serve remains excluded. Redis and the
+seven-day hot/cold archive are not implemented by this checkpoint.
+
+The dated [integration upgrade plan](../design/integration-upgrade-plan.md)
+preserves development decisions and remaining work. Use the current release
+guide and [vertical-slice design](../design/namespace-vertical-slice.md) for
+released scope and route/storage limits. Consumer configuration, lifecycle and
+source-to-screen observation require their owners' separate adoption evidence;
+no release command activates them.
 
 ## Proposed version checkpoints
 
+The local checkpoint is released. Later rows remain proposed qualification
+targets; setup and other foundations originally planned for later increments
+already ship in 0.8.0a0. Their presence does not satisfy all end-to-end pilot gates.
+
 | Target | Deliverable | Exit evidence |
 | --- | --- | --- |
-| 0.8.0a0 | Local source candidate: stable registry, isolated journals and two-namespace server/UI slice | Fixture namespace isolation; browser/subscription/real-project qualification still pending |
-| 0.8.1a0 | Project/harness onboarding | Idempotent application, verification and removal |
+| 0.8.0a0 | Published local checkpoint: stable registry, isolated journals, shared dashboard and bounded setup/integration/migration interfaces | Checked installed artifacts, isolated namespace/browser and compatibility fixtures, GitHub/PyPI readback; full pilot and real consumer adoption remain open |
+| 0.8.1a0 | Project/harness onboarding qualification beyond the released setup foundations | Idempotent application, verification and removal |
 | 0.8.2a0 | Selected integrations and cohesive evidence UI | Real supported paths, source limits and accessibility |
 | 0.8.3a0 | Transport and remote-mode qualification | Permissions, reconnection, revocation and bounded resources |
 | 0.8.4a0 | Retention/archive and capacity qualification | Corruption/recovery, query parity and measured workload |
