@@ -73,7 +73,7 @@ reviewed fresh output path; an older producer's receipt remains historical.
 
 Raw-to-pseudonym pairs are private identity data even without credentials. Do not
 publish them in a repository, wiki, logs or OTLP payload. Only the
-[closed schema](../../contracts/exporter-identity-receipt.schema.json) and
+[closed 1.1 schema](../../contracts/exporter-identity-receipt-v1.1.schema.json) and
 fictional examples belong in public documentation.
 
 | Group | Meaning |
@@ -82,7 +82,8 @@ fictional examples belong in public documentation.
 | Producer | Wrapper version/source hashes, exact upstream commit and module SHA-256. Compare these provenance claims with the owned producer; they do not authenticate themselves. |
 | Binding | Source endpoint, immutable rig, exporter instance, namespace, effective pseudonymization, source host/boot and configuration identity. |
 | Mapping | At most 64 validated raw/exported node pairs from the exact rig. |
-| State/completeness | Available, partial or unavailable with fixed reasons; bounded inventory is not a historical census. |
+| Inventory source | Fixed reviewed endpoint contract and source commit, plus the successful response count; this is semantic provenance, not deployed-byte attestation. |
+| State/completeness | In 1.1, available with a complete inventory response or unavailable with no mappings. A complete response is not a historical census or proof of liveness. |
 
 The schema identifies the artifact as `kind: derived_identity_mapping`.
 `started_ns`, `completed_ns` and `valid_until_ns` are decimal nanosecond strings;
@@ -96,6 +97,48 @@ The wrapper applies upstream `pseudonymize(salt, "seat-node", rawId)` only when
 the effective mode enables pseudonymization. Otherwise exported ID equals raw
 ID. Salt, salt digest, credentials, checkpoint contents, arbitrary source bodies
 and raw errors are never emitted.
+
+## Complete responses at the 64-node bound
+
+Receipt **1.1.0** records the reviewed native inventory contract explicitly:
+
+```json
+{
+  "contract": "openrig.rig-nodes.unpaginated-array/1",
+  "reviewed_source_commit": "255fa70888fbcb8f62df3b31c7d3b5e81e2447dc",
+  "response_count": 64
+}
+```
+
+This is the required, closed `inventory_source` object. The contract identifies
+`GET /api/rigs/<binding.rig_id>/nodes` at the reviewed OpenRig 0.7.21 pin. The
+[route][nodes-route] returns the whole rig array; its [membership query][nodes-query]
+has no node limit or pagination, and enrichment preserves membership. The
+[pinned exporter][exporter-inventory] rejects arrays larger than 64 rather than
+slicing them. A successfully decoded whole response can therefore contain
+exactly 64 nodes without being truncated. The number 64 alone is not proof.
+
+Only the bracketed source collection supplies this fixed descriptor; there is no
+operator flag that marks an arbitrary array complete. After unique-ID, rig,
+source and checkpoint checks, a response with 0 through 64 valid rows yields
+`state: available`, `completeness: complete_inventory_response`, and
+`response_count` equal to the number of mappings. Oversized arrays, pagination
+envelopes, malformed data or failed reads yield no mappings; they are never
+trimmed to the first 64. Unavailable 1.1 receipts have `response_count: null`.
+
+Completeness describes membership in that one response/query. It does not prove
+membership throughout the capture interval, an atomic snapshot of every enriched
+field, historical absence, or permission to remove a binding. The source commit
+names the code reviewed for these semantics; the receiver's version string and
+the receipt do not authenticate deployed source bytes. Actual operation still
+requires a qualified, owned OpenRig/source pairing.
+
+The [original 1.0 schema](../../contracts/exporter-identity-receipt.schema.json)
+is preserved: available remains limited to 63 rows, and exactly 64 means partial
+with `limit_reached`. Historical 1.0 receipts retain that interpretation. The
+new writer emits 1.1 and requires a fresh reviewed output path; it does not
+upgrade an existing 1.0 artifact in place. Consumers must explicitly support 1.1
+before admitting it. An older strict consumer rejects the new version.
 
 ## Capture and failure rules
 
@@ -111,8 +154,8 @@ seat/native cadence; pending replay and disabled seat sampling suppress it.
 There is no background receipt reader or additional loop.
 
 Malformed IDs, wrong-rig rows, conflicting mappings, collisions and exceeded
-bounds fail closed. Reaching the 64-seat bound marks partial coverage; absence
-cannot prove a seat was removed. A failed attempt cannot refresh a prior success.
+bounds fail closed. A 1.1 complete-response claim requires the source contract
+above; absence cannot prove a seat was removed. A failed attempt cannot refresh a prior success.
 Consumers must check state/freshness, including after exporter termination,
 unreadable output or backward clock movement. An expired file remains historical.
 
@@ -124,6 +167,22 @@ and recorded artifact digest through its existing custody mechanism. Ownership,
 private permissions and digests guard against accidental substitution; they do
 not authenticate a hostile process running as the same OS account. No signing
 or remote trust system is added.
+
+The supported invocation interface is the startup `--identity-receipt` option.
+There is no attach, hot-enable, invocation-inspection or custody-registration
+command. For an existing exporter with receipts enabled, its authoritative
+launch/deployment record must identify approved ownership, launch-time
+wrapper/helper/upstream code, checkpoint-bound scope and the designated private
+artifact path. Record the current artifact digest through that existing custody
+mechanism. Current on-disk hashes and permissions alone do not prove which
+invocation produced the file.
+
+If the flag or trustworthy invocation record is absent, producer custody remains
+unmet. Enabling receipt generation requires the service owner's separately
+authorized change/restart of that exact exporter with its checkpoint preserved.
+Do not create a second exporter to fill the gap. `--once` is not an inspection
+mode: it executes the original queue/checkpoint transaction before exiting, and
+native export sends OTLP logs. A consumer import cannot replace this prerequisite.
 
 Keep these evidence levels separate:
 
@@ -145,8 +204,14 @@ mapping sample. Without matching retained rows, keep the candidate uncorroborate
 
 The whole-configuration journal digest still prevents changing existing journal
 bindings. Preserve original configuration/history; SU-03 in the
-[upgrade plan](integration-upgrade-plan.md) owns safe evolution. The receipt does
-not repair daemon-wide queue attribution, activity or task acceptance.
+[upgrade plan](integration-upgrade-plan.md) remains **planned, not implemented**.
+The `bind` command changes configuration only; it does not migrate a journal.
+The producer prerequisite is qualified configuration/binding epochs and an
+explicit recoverable migration that preserves history through crash, retry and
+rollback, including any exporter checkpoint transition. A separately reviewed
+new journal preserves the original history but does not migrate its bindings.
+The receipt does not repair daemon-wide queue attribution, activity or task
+acceptance.
 
 ## Verification and delivery
 
@@ -163,10 +228,26 @@ and publication checks are part of the accompanying documentation checkpoint.
 These are local source/fixture results, not hosted CI, installed artifact
 qualification, live project adoption or an actual producer custody receipt.
 
-Version impact: additive private receipt schema 1.0.0 within the unpublished
-0.8.0a0 candidate; existing observation/configuration/native schemas stay
-unchanged. Live collection, consumer custody, receiver corroboration and binding
+The 1.1 increment passed 30 focused identity/native exporter tests on Node
+24.22.1 with the exact pinned helper and no skips. Independent code/schema
+review found no remaining material blocker. Separate checks of emitted fictional
+receipts passed eight positive schema cases, eight cross-version refusals, eight
+invalid-shape refusals and ten semantic refusal cases. The 1.0 schema bytes
+match the prior source. Source/schema hashes were unchanged during qualification.
+
+Consumers need semantic validation as well as JSON Schema: in particular,
+`inventory_source.response_count` must equal `mappings.length` for available
+receipts. Schema shape validation alone does not establish that cross-field
+relationship, custody or freshness.
+
+Version impact: private receipt schema 1.1.0 within the unpublished 0.8.0a0
+candidate, with the original 1.0.0 schema and historical interpretation preserved.
+Existing observation/configuration/native schemas stay unchanged. Live
+collection, consumer custody, receiver corroboration and binding
 migration require independent evidence. Wiki deployment and package publication
 remain separate release steps.
 
 [exporter-pin]: https://github.com/smota/openrig-telemetry/blob/1beecce96befec880a93f60b11d83b44d7347620/telemetry-otlp.mjs
+[exporter-inventory]: https://github.com/smota/openrig-telemetry/blob/1beecce96befec880a93f60b11d83b44d7347620/telemetry-otlp.mjs#L1145
+[nodes-route]: https://github.com/mvschwarz/openrig/blob/255fa70888fbcb8f62df3b31c7d3b5e81e2447dc/packages/daemon/src/routes/sessions.ts#L158
+[nodes-query]: https://github.com/mvschwarz/openrig/blob/255fa70888fbcb8f62df3b31c7d3b5e81e2447dc/packages/daemon/src/domain/node-inventory.ts#L820

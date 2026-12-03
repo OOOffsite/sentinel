@@ -4,6 +4,11 @@ Release notes describe shipped behavior and its limits. See GitHub release asset
 
 ## 0.8.0a0 — unreleased shared-namespace candidate
 
+- Add private identity receipt 1.1 with explicit reviewed native inventory
+  provenance and complete-response support through 64 nodes. Preserve historical
+  1.0 interpretation; refuse oversized or unproven responses without slicing.
+  Consumer version adoption, invocation custody and journal binding migration
+  remain separate requirements.
 - Add resources-only suite planning, apply, verification and removal for custom
   integrations. Select agents/Claude skill destinations independently of hooks;
   preserve receiver and service files. Reuse the existing transaction and ledger,

@@ -31,7 +31,7 @@ adapters, replay and reconnect behavior are the reuse baseline.
 | One task filter, no descendant allowlist | [Pinned exporter][exporter], argument parser and transition requests | A separately versioned task-scope projection over supported parent/child APIs; fail closed on unprovable membership. |
 | Task IDs are dropped during normalization | `tools/sentinel.py` normalization | Retain reviewed task identity in a new contract without reinterpreting old journal rows. |
 | Roster/binding changes invalidate journal configuration | `tools/sentinel.py` Store initialization | Versioned configuration/binding epochs and explicit, recoverable migration. |
-| Raw registered IDs may differ from exported seat IDs | Pinned exporter `sampleSeatInventory` applies checkpoint-bound pseudonymization | Optional [private mapping receipts](exporter-identity-receipts.md) prepare separate identity samples in the existing wrapper. Producer custody and receiver-history corroboration remain distinct; no automatic binding or journal migration. |
+| Raw registered IDs may differ from exported seat IDs | Pinned exporter `sampleSeatInventory` applies checkpoint-bound pseudonymization | Optional [private mapping receipts](exporter-identity-receipts.md) prepare separate identity samples. Version 1.1 names the reviewed whole-array contract for complete responses through 64 nodes. Invocation custody, receiver corroboration and journal migration remain separate prerequisites. |
 | Shared mode loses legacy source capabilities | `tools/namespaces.py` registry and routes, `web/assets/live-adapter.js` | Intake, hooks, independent evidence, native health and MCP parity under each namespace. |
 | Hook and recovery evidence are disconnected from the primary view | `tools/hook_capture.py`, `tools/recovery_evidence.py` | Bounded, explicit source projection; preserve receipt time and unsupported states. |
 | Custom integrations need resources without competing receiver defaults | `tools/onboarding.py` resources profile; pure `tools/suite_install.py` projection | [Resources-only planning, verification and removal](../guides/specialist-suite.md#existing-custom-integrations) separates skill targets from hooks. Source/fixture qualification and consumer adoption remain separate; legacy-init profile migration is unsupported. |
@@ -75,6 +75,26 @@ SU-02 and SU-06 both touch the shared router, so their implementation edits must
 be serialized or integrated through one owner. UI work uses injected route
 contexts until backend parity is accepted. Speculative R&D and GTM do not
 preempt the source-to-screen path.
+
+### Current binding prerequisites
+
+SU-03 is **planned and undelivered**. The receiver still binds its journal to the
+whole configuration digest; `bind` changes configuration without migrating the
+journal. Its producer-side prerequisite is a versioned configuration/binding
+epoch contract and recoverable migration operation, qualified for historical
+read/replay parity, crash/retry/rollback and explicit checkpoint transitions.
+A separately reviewed new journal preserves the old history but is not a
+migration of it.
+
+The identity receipt's supported invocation interface is a startup option on
+the existing wrapper. It does not attach to an already-running exporter or
+produce an authoritative invocation record after the fact. An existing enabled
+producer needs its service owner's approved launch/code/checkpoint-scope record
+and designated private output path. If either receipt generation or custody is
+missing, that producer prerequisite remains unmet; consumer import validation
+does not close it. `--once` performs export/checkpoint work, so it is not a
+read-only alternative. These limits are detailed in the
+[receipt contract](exporter-identity-receipts.md#consumer-custody-and-corroboration).
 
 ## Transport and task-scope decisions
 

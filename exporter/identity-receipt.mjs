@@ -5,6 +5,7 @@ import {dirname,isAbsolute,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const UPSTREAM_COMMIT='1beecce96befec880a93f60b11d83b44d7347620';
+export const INVENTORY_SOURCE=Object.freeze({contract:'openrig.rig-nodes.unpaginated-array/1',reviewed_source_commit:'255fa70888fbcb8f62df3b31c7d3b5e81e2447dc'});
 const UPSTREAM_SHA='c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7';
 export const RECEIPT_TTL_NS=30_000_000_000n;
 const MAX_BYTES=64*1024,MAX_NODES=64;
@@ -50,8 +51,15 @@ export function receiptBinding(config,checkpoint,evidence){
  return {config_sha256:identity.config_sha256,source_endpoint:endpoint(config.sourceUrl),rig_id:safe(evidence.value.rig_id),instance_id:identity.instance_id,namespace:safe(config.namespace),pseudonymize_seats:Boolean(config.pseudonymizeSeats),source_host_id:identity.source_host_id,source_boot_epoch:identity.source_boot_epoch};
 }
 
-export function mappingProjection(nodes,upstream,config,checkpoint,rigId){
+function validateInventorySource(value){
+ exact(value,'contract,reviewed_source_commit,response_count');
+ if(value.contract!==INVENTORY_SOURCE.contract||value.reviewed_source_commit!==INVENTORY_SOURCE.reviewed_source_commit||value.response_count!==null&&(!Number.isInteger(value.response_count)||value.response_count<0||value.response_count>MAX_NODES))fail();
+ return value;
+}
+
+export function mappingProjection(nodes,upstream,config,checkpoint,rigId,inventorySource){
  if(!Array.isArray(nodes)||nodes.length>MAX_NODES)fail();
+ validateInventorySource(inventorySource);if(inventorySource.response_count!==nodes.length)fail();
  const rawIds=new Set(),exportedIds=new Set(),mappings=[];
  for(const node of nodes){
   object(node);const raw=safe(node.nodeId);
@@ -61,20 +69,21 @@ export function mappingProjection(nodes,upstream,config,checkpoint,rigId){
   mappings.push({raw_node_id:raw,exported_node_id:exported});
  }
  mappings.sort((a,b)=>a.raw_node_id.localeCompare(b.raw_node_id,'en'));
- return {state:nodes.length===MAX_NODES?'partial':'available',reason:nodes.length===MAX_NODES?'inventory_limit':'inventory_sample',completeness:nodes.length===MAX_NODES?'limit_reached':'bounded_inventory',mappings};
+ return {state:'available',reason:'inventory_sample',completeness:'complete_inventory_response',inventory_source:{...inventorySource},mappings};
 }
 
 export function makeReceipt(producer,binding,started,sourceVersion,result){
  const completed=now(),clockRegressed=BigInt(completed)<BigInt(started);
- return validateReceipt({schema_version:'1.0.0',kind:'derived_identity_mapping',receipt_id:randomUUID(),state:clockRegressed?'unavailable':result.state,reason:clockRegressed?'clock_regression':result.reason,started_ns:started,completed_ns:completed,valid_until_ns:String(BigInt(completed)+RECEIPT_TTL_NS),producer,binding,source_version:sourceVersion,completeness:clockRegressed?'unavailable':result.completeness,mappings:clockRegressed?[]:result.mappings});
+ return validateReceipt({schema_version:'1.1.0',kind:'derived_identity_mapping',receipt_id:randomUUID(),state:clockRegressed?'unavailable':result.state,reason:clockRegressed?'clock_regression':result.reason,started_ns:started,completed_ns:completed,valid_until_ns:String(BigInt(completed)+RECEIPT_TTL_NS),producer,binding,source_version:sourceVersion,completeness:clockRegressed?'unavailable':result.completeness,inventory_source:clockRegressed?{...INVENTORY_SOURCE,response_count:null}:result.inventory_source,mappings:clockRegressed?[]:result.mappings});
 }
 
-export const unavailableMapping=reason=>({state:'unavailable',reason,completeness:'unavailable',mappings:[]});
+export const unavailableMapping=reason=>({state:'unavailable',reason,completeness:'unavailable',inventory_source:{...INVENTORY_SOURCE,response_count:null},mappings:[]});
 export const receiptNow=now;
 
 export function validateReceipt(value){
- exact(value,'schema_version,kind,receipt_id,state,reason,started_ns,completed_ns,valid_until_ns,producer,binding,source_version,completeness,mappings');
- if(value.schema_version!=='1.0.0'||value.kind!=='derived_identity_mapping'||!uuid.test(value.receipt_id)||!['available','partial','unavailable'].includes(value.state)||!reasons.has(value.reason))fail();
+ const legacy=value?.schema_version==='1.0.0';
+ exact(value,'schema_version,kind,receipt_id,state,reason,started_ns,completed_ns,valid_until_ns,producer,binding,source_version,completeness,mappings'+(legacy?'':',inventory_source'));
+ if(!['1.0.0','1.1.0'].includes(value.schema_version)||value.kind!=='derived_identity_mapping'||!uuid.test(value.receipt_id)||!(legacy?['available','partial','unavailable']:['available','unavailable']).includes(value.state)||!reasons.has(value.reason))fail();
  stamp(value.started_ns);stamp(value.completed_ns);stamp(value.valid_until_ns);
  if(BigInt(value.valid_until_ns)!==BigInt(value.completed_ns)+RECEIPT_TTL_NS||(BigInt(value.completed_ns)<BigInt(value.started_ns)&&(value.state!=='unavailable'||value.reason!=='clock_regression')))fail();
  exact(value.producer,'version,wrapper_sha256,helper_sha256,upstream_commit,upstream_sha256');safe(value.producer.version);
@@ -85,7 +94,13 @@ export function validateReceipt(value){
  endpoint(b.source_endpoint);for(const key of ['rig_id','namespace','source_host_id','source_boot_epoch'])safe(b[key]);safe(value.source_version);
  if(!Array.isArray(value.mappings)||value.mappings.length>MAX_NODES)fail();
  const raw=new Set(),exported=new Set();for(const row of value.mappings){exact(row,'raw_node_id,exported_node_id');safe(row.raw_node_id);safe(row.exported_node_id);if(row.raw_node_id.length>128||raw.has(row.raw_node_id)||exported.has(row.exported_node_id)||(!b.pseudonymize_seats&&row.raw_node_id!==row.exported_node_id)||(b.pseudonymize_seats&&!/^[0-9a-f]{32}$/.test(row.exported_node_id)))fail();raw.add(row.raw_node_id);exported.add(row.exported_node_id);}
- if(value.state==='unavailable'&&(value.completeness!=='unavailable'||value.mappings.length||['inventory_sample','inventory_limit'].includes(value.reason))||value.state==='partial'&&(value.completeness!=='limit_reached'||value.mappings.length!==MAX_NODES||value.reason!=='inventory_limit')||value.state==='available'&&(value.completeness!=='bounded_inventory'||value.mappings.length>=MAX_NODES||value.reason!=='inventory_sample')||value.state!=='unavailable'&&value.source_version!=='0.7.21')fail();
+ if(value.state==='unavailable'&&(value.completeness!=='unavailable'||value.mappings.length||['inventory_sample','inventory_limit'].includes(value.reason))||value.state!=='unavailable'&&value.source_version!=='0.7.21')fail();
+ if(legacy){
+  if(value.state==='partial'&&(value.completeness!=='limit_reached'||value.mappings.length!==MAX_NODES||value.reason!=='inventory_limit')||value.state==='available'&&(value.completeness!=='bounded_inventory'||value.mappings.length>=MAX_NODES||value.reason!=='inventory_sample'))fail();
+ }else{
+  validateInventorySource(value.inventory_source);
+  if(value.state==='available'&&(value.completeness!=='complete_inventory_response'||value.reason!=='inventory_sample'||value.inventory_source.response_count!==value.mappings.length)||value.state==='unavailable'&&value.inventory_source.response_count!==null)fail();
+ }
  return value;
 }
 
@@ -104,7 +119,7 @@ export function createReceiptWriter(path,{producer,config,evidence,forbiddenPath
  const forbidden=[config.checkpointPath,...forbiddenPaths].filter(Boolean).map(p=>existsSync(p)?realpathSync(p):resolve(p));
  if(forbidden.includes(path))fail();
  let previous=pathExists(path)?readPrivate(path):null;
- const sameScope=receipt=>same(receipt.producer,producer)&&receipt.binding.config_sha256===config.configHash&&receipt.binding.source_endpoint===config.sourceUrl&&receipt.binding.rig_id===evidence.value.rig_id&&receipt.binding.namespace===config.namespace&&receipt.binding.pseudonymize_seats===Boolean(config.pseudonymizeSeats);
+ const sameScope=receipt=>receipt.schema_version==='1.1.0'&&same(receipt.producer,producer)&&receipt.binding.config_sha256===config.configHash&&receipt.binding.source_endpoint===config.sourceUrl&&receipt.binding.rig_id===evidence.value.rig_id&&receipt.binding.namespace===config.namespace&&receipt.binding.pseudonymize_seats===Boolean(config.pseudonymizeSeats);
  if(previous&&!sameScope(previous.value))fail();
  function write(receipt,canPublish=()=>true){
   validateReceipt(receipt);if(!sameScope(receipt))fail();

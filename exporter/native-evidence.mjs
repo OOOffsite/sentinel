@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
-import {IdentityReceiptError,checkpointIdentity,createReceiptWriter,makeReceipt,mappingProjection,producerIdentity,readEstablishedCheckpoint,receiptBinding,receiptNow,unavailableMapping} from './identity-receipt.mjs';
+import {IdentityReceiptError,INVENTORY_SOURCE,checkpointIdentity,createReceiptWriter,makeReceipt,mappingProjection,producerIdentity,readEstablishedCheckpoint,receiptBinding,receiptNow,unavailableMapping} from './identity-receipt.mjs';
 export const UPSTREAM_SHA256='c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7';
 export const SCOPE='sentinel.openrig.native';
 const token=/^[A-Za-z0-9._:-]{1,256}$/;
@@ -69,7 +69,13 @@ export async function collectNative(upstream,config,checkpoint,evidence,identity
  const identityRead=async()=>{
   if(!identityAttempt)return;
   if(identityReason){identityAttempt.result=unavailableMapping(identityReason);return;}
-  try{identityAttempt.result=mappingProjection(await read('/api/rigs/'+encodeURIComponent(cfg.rig_id)+'/nodes'),upstream,config,checkpoint,cfg.rig_id);}
+  try{
+   // The reviewed 0.7.21 route returns the whole rig array, without pagination or
+   // truncation. The surrounding source/checkpoint checks qualify this response;
+   // row count alone does not establish that source contract.
+   const nodes=await read('/api/rigs/'+encodeURIComponent(cfg.rig_id)+'/nodes');
+   identityAttempt.result=mappingProjection(nodes,upstream,config,checkpoint,cfg.rig_id,{...INVENTORY_SOURCE,response_count:Array.isArray(nodes)?nodes.length:null});
+  }
   catch(error){identityAttempt.result=unavailableMapping(error instanceof IdentityReceiptError?'source_invalid':'source_unavailable');}
  };
  await Promise.all([identityRead(),...definitions.map(async([domain,path,project])=>{

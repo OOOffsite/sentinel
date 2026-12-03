@@ -24,9 +24,14 @@ contract numbers remain correct because package and wire versions are independen
 
 ## Private exporter identity receipt — development source
 
-The additive [receipt schema 1.0.0](../../contracts/exporter-identity-receipt.schema.json)
+The additive [receipt schema 1.1.0](../../contracts/exporter-identity-receipt-v1.1.schema.json)
 describes a private, separate raw/exported-ID mapping sample. It is not an OTLP
 observation or a binding-application API. See [custody, corroboration and limits](../design/exporter-identity-receipts.md).
+Version 1.1 names the reviewed unpaginated native source contract and can report
+a complete response with exactly 64 mappings. The
+[historical 1.0 schema](../../contracts/exporter-identity-receipt.schema.json)
+remains unchanged, including its partial-at-64 interpretation. Consumers must
+explicitly adopt 1.1; a source contract pin does not authenticate an invocation.
 The existing published 0.7.0a0 package does not include this feature.
 
 ## Project initialization 1.0.0

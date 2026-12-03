@@ -150,6 +150,7 @@
     "contracts/evidence-sources-config.schema.json",
     "contracts/evidence-v3.schema.json",
     "contracts/exporter-identity-receipt.schema.json",
+    "contracts/exporter-identity-receipt-v1.1.schema.json",
     "contracts/fleet-registry.schema.json",
     "contracts/github-build-config.schema.json",
     "contracts/github-build-evidence.schema.json",

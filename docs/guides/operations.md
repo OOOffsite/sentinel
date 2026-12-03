@@ -82,6 +82,12 @@ Imported JSON alone is unverified; compare producer custody and receiver history
 before accepting a mapping. The receipt neither applies a binding nor proves
 delivery of the corresponding source sample.
 
+Receipt 1.1 can report a complete 64-node response only under its explicit pinned
+native inventory contract. Existing exporters must already have the startup
+receipt option and authoritative invocation custody; no passive attach command
+exists. `--once` still performs an export/checkpoint transaction and must not be
+used as a read-only custody check.
+
 ```bash
 read -r -p 'Verified exported node ID: ' NODE
 read -r -p 'Declared team.seat ID: ' SEAT
@@ -90,6 +96,12 @@ sentinel-openrig bind --config "$RUN_DIR/sentinel/config.json" \
 ```
 
 Configure known bindings before creating the first journal. If a journal already exists, stop the receiver, preserve its old configuration/history, and plan a new journal or explicit migration before changing bindings. The receiver refuses changed journal configuration; `bind` does not migrate stored data.
+
+Existing-journal binding migration (SU-03) remains planned, not implemented.
+The documented new-journal alternative requires a separate reviewed plan and
+preserves the original journal/configuration; it does not update historical
+bindings. Identity receipt or stopped-journal readback cannot substitute for
+that missing migration operation.
 
 ## Inspect independent signals
 
