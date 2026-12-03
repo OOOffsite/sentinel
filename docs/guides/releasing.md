@@ -4,27 +4,54 @@ This guide covers releases from **OOOffsite/sentinel** to GitHub and the **senti
 
 ## 0.8.0a0 release preparation
 
-**Candidate; publication pending.** The selected target is `0.8.0a0`, an alpha
-prerelease incorporating the changes in the [upgrade guide](release-0.8.0a0.md).
-The latest published prerelease remains 0.7.0a0 and the latest non-prerelease
-remains 0.6.0. The historical records below describe those artifacts only.
+**Published on GitHub and PyPI on 2026-12-03 as an alpha prerelease.**
+`0.8.0a0` incorporates the changes in the [upgrade guide](release-0.8.0a0.md).
+Both registries serve the checked package bytes, and fresh official-index
+installation passed. GitHub's latest non-prerelease remains 0.6.0. The [Pages deployment receipt](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/PAGES.json)
+tracks documentation delivery. Historical records below describe their original artifacts only.
+
+| Publication receipt | UTC timestamp on 2026-12-03 |
+| --- | --- |
+| GitHub prerelease published | 21:22:35 |
+| PyPI wheel uploaded | 21:23:08.289960 |
+| PyPI source archive uploaded | 21:23:09.414926 |
+| Fresh official-PyPI installation verified | 21:24:43 |
 
 | Release evidence | Status |
 | --- | --- |
-| Final reviewed commit and `v0.8.0a0` tag | Pending |
-| Source CI and complete installed-wheel matrix | Pending final release-specific record |
-| Wheel and source archive names/hashes | Pending checked artifacts |
-| GitHub prerelease URL and matching asset hashes | Pending |
-| PyPI version and matching package hashes | Pending |
-| Fresh index installation and selected extras | Pending |
-| Public Pages deployment for the release | Pending |
+| Final reviewed source | `ec4994b57e029694dcae4b89d01e0ba115764332`, merged through [PR #2](https://github.com/OOOffsite/sentinel/pull/2); released as `v0.8.0a0` |
+| Source CI | [Run 47204639620](https://github.com/OOOffsite/sentinel/actions/runs/47204639620) passed on Python 3.11–3.14 |
+| Release build and hosted installed-wheel matrix | [Run 47204695837](https://github.com/OOOffsite/sentinel/actions/runs/47204695837): build and all Python 3.11–3.14 wheel jobs passed; each ran 366 Python and 139 Node tests with zero skips |
+| Checked local installed wheel | 366 Python and 139 Node tests passed; independent browser checks 19/19, no CSP violations or console errors |
+| Final packaged-source comparison | All 235 packaged source/resource files match the checked local candidate and final source; all 142 non-documentation files match |
+| Actual 0.6.0 compatibility | Five isolated phases passed; 110 exercised runtime/schema resources preserve exact candidate equivalence; [scope and limits](release-0.8.0a0.md#direct-upgrade-from-060) |
+| Wheel and source archive names/hashes | Checked hosted artifacts listed below; final source/archive/wheel parity passed |
+| GitHub prerelease URL and matching asset hashes | [v0.8.0a0](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.0a0), published 2026-12-03 21:22:35 UTC; all five initial asset hashes match |
+| PyPI version and matching package hashes | [0.8.0a0](https://pypi.org/project/sentinel-openrig/0.8.0a0/): JSON metadata and actual downloaded wheel/source archive hashes match the checked artifacts |
+| Fresh index installation | Official PyPI, no cache, core only: all 235 package files match the final wheel; both core CLI help commands and `pip check` passed at 21:24:43 UTC; extras qualified separately by the hosted matrix |
+| Public Pages deployment for the release | See the [Pages deployment receipt](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/PAGES.json) for the exact deployed source, workflow and public readback |
 
-Publish the same checked wheel and source archive to GitHub and PyPI. Do not
-replace these pending entries with inferred URLs, a local version label or
-earlier feature-test counts. Record the exact source, CI run, artifacts and
-post-publication readback when they exist. Consumer package/resource updates,
+| Checked artifact | SHA-256 |
+| --- | --- |
+| `sentinel_openrig-0.8.0a0-py3-none-any.whl` | `4a558bd2241fbeb1f711567407118932e3d556b1a005c27d762a0fbf00021f9f` |
+| `sentinel_openrig-0.8.0a0.tar.gz` | `b0c746710a90bcbd824f5368091f0881db146c21241eb9785476f64097998a5a` |
+
+GitHub now hosts the checked wheel and source archive plus
+[provenance](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/PROVENANCE.json),
+[verification](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/VERIFICATION.md)
+and [checksums](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/SHA256SUMS).
+All five initial GitHub asset hashes and both actual PyPI package downloads match the checked
+artifacts. Fresh index installation used the official index in an isolated
+environment with caching and dependency resolution disabled; optional extras
+were not installed by that smoke check. The hosted matrix supplies their
+separate qualification. A local site build is not a Pages deployment receipt. Consumer package/resource updates,
 configuration migration and live telemetry each require their own owner and
 evidence; publication starts no service.
+
+An existing development installation can already report the release version.
+Follow the [same-version replacement checks](release-0.8.0a0.md#replacing-a-development-install-with-the-same-version)
+to verify the actual interpreter and packaged bytes before the owner switches
+a service. A matching version string does not prove artifact equivalence.
 
 Compatibility remains explicit: OpenRig 0.7.21 at
 `255fa70888fbcb8f62df3b31c7d3b5e81e2447dc`, exporter commit
@@ -164,8 +191,8 @@ For the 0.6.0 baseline, see [0.6.0 upgrade and acceptance](release-0.6.0.md).
 | --- | --- |
 | Package | `sentinel-openrig` |
 | Import package | `atlas_sentinel` (preserved for compatibility) |
-| Candidate version | `0.8.0a0` (alpha; publication pending) |
-| Latest published prerelease | `0.7.0a0` |
+| Current package version | `0.8.0a0` (published alpha prerelease) |
+| Latest published prerelease | `0.8.0a0` |
 | Latest non-prerelease | `0.6.0` |
 | License | Apache-2.0, selected by the maintainer |
 | GitHub repository | `https://github.com/OOOffsite/sentinel` |

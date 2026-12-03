@@ -3,11 +3,14 @@
 Release notes distinguish pending candidates from published behavior. See GitHub
 release assets and PyPI metadata for publication records.
 
-## 0.8.0a0 — release candidate, publication pending
+## 0.8.0a0 — 2026-12-03 (alpha prerelease)
 
-The latest published prerelease remains 0.7.0a0; GitHub's latest non-prerelease
-remains 0.6.0. This candidate consolidates the following previously unreleased
-work without creating intermediate registry releases. See the
+Published on GitHub at **21:22:35 UTC**, then PyPI at **21:23:08–09 UTC**;
+all five GitHub asset hashes and both actual PyPI package downloads match the
+checked artifacts. Fresh official-index installation passed at **21:24:43 UTC**.
+GitHub's latest non-prerelease remains 0.6.0. This release consolidates the
+following previously unreleased work without creating intermediate registry
+releases. See the
 [upgrade guide](docs/guides/release-0.8.0a0.md) and
 [release preparation](docs/guides/releasing.md#080a0-release-preparation).
 
@@ -65,8 +68,19 @@ Observation/configuration **1.1.0**, native evidence **1.0.0**, snapshot v2
 **2.0.0**, evidence-v3, simulation **1.0.0** and the exporter pin remain preserved.
 Shared intake diagnostics, shared independent source/hook collection, remote
 authentication, automatic registration and cold archival storage remain outside
-this release. Final CI, artifacts and publication are pending; consumer upgrades
-and live verification remain separately owned.
+this release. Final source `ec4994b57e029694dcae4b89d01e0ba115764332` passed
+Python 3.11–3.14 source CI; the hosted release build and all four installed-wheel
+jobs passed. Each wheel job ran 366 Python and 139 Node tests with zero skips,
+matching local installed-wheel qualification. Independent browser checks passed
+19/19 with no CSP violations
+or console errors. Five isolated actual-0.6.0 compatibility phases passed, with
+exact equivalence for their 110 exercised runtime/schema resources. The
+[release preparation record](docs/guides/releasing.md#080a0-release-preparation)
+contains the checked artifact hashes and publication evidence. A fresh no-cache,
+core-only PyPI install passed both core CLI help commands and `pip check`; all
+235 installed package files match the final wheel. Extras remain separately
+covered by the hosted matrix. The [Pages deployment receipt](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/PAGES.json) tracks documentation delivery. Consumer upgrades and live
+verification remain separately owned.
 
 ## 0.7.0a0 — 2026-11-30 (alpha prerelease)
 
