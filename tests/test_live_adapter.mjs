@@ -6,10 +6,11 @@ import vm from 'node:vm';
 // Execute the real adapter with a boundary-only UI/fetch/clock harness. These
 // deterministic tests make no claim about browser rendering or live telemetry.
 const source=(await readFile(new URL('../web/assets/live-adapter.js',import.meta.url),'utf8'))
-  .replace(/^import \{components\} from '\.\/sentinel-elements\.js';\s*$/m,'');
+  .replace(/^import \{components\} from '\.\/sentinel-elements\.js';\s*$/m,'')
+  .replace('export function mountLiveAdapter','function mountLiveAdapter');
 const settle=async()=>{for(let i=0;i<16;i++)await Promise.resolve();};
-function harness({cooperativeAbort=true,stream=false}={}){
- let clock=0;const sources=[],pageListeners=new Map(),page={title:'',hidden:false,addEventListener:(type,fn)=>pageListeners.set(type,fn)};
+function harness({cooperativeAbort=true,stream=false,managed=false}={}){
+ let clock=0;const sources=[],pageListeners=new Map(),page={title:'',hidden:false,addEventListener:(type,fn)=>pageListeners.set(type,fn),removeEventListener:(type,fn)=>{if(pageListeners.get(type)===fn)pageListeners.delete(type);},querySelector:()=>managed?{}:null};
  class FakeEventSource {
   constructor(url){this.url=url;this.closed=false;this.handlers={};sources.push(this);}
   addEventListener(type,fn){this.handlers[type]=fn;}
@@ -20,6 +21,7 @@ function harness({cooperativeAbort=true,stream=false}={}){
  const detail={hidden:true,open:false,querySelector:s=>s==='summary'?summary:pre};
  const ui=Object.fromEntries(['shell','kpis','pods','scope','mesh','inspector','events','incidents','timeline','traffic','activity','comparison','matrix','missions','coverage','legend'].map(name=>[name,{}]));
  ui.shell.addEventListener=(type,listener)=>listeners.set(type,listener);
+ ui.shell.removeEventListener=(type,listener)=>{if(listeners.get(type)===listener)listeners.delete(type);};
  ui.events.querySelector=()=>detail;
  ui.events.inspect=(record,label)=>{detail.hidden=false;detail.open=true;summary.textContent=label;pre.textContent=JSON.stringify(record,null,2);};
  const setTimer=(callback,delay,repeat=false)=>{const id=nextTimer++;timers.set(id,{callback,delay,repeat});return id;};
@@ -28,10 +30,12 @@ function harness({cooperativeAbort=true,stream=false}={}){
   document:page,
   performance:{now:()=>clock},
   addEventListener:(type,fn)=>pageListeners.set(type,fn),
+  removeEventListener:(type,fn)=>{if(pageListeners.get(type)===fn)pageListeners.delete(type);},
   ...(stream?{EventSource:FakeEventSource}:{}),
   matchMedia:()=>({matches:true,addEventListener(){}}),
   setTimeout:(fn,delay)=>setTimer(fn,delay),
   clearTimeout:id=>timers.delete(id),
+  clearInterval:id=>timers.delete(id),
   setInterval:(fn,delay)=>setTimer(fn,delay,true),
   fetch:(url,{signal})=>new Promise((resolve,reject)=>{
    (url==='/api/v2/intake'?intakeCalls:url==='/api/v3/evidence'?evidenceCalls:calls).push({url,signal,resolve,reject});
@@ -44,6 +48,7 @@ function harness({cooperativeAbort=true,stream=false}={}){
  const respond=(start,snapshot,native={state:'waiting',sample_id:null,received_ns:null,payload:null})=>{const evidence=snapshot?.schema_version?snapshot:{schema_version:'2.0.0',observation:snapshot,native};[fixtureStatus,fixtureRoster,evidence].forEach((value,i)=>reply(start+i,value));};
  const timeoutIds=()=>[...timers].filter(([,t])=>t.delay===8000).map(([id])=>id);
  return {ui,calls,timers,detail,summary,pre,emit,respond,reply,timeoutIds,sources,intakeCalls,evidenceCalls,
+  mount:options=>context.mountLiveAdapter({...options,ui}),
   async evidence(value,status=200){evidenceCalls.at(-1).resolve({ok:status>=200&&status<300,status,json:async()=>value});await settle();},
   async evidenceTick(){[...timers.values()].filter(t=>t.repeat&&t.delay===10000)[1].callback();await settle();},
   async intake(value,status=200){intakeCalls.at(-1).resolve({ok:status>=200&&status<300,status,json:async()=>value});await settle();},

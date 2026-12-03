@@ -4,25 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sentinel / Namespaces</title>
+<link rel="stylesheet" href="./assets/sentinel.css">
 <link rel="stylesheet" href="./assets/namespaces.css">
 </head>
 <body>
-<main class="namespace-app" aria-labelledby="title">
-  <header class="namespace-header">
-    <h1 id="title">SENTINEL <span aria-hidden="true">//</span></h1>
-    <label class="namespace-picker" for="namespace">
-      <span class="sr-only">Registered namespace</span>
-      <select id="namespace" disabled aria-describedby="namespace-state"></select>
-      <span class="caret" aria-hidden="true">▾</span>
-    </label>
-  </header>
-  <p id="namespace-state" class="state" role="status" aria-live="polite">Loading registered namespaces…</p>
-  <section class="namespace-panel" aria-labelledby="summary-title">
-    <h2 id="summary-title">Namespace observation</h2>
-    <dl id="summary"><dt>State</dt><dd>Choose a registered namespace.</dd></dl>
-  </section>
-</main>
-<noscript>Namespace selection needs JavaScript. Sentinel never selects a namespace implicitly.</noscript>
+<sentinel-shell mode="observed" namespace-managed data-namespace-state="select" aria-label="Sentinel shared observation monitor"></sentinel-shell>
+<template id="namespace-controls">
+  <label class="namespace-picker" for="namespace-select">
+    <span class="sr-only">Registered namespace</span>
+    <select id="namespace-select" disabled aria-describedby="namespace-state"><option value="" disabled selected>Choose namespace</option></select>
+    <span class="caret" aria-hidden="true">▾</span>
+  </label>
+</template>
+<p id="namespace-state" class="namespace-state" role="status" aria-live="polite">Loading registered namespaces…</p>
+<noscript>Namespace selection needs JavaScript. No namespace or activity is selected implicitly.</noscript>
 <script type="module" src="./assets/namespaces.js"></script>
 </body>
 </html>
