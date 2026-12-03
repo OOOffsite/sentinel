@@ -1,9 +1,9 @@
 # Exporter identity receipts
 
-Development source for the **0.8.0a0 candidate**. This feature prepares private
+Introduced in **0.8.0a0**; see the [release record](../guides/release-0.8.0a0.md). This feature prepares private
 identity evidence for review. It does not register a project, apply bindings,
 migrate a journal or establish that Sentinel received an observation. The
-published 0.7.0a0 package does not include it.
+historical 0.7.0a0 package does not include it.
 
 ## The missing identity link
 
@@ -161,7 +161,7 @@ unreadable output or backward clock movement. An expired file remains historical
 
 ## Consumer custody and corroboration
 
-After custody and receiver corroboration are established, development source
+After custody and receiver corroboration are established, Sentinel 0.8.0a0
 provides [offline binding migrations](configuration-epochs.md) for an existing
 journal. That separate library operation previews exact old/new configurations,
 preserves original replay epochs, and creates a separate operational config.
@@ -211,8 +211,8 @@ observed from the bound exporter; they do not prove delivery of this separate
 mapping sample. Without matching retained rows, keep the candidate uncorroborated.
 
 Unmigrated journals retain the whole-configuration digest guard. SU-03's
-[offline interface](configuration-epochs.md) is now implemented in development
-source; release and consumer adoption remain separate prerequisites. The `bind`
+[offline interface](configuration-epochs.md) is implemented in 0.8.0a0;
+consumer adoption and migration remain separate prerequisites. The `bind`
 command changes configuration only and cannot migrate a journal. Changes to
 exporter checkpoint identity remain outside the bindings-only interface. A
 separately reviewed new journal preserves the original history but does not
@@ -247,8 +247,7 @@ Consumers need semantic validation as well as JSON Schema: in particular,
 receipts. Schema shape validation alone does not establish that cross-field
 relationship, custody or freshness.
 
-Version impact: private receipt schema 1.1.0 within the unpublished 0.8.0a0
-candidate, with the original 1.0.0 schema and historical interpretation preserved.
+Version impact: private receipt schema 1.1.0 introduced with 0.8.0a0, with the original 1.0.0 schema and historical interpretation preserved.
 Existing observation/configuration/native schemas stay unchanged. Live
 collection, consumer custody, receiver corroboration and binding
 migration require independent evidence. Wiki deployment and package publication

@@ -14,11 +14,12 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 | [Project-owned web entry](guides/project-web-entry.md) | Serve inspectable project HTML while reusing packaged assets and the existing monitor. |
 | [Optional OpenRig coverage card](guides/openrig-companion.md) | Review the pinned, default-off upstream source patch and its separate activation. |
 | [Operations](guides/operations.md) | Connect the exporter, bind identities, preserve history, and troubleshoot. |
-| [MCP client setup](guides/mcp.md) | Development read-only stdio adapter, binding, limits and removal. |
+| [MCP client setup](guides/mcp.md) | Optional read-only stdio adapter, binding, limits and removal. |
 | [Specialist suite](guides/specialist-suite.md) | Select a role, retrieve a reusable prompt and evaluate bounded evidence decisions offline. |
 | [Interactive API explorer](guides/api-explorer.md) | Browse schemas and execute labeled fixture requests. |
 | [GitHub Pages](guides/github-pages.md) | Build and publish the static knowledge site. |
 | [Release preparation](guides/releasing.md) | Build and validate distributions for GitHub and PyPI. |
+| [0.8.0a0 prerelease guide](guides/release-0.8.0a0.md) | Install the namespace/setup alpha, review compatibility, migrate bindings offline and verify adoption. |
 | [0.7.0a0 prerelease guide](guides/release-0.7.0a0.md) | Configure optional GitHub/desktop sources; review published artifacts, acceptance evidence and source limits. |
 
 ## Wiki
@@ -54,7 +55,7 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 - [Source-to-UI capability audit](design/async-capability-matrix.md)
 - [Independent evidence source contract](design/evidence-sources-v3.md)
 
-Published prerelease **0.7.0a0** adds optional GitHub/desktop evidence and the coverage API; observation contract **1.1.0** and preserved simulation contract **1.0.0** remain unchanged. See the [release guide](guides/release-0.7.0a0.md) for artifact, installed-package and browser evidence and remaining limitations. The 0.6.0 and earlier records below remain historical; they do not qualify the new source domains.
+**0.8.0a0** adds explicit local namespaces, guided setup, optional MCP/TUI interfaces, portable specialist resources, private identity receipts and offline binding migrations. Consult [release acceptance](guides/release-0.8.0a0.md) for publication and verification state. Observation contract **1.1.0** and preserved simulation contract **1.0.0** remain unchanged. Earlier release records remain historical; they do not qualify later capabilities.
 
 - [0.6.0 async repair upgrade guide](guides/release-0.6.0.md)
 - [0.5.0 upgrade and release provenance](guides/release-0.5.0.md)

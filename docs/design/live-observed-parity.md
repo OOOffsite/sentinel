@@ -27,6 +27,6 @@ Desktop composition keeps controls, metrics, fleet view and evidence panels in a
 
 ## Verification and compatibility
 
-See [release acceptance](../guides/release-0.7.0a0.md) for current installed/browser checks, [historical UI verification](package-ui-verification.md) for the original 0.5.0 implementation, and [preview provenance](product-preview.md) for fictional website data and shared-renderer integrity.
+See [release acceptance](../guides/release-0.8.0a0.md) for current installed/browser checks, [historical UI verification](package-ui-verification.md) for the original 0.5.0 implementation, and [preview provenance](product-preview.md) for fictional website data and shared-renderer integrity.
 
 Project-owned HTML must be reviewed when component interfaces change. Package installation and a passing static preview do not upgrade a running receiver. Follow [operations](../guides/operations.md) for coordinated adoption and rollback.

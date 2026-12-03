@@ -3,9 +3,9 @@
 Initialize an intentionally empty observation journal. Real observations require a separately verified OpenRig/exporter setup.
 
 New to the dependency model? Start with [Sentinel and OpenRig](openrig-foundation.md).
-For the development initializer, terminal wizard and project-local skill workflow,
-follow [guided setup](guided-setup.md). The manual steps below also work with the
-published `0.7.0a0` package.
+For the initializer, terminal wizard and project-local skill workflow introduced
+in `0.8.0a0`, follow [guided setup](guided-setup.md). The manual receiver workflow
+also remains compatible with `0.7.0a0`.
 
 ## Requirements
 
@@ -23,10 +23,11 @@ sentinel-openrig --help
 sentinel-project --help
 ```
 
-The current prerelease is `0.7.0a0`; `0.6.0` is the latest release without a prerelease suffix.
-For the prerelease, install `sentinel-openrig==0.7.0a0` in the environment above.
+This guide targets the `0.8.0a0` alpha; `0.6.0` remains the latest release without
+a prerelease suffix. Install `sentinel-openrig==0.8.0a0` in the environment above;
+check [publication status](../STATUS.md) for the exact release evidence.
 
-Source-build isolation may fetch setuptools. An offline install can use `python -m pip install --no-deps --no-index /path/to/sentinel_openrig-0.7.0a0-py3-none-any.whl` after obtaining reviewed release artifacts. See the [release guide](releasing.md) for artifact verification.
+Source-build isolation may fetch setuptools. An offline install can use `python -m pip install --no-deps --no-index /path/to/sentinel_openrig-0.8.0a0-py3-none-any.whl` after obtaining reviewed release artifacts. See the [release guide](releasing.md) for artifact verification.
 
 ## Declare a small roster
 

@@ -11,10 +11,11 @@ local `.sentinel` configuration. **Project preparation is a different workflow:*
 it uses this manifest to prepare a separate set of Git worktrees and AgentSpecs.
 Neither workflow launches agents.
 
-**CLI availability:** full canonical-schema checks use the development
-`project` extra. From a reviewed source checkout, install it with
-`python -m pip install '.[project]'` (or `'.[project,tui]'` for both interfaces).
-The existing PyPI `0.7.0a0` release does not provide this extra and has older,
+**CLI availability:** full canonical-schema checks require the `project` extra,
+introduced in `0.8.0a0`. Install it with
+`python -m pip install 'sentinel-openrig[project]==0.8.0a0'`
+(or `[project,tui]` for both interfaces). For a source checkout, use `.[project]`.
+The historical `0.7.0a0` release does not provide this extra and has older,
 incomplete shape checks. The static generator validates its shipped schema
 independently. The core receiver and local `init`/`doctor` engine remain free of
 third-party Python runtime dependencies; the TUI separately requires Textual.
@@ -294,7 +295,7 @@ After saving the manifest and its supporting files:
 sentinel-project validate /path/to/definition/project.json
 ```
 
-The builder checks object shape and local policy relationships. The development
+The builder checks object shape and local policy relationships. The 0.8.0a0
 CLI requires the `project` extra and validates the manifest, fleet and mission
 against their three canonical schemas before semantic checks or preparation
 writes. It then checks actual resources and cross-file relationships: unique seats, known teams,
@@ -304,7 +305,7 @@ Do not change a safety constant merely to silence an error.
 | Symptom | Example mistake | How to correct it |
 | --- | --- | --- |
 | Invalid project ID | `"Orbit / demo"` | Use a stable slug, and keep the readable name in `title`. |
-| Project extra missing | `validate`/`prepare` reports an install hint | Install the reviewed development `project` extra; no preparation writes have occurred. |
+| Project extra missing | `validate`/`prepare` reports an install hint | Install the `project` extra for 0.8.0a0; no preparation writes have occurred. |
 | Unknown property | Adding `"namespace"` or `"model"` to the manifest | Use the documented CLI argument or OpenRig configuration surface. |
 | Invalid project resource | Missing `fleet.json`, or `"../private"` | Save the right resource beneath the manifest directory and use its relative path. |
 | Invalid pilot or lead | Lead is not in `pilot_seats`; pilot is missing from the roster | Align all three declarations using local seat slugs. |

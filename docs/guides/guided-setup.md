@@ -4,10 +4,10 @@ Start with a local configuration you can inspect, then connect evidence one sour
 at a time. The CLI, terminal interface and `sentinel-setup` skill use the same
 planning engine. You can change interfaces without changing the setup rules.
 
-**Availability:** this guide describes development source after `0.7.0a0`.
-The existing PyPI `0.7.0a0` wheel does not contain the new `sentinel-project init`,
-TUI or independent hook source. Use [getting started](getting-started.md) for the
-released manual workflow. Setup writes currently support macOS and Linux.
+**Availability:** introduced in `0.8.0a0`; see the [release record](release-0.8.0a0.md)
+for qualification and publication state. The `0.7.0a0` wheel does not contain
+`sentinel-project init`, the TUI or independent hooks. Setup writes currently
+support macOS and Linux.
 
 ## 1. Understand what you are connecting
 
@@ -20,26 +20,27 @@ your primary observation view; OpenRig remains the control authority.
 | --- | --- | --- |
 | Explore an empty monitor | Python 3.11+ and Sentinel | Configuration validates; receiver returns its project identity |
 | Observe an OpenRig fleet | OpenRig, Node.js 22/24, pinned exporter | Correct rig identity, committed observations, fresh readback |
-| Generate local setup | Development Sentinel source | Reviewed plan applied; configuration and owned files verify |
-| Use the terminal wizard | Development source with the `tui` extra | The same plan/apply workflow works in a terminal |
+| Generate local setup | Sentinel 0.8.0a0 | Reviewed plan applied; configuration and owned files verify |
+| Use the terminal wizard | Sentinel 0.8.0a0 with the `tui` extra | The same plan/apply workflow works in a terminal |
 | Retain independent Claude Code hook metadata | Optional generated project hooks | A real harness event reaches the separate hook journal |
-| Let an MCP client read Sentinel | Development source with the `mcp` extra | A configured client reads a bound local receiver |
+| Let an MCP client read Sentinel | Sentinel 0.8.0a0 with the `mcp` extra | A configured client reads a bound local receiver |
 
 Installing a package is not proof that a daemon is running. A declared seat is not
 a discovered process. A hook receipt does not prove task completion.
 
-## 2. Install the development tools
+## 2. Install the setup tools
 
-From a reviewed Sentinel source checkout:
+Create an isolated Python environment:
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install '.[tui]'
+python -m pip install 'sentinel-openrig[tui]==0.8.0a0'
 sentinel-project --help
 ```
 
-Use `python -m pip install .` if you only need the CLI/skill. The core remains
+Use `python -m pip install sentinel-openrig==0.8.0a0` if you only need the CLI/skill.
+From a reviewed source checkout, the equivalent extra is `.[tui]`. The core remains
 free of third-party Python runtime dependencies. The TUI uses the pinned
 [Textual](https://textual.textualize.io/) extra; it does not change the receiver.
 Keep this environment available: generated hook commands use this interpreter's

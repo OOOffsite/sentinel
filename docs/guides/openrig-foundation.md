@@ -4,7 +4,7 @@ Sentinel is an observability workspace above OpenRig. OpenRig runs and coordinat
 
 You can use Sentinel as your everyday **observation UI** instead of keeping the OpenRig UI open for that purpose. Native agent lifecycle, queue operations, permission prompts and other controls still belong to OpenRig. The two interfaces share an OpenRig foundation; Sentinel has its own receiver, SQLite journal, read API and presentation layer.
 
-This guide explains that relationship, the dependencies behind it, and the steps from an empty installation to a meaningful observation. It describes the **released 0.7.0a0 native observation path**. The [guided setup](guided-setup.md) and [MCP adapter](mcp.md) are separate source-development capabilities until a release includes them. A source checkout, generated configuration or successful documentation example does not establish that your fleet is connected.
+This guide explains that relationship, the dependencies behind it, and the steps from an empty installation to a meaningful observation. It covers the **0.8.0a0 native observation path**, [guided setup](guided-setup.md) and optional [MCP adapter](mcp.md). See the [release record](release-0.8.0a0.md) for qualification and publication state. A source checkout, generated configuration or successful documentation example does not establish that your fleet is connected.
 
 ## Start with the two responsibilities
 
@@ -23,7 +23,7 @@ Think of the Sentinel side as the place where evidence is read. Sentinel preserv
 | See the declared roster and retained seat observations | Sentinel dashboard | It combines declaration, mapping and freshness in an observation view. |
 | Examine what Sentinel received earlier | Sentinel history and replay | Replay selects retained observations; it does not reconstruct unseen events. |
 | Diagnose rejected, empty or accepted intake requests | Sentinel intake/coverage views | These are receiver outcomes, separate from inserted rows or producer delivery. |
-| Read Sentinel evidence from an assistant | Optional MCP development adapter | Seven bounded read tools reuse the local HTTP contracts. |
+| Read Sentinel evidence from an assistant | Optional MCP adapter | Seven bounded read tools reuse the local HTTP contracts. |
 | Configure a real project and its observation workflow | Guided setup plus the operations guide | Preparation, source connection and verification are separate steps. |
 
 “Above OpenRig” describes this responsibility boundary. It does not mean Sentinel reads OpenRig's private database, embeds every OpenRig control, or replaces the OpenRig daemon. Installing the Python package does not install or modify OpenRig.
@@ -90,8 +90,8 @@ Sentinel is distributed as a **Python package**. OpenRig and the native exporter
 | Read public documentation | A browser | Browse guides, diagrams, schemas and synthetic API examples | No receiver, journal or live fleet connection |
 | Run the core monitor | Python 3.11+ with SQLite 3.25+ support, Sentinel package | Create a configuration, serve a local dashboard, inspect an empty journal | Native source observations |
 | Observe an OpenRig fleet | Core monitor, separately installed OpenRig, Node.js 22 or 24, pinned exporter | Collect supported native metadata into one isolated journal/namespace | Verified identity bindings and deployment-specific acceptance must still be completed |
-| Prepare isolated project resources | Development `project` extra (JSON Schema validation), Git and a valid project manifest | Validate three canonical contracts and plan/apply isolated resources | Agent launch, provider access and live observation are separate; the published 0.7.0a0 CLI has older shape checks |
-| Query through MCP | A reviewed source installation with Sentinel's optional `mcp` extra, compatible MCP client, running receiver | Discover contracts and make bounded read-only tool calls | No additional collection, hooks or service controls |
+| Prepare isolated project resources | Optional `project` extra (since 0.8.0a0) (JSON Schema validation), Git and a valid project manifest | Validate three canonical contracts and plan/apply isolated resources | Agent launch, provider access and live observation are separate; the historical 0.7.0a0 CLI has older shape checks |
+| Query through MCP | Sentinel 0.8.0a0 with its optional `mcp` extra, compatible MCP client, running receiver | Discover contracts and make bounded read-only tool calls | No additional collection, hooks or service controls |
 | Add optional evidence sources | Explicit source configuration and its supported prerequisites | Retain selected GitHub jobs or a trusted local Desktop report | These reports do not become native OpenRig nodes or prove worker liveness |
 
 Python normally provides SQLite through its standard library. Check the actual interpreter used to run Sentinel if SQLite support or its version is uncertain. Git is needed for source checkout, the documented exporter checkout and project worktree preparation; it is not itself the telemetry transport.
@@ -131,11 +131,11 @@ Use a small isolated trial first. Keep the same project, namespace, configuratio
 
 Choose the intended OpenRig rig and the project whose work it represents. Record the authoritative daemon source URL and immutable materialized rig identity. Use OpenRig's supported inspection commands for the installed version. A human-readable rig name, repository folder or Codex chat ID is not a substitute for an immutable native node or rig ID.
 
-Decide whether the trial may see daemon-wide queue metadata. The exporter's `--rig` seat filter does not necessarily scope every queue measurement to the same rig. If strict project separation is required, use the appropriate isolated daemon arrangement and verify that boundary. The released Sentinel receiver has one project and namespace per configuration; the shared namespaced server is planned work.
+Decide whether the trial may see daemon-wide queue metadata. The exporter's `--rig` seat filter does not necessarily scope every queue measurement to the same rig. If strict project separation is required, use the appropriate isolated daemon arrangement and verify that boundary. Each receiver configuration binds one project and namespace. Since 0.8.0a0, an [explicit local registry](../design/namespace-vertical-slice.md) can serve two through eight such configurations with separate journals; it does not add remote authentication or project-scoped upstream queues.
 
 ### 2. Install Sentinel in an isolated Python environment
 
-The [getting-started guide](getting-started.md) gives both source and prerelease installation routes. Choose one route and keep the interpreter/environment explicit. For the released native path, the current prerelease is `sentinel-openrig==0.7.0a0`.
+The [getting-started guide](getting-started.md) gives both source and prerelease installation routes. Choose one route and keep the interpreter/environment explicit. This guide targets `sentinel-openrig==0.8.0a0`; check its publication record before installing.
 
 After installation, run `sentinel-openrig --help` and `sentinel-project --help`. The first command operates the observation configuration and receiver; the second validates and prepares project declarations. Installing a package has not yet created a fleet, registered a node or started the receiver.
 

@@ -6,11 +6,11 @@ Use this page to look up a command after following [guided setup](../guides/guid
 
 | Entry point | Purpose | Source equivalent | Availability |
 | --- | --- | --- | --- |
-| `sentinel-openrig` | Configure and serve the local observation receiver | `python tools/sentinel.py` | Released core; `--hook-dir` and `config-migration` are development |
-| `sentinel-project` | Project setup and isolated fleet preparation | `python tools/bootstrap.py` | `validate`/`prepare` released; guided commands are development |
-| `sentinel-mcp` | Read an existing local receiver over MCP stdio | `python tools/mcp_server.py` | Development, optional `mcp` extra |
+| `sentinel-openrig` | Configure and serve the local observation receiver | `python tools/sentinel.py` | Core; `--hook-dir` and `config-migration` added in 0.8.0a0 |
+| `sentinel-project` | Project setup and isolated fleet preparation | `python tools/bootstrap.py` | Guided commands added in 0.8.0a0; validation requires `project` extra |
+| `sentinel-mcp` | Read an existing local receiver over MCP stdio | `python tools/mcp_server.py` | Since 0.8.0a0, optional `mcp` extra |
 
-New guided commands and independent hooks are not in the existing PyPI `0.7.0a0` wheel. `COMMAND --help` describes the version in your active environment. Examples below do not execute until you run them.
+Guided commands, binding migration, MCP and independent hooks require 0.8.0a0. See its [release record](../guides/release-0.8.0a0.md) for publication state. `COMMAND --help` describes the version in your active environment. Examples below do not execute until you run them.
 
 ## sentinel-openrig
 
@@ -18,7 +18,7 @@ New guided commands and independent hooks are not in the existing PyPI `0.7.0a0`
 | --- | --- | --- | --- |
 | `init` | `--config`, `--namespace`, `--project-id`, `--title`, `--roster` | `--ttl` (90 seconds) | Creates a new config; no overwrite. |
 | `bind` | `--config`, `--node`, `--seat` | None | Adds a unique verified identity binding. |
-| `serve` | `--config`, `--db` | `--port` (8766), `--unh-overlay`, `--public-origin`, `--web-entry`, `--evidence-config`, `--hook-dir` (development) | Starts the foreground loopback receiver and read UI; optional source collection requires explicit configuration. |
+| `serve` | `--config`, `--db` | `--port` (8766), `--unh-overlay`, `--public-origin`, `--web-entry`, `--evidence-config`, `--hook-dir` (since 0.8.0a0) | Starts the foreground loopback receiver and read UI; optional source collection requires explicit configuration. |
 | `materialize-entry` | `--output` | None | Creates a new project-owned HTML entry; no overwrite or runtime start. |
 
 ### Create a receiver configuration: init
@@ -47,7 +47,7 @@ its persisted interpretation.
 
 ### Migrate existing bindings: config-migration
 
-**Development.** Available in reviewed source, not the published 0.7.0a0 wheel.
+**Since 0.8.0a0.** Unchanged bindings do not require migration.
 `preview` takes a complete replacement mapping, not a patch. For example, save
 this synthetic mapping as `desired-bindings.json`, replacing the placeholder
 with an independently verified exported ID and an existing roster seat:
@@ -119,7 +119,7 @@ when continuing the same history. Optional source flags have separate effects:
 | Flag | Meaning |
 | --- | --- |
 | `--evidence-config FILE` | Explicit GitHub/desktop source collection; see configuration below |
-| `--hook-dir DIR` | Development read-only hook journal endpoint; no capture thread or SSE invalidation |
+| `--hook-dir DIR` | Since 0.8.0a0: read-only hook journal endpoint; no capture thread or SSE invalidation |
 | `--web-entry FILE` | Select a validated project-owned HTML entry |
 | `--public-origin URL` | Explicit loopback HTTP origin for forwarding; no trusted forwarded headers |
 | `--unh-overlay` | Opt in to the documented local overlay |
@@ -132,8 +132,8 @@ sentinel-openrig materialize-entry --output project-monitor.html
 
 Writes one new project-owned entry and starts nothing. It refuses overwrite.
 
-TTL must be 10–600 seconds. Released journals bind the complete configuration.
-Development source supports explicit offline binding epochs; broader identity
+TTL must be 10–600 seconds. Unmigrated journals bind the complete configuration.
+Since 0.8.0a0, explicit offline binding epochs are supported; broader identity
 changes remain outside that interface. `bind` refuses reused nodes or seats.
 
 `--web-entry` selects one bounded, regular UTF-8 HTML file created with `materialize-entry`. Assets remain packaged; no directory is exposed. The default is the installed entry. See [project-owned web entry](../guides/project-web-entry.md) for the exact inert integration hook, source/response hashes and adoption boundaries.
@@ -245,7 +245,7 @@ capture handling preserve this narrower trust model. See the
 
 ### Preview or apply local initialization: init
 
-**Development.** One engine powers this command, the terminal interface and the
+**Since 0.8.0a0.** One engine powers this command, the terminal interface and the
 setup skill. Omit `--apply` to inspect the plan without writes.
 
 ```bash
@@ -279,7 +279,7 @@ Plan output includes `suite_inventory` independently of whether any file changes
 
 ### Install instruction resources only: resources
 
-**Development.** For an existing custom integration, preview the full suite with
+**Since 0.8.0a0.** For an existing custom integration, preview the full suite with
 independent skill targets and no receiver or hook initialization:
 
 ```bash
@@ -316,7 +316,7 @@ metadata](../guides/specialist-suite.md#existing-custom-integrations).
 sentinel-project tui --repo /path/to/project
 ```
 
-**Development, `tui` extra.** Configure → Preview → Apply plan → Verify. Keyboard:
+**Since 0.8.0a0, `tui` extra.** Configure → Preview → Apply plan → Verify. Keyboard:
 Tab/Shift-Tab moves focus, Enter activates controls, Ctrl+P previews, Ctrl+Q exits.
 The Review tab keeps the exact plan readable in a small terminal. Field changes
 invalidate a preview. No action is applied merely by opening the TUI.
@@ -339,10 +339,10 @@ receiver setup or reading hooks.
 sentinel-project hooks --repo /path/to/project --limit 20
 ```
 
-**Development.** Limit defaults to 100, range 1–250. Reads the local independent
+**Since 0.8.0a0.** Limit defaults to 100, range 1–250. Reads the local independent
 hook contract, not OpenRig seat activity. No journal is created/pruned during read.
 See [hook schema](../../contracts/hook-evidence.schema.json) and
-[HTTP equivalent](api.md#independent-hook-evidence--development).
+[HTTP equivalent](api.md#independent-hook-evidence--since-080a0).
 
 ### Preview or apply removal: remove
 
@@ -363,11 +363,11 @@ them rather than removing their profile metadata.
 sentinel-project validate project.json
 ```
 
-The development CLI requires the optional `project` extra: install reviewed
-source with `python -m pip install '.[project]'`. It validates all three canonical
+Since 0.8.0a0, this CLI requires the optional `project` extra: install
+`python -m pip install 'sentinel-openrig[project]==0.8.0a0'`. It validates all three canonical
 JSON Schemas before checking resource references, roster membership, policy and
 mission ordering. Missing dependencies, unknown keys and fractional integer
-settings fail before preparation writes. The published `0.7.0a0` command has older
+settings fail before preparation writes. The historical `0.7.0a0` command has older
 shape checks and no `project` extra. Preparation validity remains separate from
 runtime adoption.
 
@@ -378,7 +378,7 @@ sentinel-project prepare project.json --repo /path/to/clean/repository \
   --output /path/to/new/fleet-directory --namespace orbit-local --fleet pilot
 ```
 
-The development `project` extra is required as for `validate`. `--fleet` is
+The `project` extra is required as for `validate`. `--fleet` is
 `pilot` (default) or `full`; `--port` overrides the manifest.
 Output must be new and separate from a clean Git checkout. Add `--apply` to create
 reviewed worktrees, AgentSpecs and configuration. Preparation never launches
@@ -394,7 +394,7 @@ need no receiver read; read tools verify coverage identity and epoch. See the
 [MCP mode matrix](mcp.md#receiver-modes) for the five supported shared projections
 and unavailable shared intake/evidence.
 
-**Development, `mcp` extra.** The stdio server exposes seven bounded read tools
+**Since 0.8.0a0, `mcp` extra.** The stdio server exposes seven bounded read tools
 and static contract resources. It does not initialize projects, install hooks,
 launch agents or forward SSE. Follow the [MCP installation guide](../guides/mcp.md)
 and [tool reference](mcp.md) for exact receiver/project/namespace arguments.

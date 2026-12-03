@@ -42,7 +42,7 @@ node "$RUN_DIR/sentinel/exporter/telemetry-otlp.mjs" \
 
 Clone once; subsequent runs use the same pinned checkout. The illustrated flags are example settings; select values for your verified deployment. For a prepared project, use its generated `exporter-plan.json`. Preserve checkpoint-bound flags on restart. These commands are documented setup, not evidence that interoperability was executed in this release preparation.
 
-### Shared receiver endpoint — development source
+### Shared receiver endpoint — introduced in 0.8.0a0
 
 With an explicitly configured shared receiver, keep a separate exporter and
 checkpoint for each registered namespace. Use this endpoint in the command above:
@@ -75,9 +75,9 @@ increment. Polling success is not proof that the upstream source is healthy.
 
 Confirm exported immutable node IDs from authoritative host evidence, including pseudonymized IDs when enabled. Leave nodes unmapped if correlation cannot be verified.
 
-Development source adds an opt-in [private exporter identity receipt](../design/exporter-identity-receipts.md)
+Sentinel 0.8.0a0 adds an opt-in [private exporter identity receipt](../design/exporter-identity-receipts.md)
 to the existing native wrapper. It provides a separate mapping sample using the
-checkpoint's effective pseudonymization mode. It is not in published 0.7.0a0.
+checkpoint's effective pseudonymization mode.
 Imported JSON alone is unverified; compare producer custody and receiver history
 before accepting a mapping. The receipt neither applies a binding nor proves
 delivery of the corresponding source sample.
@@ -97,11 +97,12 @@ sentinel-openrig bind --config "$RUN_DIR/sentinel/config.json" \
 
 Configure known bindings before creating the first journal. If a journal already exists, stop the receiver, preserve its old configuration/history, and plan a new journal or explicit migration before changing bindings. The receiver refuses changed journal configuration; `bind` does not migrate stored data.
 
-Existing-journal binding migration (SU-03) remains planned, not implemented.
-The documented new-journal alternative requires a separate reviewed plan and
-preserves the original journal/configuration; it does not update historical
-bindings. Identity receipt or stopped-journal readback cannot substitute for
-that missing migration operation.
+Since 0.8.0a0, [offline binding migration](#change-bindings-in-an-existing-journal)
+can change verified node-to-seat bindings while preserving historical
+interpretation. Preview the exact plan, stop every writer through its existing
+owner, and retain the operation artifacts before committing. An identity receipt
+does not perform this migration. Broader identity changes still require a
+separate reviewed plan.
 
 ## Inspect independent signals
 
@@ -166,7 +167,7 @@ counter. A failed response write can leave committed data uncounted. See the
 [intake scope and limits](../reference/api.md#receiver-intake-counts--available-since-060).
 Do not alter checkpoint identity or reset history to force visible advancement.
 
-## Change bindings in an existing journal — development
+## Change bindings in an existing journal
 
 The [offline binding migration](../design/configuration-epochs.md) creates a
 separate operational config and preserves historical cursor interpretation.

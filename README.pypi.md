@@ -6,7 +6,7 @@
 
 Sentinel receives a defined OTLP HTTP JSON subset from the existing upstream exporter, retains allowlisted metadata in SQLite, and serves a loopback dashboard and read API. It distinguishes observed activity, declared topology, and simulation. Missing or stale evidence remains unknown.
 
-This is a **Python package** for Python 3.11 or newer, with no third-party Python runtime dependencies. Its commands are `sentinel-openrig` and `sentinel-project`.
+This is a **Python package** for Python 3.11 or newer, with no third-party core Python runtime dependencies. Its commands are `sentinel-openrig` and `sentinel-project`; the optional `mcp` extra adds the `sentinel-mcp` adapter.
 
 **Actual fleet telemetry requires a separately installed OpenRig system and the pinned upstream exporter running on Node.js 22/24.** These integration prerequisites are not installed by pip. Sentinel can initialize configuration and show an empty monitor without them.
 
@@ -19,24 +19,43 @@ This is a **Python package** for Python 3.11 or newer, with no third-party Pytho
 - Optionally project retained native transport receipts and rig-scoped health metadata through the additive v2 API, with explicit coverage limits.
 - Retain metadata without prompts, transcripts, or message bodies.
 - Validate project declarations and review plans for isolated worktrees and AgentSpecs.
+- Serve two through eight explicitly registered local namespaces with isolated journals and a shared dashboard.
+- Preview project-local setup, portable instruction resources and optional independent Claude Code hooks.
+- Migrate verified bindings offline through recoverable configuration epochs while preserving historical replay.
+- Let an explicitly configured MCP client read supported projections through the optional stdio adapter.
 
 OpenRig remains the agent and queue authority. Sentinel does not launch agents or enqueue work. The separate legacy simulation never substitutes for real observations, and the current observation API does not establish directed messages between agents.
 
 ## Installation
 
-Use a project-local environment for the published release:
+Use a project-local environment for the **0.8.0a0 alpha prerelease**:
 
-Version **0.7.0a0** is the published alpha prerelease. It adds optional project-bound GitHub job and desktop turn evidence, independent source revisions and a coverage API for OpenRig integration. Sources are off unless configured; selected job success does not establish workflow or release success, and reported desktop turns do not establish agent liveness or task acceptance. Back up an existing journal before its first open: additive internal projections are built once without rewriting observation rows.
+This version adds local namespace selection, guided setup, portable resources,
+MCP reads, private exporter identity receipts and offline binding migrations.
+Existing optional GitHub/desktop sources remain separate evidence domains;
+shared mode does not yet expose every single-project source. Back up an existing
+journal before upgrading. Changing bindings requires the explicit migration
+workflow; package installation alone does not migrate them or restart a service.
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install sentinel-openrig==0.7.0a0
+python -m pip install sentinel-openrig==0.8.0a0
 sentinel-openrig --help
 sentinel-project --help
 ```
 
-The source checkout currently identifies itself as the unreleased **0.8.0a0** shared-namespace candidate, including the prior recovery-observer work. Install it only from a reviewed checkout with `python -m pip install .`; it is not available from PyPI, GitHub Releases, or the published documentation site. To use a downloaded published wheel without resolving dependencies, run `python -m pip install --no-deps --no-index /path/to/sentinel_openrig-0.7.0a0-py3-none-any.whl`.
+Select optional dependencies deliberately:
+
+```bash
+python -m pip install 'sentinel-openrig[mcp,tui,project]==0.8.0a0'
+```
+
+`mcp` supplies the stdio adapter, `tui` supplies the Textual setup interface, and
+`project` supplies full project-manifest schema checks. For an offline core
+installation, use `python -m pip install --no-deps --no-index /path/to/sentinel_openrig-0.8.0a0-py3-none-any.whl`
+after verifying the release checksums. Optional dependencies must be provided
+separately in an offline environment.
 
 Git is needed for project preparation. No upstream binary or exporter is vendored.
 
@@ -50,10 +69,17 @@ Source, issues, release assets, and documentation are maintained in [OOOffsite/s
 - [API and contracts](https://github.com/OOOffsite/sentinel/tree/main/docs/reference)
 - [Status and verification limits](https://github.com/OOOffsite/sentinel/blob/main/docs/STATUS.md)
 - [Release notes](https://github.com/OOOffsite/sentinel/blob/main/CHANGELOG.md)
+- [0.8.0a0 upgrade guide](https://github.com/OOOffsite/sentinel/blob/main/docs/guides/release-0.8.0a0.md)
 
 ## Compatibility and boundaries
 
-The unpublished **0.7.1a0** source candidate and published **0.7.0a0** remain **alpha software**. Observation contract **1.1.0** and simulation contract **1.0.0** remain separate. OpenRig documentation was reviewed at **0.7.21**; verify the actual installed CLI and exact exporter commit `1beecce96befec880a93f60b11d83b44d7347620` before production use.
+**0.8.0a0 remains alpha software.** Observation/configuration contract **1.1.0**
+and simulation contract **1.0.0** remain separate. OpenRig compatibility is pinned
+to **0.7.21** and exporter commit `1beecce96befec880a93f60b11d83b44d7347620`;
+verify the actual installed pairing before production use. An explicitly
+epoch-migrated journal rejects older receiver startups. Reversing bindings adds
+an inverse epoch and preserves later observations; it does not downgrade the
+journal format or restore an older backup over new evidence.
 
 The receiver binds to loopback and trusts the local OS account. It is not an authenticated remote gateway. A received observation is not proof of source reachability or complete history. The 128-seat implementation ceiling is not a validated capacity claim. Retention, remote security, and sustained throughput remain future work.
 

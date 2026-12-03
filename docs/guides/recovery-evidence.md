@@ -1,6 +1,6 @@
 # Inspect UNH recovery evidence
 
-The unreleased `0.7.1a0` source candidate can perform an explicitly requested, bounded inspection of the existing UNH service manager's recovery receipts and durable state. This command is not part of the released `0.7.0a0` package. The result is a read-only `sentinel.recovery-evidence/1` JSON projection for one exact project and an allowlist of services. It describes what the manager reported at the original observation time.
+Sentinel `0.8.0a0` includes an explicitly requested, bounded inspection of the existing UNH service manager's recovery receipts and durable state. This command was developed after `0.7.0a0`; it is not present in that earlier release. The result is a read-only `sentinel.recovery-evidence/1` JSON projection for one exact project and an allowlist of services. It describes what the manager reported at the original observation time.
 
 This implementation adds a one-shot inspection command. **There is no automatic server or UI registration yet**, no polling thread, exporter, journal writer, recovery controller, or background collection. Existing evidence-v3 and other observation contracts remain unchanged. Passing isolated fixture tests establishes implementation compatibility with the pinned contract; it does not establish UNH adoption, current process liveness, or a successful live recovery.
 

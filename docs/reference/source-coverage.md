@@ -8,7 +8,8 @@ Sentinel's normalizer, to the projection a reader can actually query.
 **Review basis: 2026-11-30, source inspection.** The compatibility audit inspected
 the exact OpenRig/exporter revisions below and existing test sources. It did not
 rerun those tests, activate a collector or establish live project coverage.
-Development features are identified explicitly. Consult [status and readiness](../STATUS.md)
+Hooks, MCP and private identity receipts were subsequently included in the
+0.8.0a0 checkpoint; the source-review evidence below retains its original date. Consult [status and readiness](../STATUS.md)
 and the relevant release record for distribution and executed-test evidence;
 a package version, source commit and active deployment are different facts.
 
@@ -160,15 +161,15 @@ does not match the reviewed allowlist; do not silently broaden the contract.
 | Native missions | Declared-total metadata and explicit unsupported reason | No verified project-bound mission rows or accepted-work index. A schema permitting `native_mission_index` does not mean the current adapter emits it. |
 | Selected GitHub evidence | Exact selected repository/commit/workflow/run/attempt job outcomes | Separate evidence-v3 binding and revision. Not the whole workflow verdict, release acceptance or artifact verification. |
 | Desktop reports | Explicitly selected, separately trusted reported-turn metadata | Report capture age differs from adapter read/receipt time. No automatic OpenRig node ownership, process liveness or native Desktop collection is implied. |
-| Independent Claude Code hooks — development | Lifecycle/tool-category receipts, including reported failure events, under source `claude-code.project-hooks`, schema `sentinel.hook-evidence/1` | Separate project-local journal. No prompt/transcript/raw tool arguments; no native OpenRig identity or accepted-work claim. **No MCP hook-read tool exists.** |
+| Independent Claude Code hooks — since 0.8.0a0 | Lifecycle/tool-category receipts, including reported failure events, under source `claude-code.project-hooks`, schema `sentinel.hook-evidence/1` | Separate project-local journal. No prompt/transcript/raw tool arguments; no native OpenRig identity or accepted-work claim. **No MCP hook-read tool exists.** |
 
 The [native adapter][native-adapter] validates a strict native payload separately
 from ordinary observation history. Snapshot v2 carries its latest retained
 sample with admission and freshness state, including when that sample is
 inadmissible; it does not fall back to an older success. GitHub/Desktop follow the [independent source contract](../design/evidence-sources-v3.md),
-not the OpenRig exporter pin. Development hooks have their own
+not the OpenRig exporter pin. Independent hooks have their own
 [schema](../../contracts/hook-evidence.schema.json) and
-[read route](api.md#independent-hook-evidence--development); they require explicit
+[read route](api.md#independent-hook-evidence--since-080a0); they require explicit
 configuration. Their seven-day/2,000-receipt buffer expires records on writes,
 has no archive, and does not advance observation/evidence-v3 cursors or SSE.
 
@@ -178,7 +179,7 @@ This table covers the audited observation pipeline and the explicitly separate
 sources discussed here. It is not an exhaustive catalog of every development
 API or a claim about integrations owned by another source adapter.
 
-| Projection | HTTP surface | MCP development tool | Interpretation |
+| Projection | HTTP surface | MCP tool (since 0.8.0a0) | Interpretation |
 | --- | --- | --- | --- |
 | Receiver/journal status | `/api/v1/status` | `sentinel_status` | Receiver identity and retained state; not source reachability. |
 | Declared seats | `/api/v1/roster` | `sentinel_roster` | Planned membership, not discovered activity. |
@@ -187,7 +188,7 @@ API or a claim about integrations owned by another source adapter.
 | Receiver intake outcomes | `/api/v2/intake` | `sentinel_intake` | Current-process request outcomes; not source event history or new-row counts. |
 | Compact coverage | `/api/v3/coverage` | `sentinel_coverage` | Configured/observed/bound counts, identity and selected independent-source summaries; not every OpenRig capability. |
 | GitHub/Desktop evidence | `/api/v3/evidence` | `sentinel_evidence` | Separate source bindings and independent evidence revision/replay. |
-| Independent hook receipts — development | `/api/v3/hooks` | None | Explicit `--hook-dir` read, limit 1–250; absent route when unconfigured. No replay/SSE contract. |
+| Independent hook receipts — since 0.8.0a0 | `/api/v3/hooks` | None | Explicit `--hook-dir` read, limit 1–250; absent route when unconfigured. No replay/SSE contract. |
 | Change notifications | `/api/v2/events`, optional `/api/v3/events` | None | Committed-counter invalidation followed by readback; no durable event delivery or upstream stream forwarding. |
 
 The [MCP adapter](mcp.md) has seven fixed tools, stdio transport and allowlisted
@@ -243,7 +244,7 @@ bounded lifetime journal growth, archival storage or production capacity.
 | Intake errors; cursor does not advance | Namespace/service mismatch, unsupported data, changed exporter instance/native configuration, unavailable journal | Read fixed intake codes. Preserve checkpoint/journal identity; do not delete them to suppress a mismatch. |
 | `/v1/traces` is 404 | Unsupported receiver signal | Use the reviewed `logs,metrics` plan. This does not prove the source produced no recorded intervals. |
 | Observed node is `unmapped` | No verified node→seat binding; exported node key may be pseudonymous | Inspect the actual metadata key and reviewed binding configuration. Do not substitute its display name. |
-| Raw registration ID differs from exported ID | Checkpoint enables seat pseudonymization | Development source can prepare a [private mapping receipt](../design/exporter-identity-receipts.md); require producer custody and independent receiver-history corroboration. |
+| Raw registration ID differs from exported ID | Checkpoint enables seat pseudonymization | Sentinel 0.8.0a0 can prepare a [private mapping receipt](../design/exporter-identity-receipts.md); require producer custody and independent receiver-history corroboration. |
 | Running presence; activity/input unknown | Missing field/authority, unfamiliar enum, stale/null series, ambiguous one-hot or clock admission | Inspect source/receipt times and the latest per-field rows. Do not label it idle or reuse an older good value. |
 | Native waiting/stale while observations advance | Native disabled, seat cadence not due, pending replay priority, bounded read/export failure or admission/TTL | Compare native sample/receipt/admission separately from observation cursor. A failed optional delivery need not create a new native sample. |
 | Fresh native wrapper; domain unavailable | Version/scope/boot check failed, response invalid, or domain read failed | Read domain state/reason, then correct the reviewed pairing. Fresh receipt is not successful source assessment. |

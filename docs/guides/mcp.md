@@ -1,18 +1,17 @@
 # Connect an MCP client to Sentinel
 
-The development MCP adapter gives agents read-only access to a running Sentinel
-receiver through seven tools, reusable prompts and static schema/suite resources. It uses the official
-Python MCP SDK over stdio. The released 0.7.0a0 package does not include this
-adapter; use a reviewed source checkout until the 0.8 release milestone is
-qualified and published. This work does not by itself qualify that milestone.
+The optional MCP adapter, introduced in **0.8.0a0**, gives agents read-only access
+to a running Sentinel receiver through seven tools, reusable prompts and static
+schema/suite resources. It uses the official Python MCP SDK over stdio. See the
+[release record](release-0.8.0a0.md) for qualification and publication state.
 
 ## Install the optional extra
 
-From the reviewed checkout, create an isolated environment:
+Create an isolated environment:
 
 ```sh
 python3 -m venv .venv-mcp
-.venv-mcp/bin/python -m pip install '.[mcp]'
+.venv-mcp/bin/python -m pip install 'sentinel-openrig[mcp]==0.8.0a0'
 .venv-mcp/bin/sentinel-mcp --help
 ```
 
@@ -27,7 +26,7 @@ mode described below; it never discovers or guesses a receiver mode.
 
 ## Register the stdio command
 
-Development [full-suite setup](specialist-suite.md#prepare-an-optional-mcp-entry)
+[Full-suite setup](specialist-suite.md#prepare-an-optional-mcp-entry)
 can prepare `.sentinel/mcp.json` as a project-owned review fragment with this
 binding. It does not register the server in a client, install this extra or run
 the command. Use the actual client's project-local registration format separately.
@@ -87,8 +86,7 @@ GitHub/Desktop evidence endpoint; those two MCP tools return
 `endpoint_unavailable`. An older shared receiver without coverage also fails
 closed. There is no fallback to unscoped routes or another namespace.
 
-These are development source capabilities, not claims about an installed client
-or published package. See the [namespace slice](../design/namespace-vertical-slice.md)
+Receiver support does not establish registration or adoption in an MCP client. See the [namespace slice](../design/namespace-vertical-slice.md)
 and [mode matrix](../reference/mcp.md#receiver-modes).
 
 ## Choose a reusable prompt

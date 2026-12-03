@@ -2,8 +2,8 @@
 
 The package version, observation contract, initialization contract, and preserved simulation format are separate versioned surfaces. Documentation changes do not migrate runtime journals.
 
-The published prerelease is **0.7.0a0**, including the additive v3 source contracts
-below. See the [release acceptance record](../guides/release-0.7.0a0.md). Older
+This catalog covers **0.8.0a0**, including the preserved v3 source contracts
+below. See the [release acceptance record](../guides/release-0.8.0a0.md) for publication state. Older
 contract numbers remain correct because package and wire versions are independent.
 
 ## Module and observation contract 1.1.0
@@ -22,7 +22,7 @@ contract numbers remain correct because package and wire versions are independen
 | [TypeScript types](../../contracts/types.d.ts) | Consumer declarations. |
 | [Interactive OpenAPI explorer](../../site/api/index.html) · [Raw OpenAPI](../../contracts/openapi.json) | Rendered HTTP routes, schemas and fixture request testing. |
 
-## Journal configuration migration — development source
+## Journal configuration migration — introduced in 0.8.0a0
 
 The closed [migration schema](../../contracts/journal-config-migration.schema.json)
 defines offline plans, receipts and reconciliation. Its [epoch semantics](../design/configuration-epochs.md)
@@ -31,7 +31,7 @@ Only bindings may change; observation/configuration wire schemas remain 1.1.0.
 Opt-in migrated journals use a format marker that older receivers refuse.
 This contract is not a hot-reload, exporter checkpoint or service-control API.
 
-## Private exporter identity receipt — development source
+## Private exporter identity receipt — introduced in 0.8.0a0
 
 The additive [receipt schema 1.1.0](../../contracts/exporter-identity-receipt-v1.1.schema.json)
 describes a private, separate raw/exported-ID mapping sample. It is not an OTLP
@@ -41,7 +41,7 @@ a complete response with exactly 64 mappings. The
 [historical 1.0 schema](../../contracts/exporter-identity-receipt.schema.json)
 remains unchanged, including its partial-at-64 interpretation. Consumers must
 explicitly adopt 1.1; a source contract pin does not authenticate an invocation.
-The existing published 0.7.0a0 package does not include this feature.
+The historical 0.7.0a0 package does not include this feature.
 
 ## Project initialization 1.0.0
 

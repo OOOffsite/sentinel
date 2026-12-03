@@ -1,6 +1,6 @@
 # MCP tools and resources
 
-Development interface; see [installation and limits](../guides/mcp.md),
+Optional interface introduced in 0.8.0a0; see [installation and limits](../guides/mcp.md),
 [architecture](../design/mcp-architecture.md) and [verification](mcp-verification.md).
 The existing v1/v2/v3 HTTP contracts are unchanged.
 
@@ -62,7 +62,7 @@ tool's linked contract.
     "project_id": "fixture",
     "namespace": "fixture",
     "epoch": "fixture-epoch",
-    "module_version": "0.7.0a0"
+    "module_version": "0.8.0a0"
   },
   "data": [{"seat": "dev.lead", "team": "dev", "runtime": "codex"}]
 }

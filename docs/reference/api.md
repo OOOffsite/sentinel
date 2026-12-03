@@ -40,9 +40,9 @@ Executable scripts must come from the same origin; inline JavaScript is not perm
 
 History limits are 1–500. Cursors are nonnegative integers and can have holes. A status response does not prove the source is reachable. Snapshot communication is explicitly unavailable.
 
-## Shared namespace reads — development source
+## Shared namespace reads — since 0.8.0a0
 
-The `0.8.0a0` source candidate includes an explicit shared receiver. It uses one
+Sentinel `0.8.0a0` includes an explicit shared receiver. It uses one
 journal per registered namespace and preserves the existing response schemas.
 Start it through the [namespace CLI](../design/namespace-vertical-slice.md);
 the published single-project receiver does not infer this mode.
@@ -76,7 +76,7 @@ to demonstrate the same paths without contacting a live receiver.
 
 `POST /v1/logs` and `POST /v1/metrics` accept only the allowlisted exporter scope-v1 OTLP HTTP JSON subset from the configured namespace and bound exporter instance. Maximum body: 2 MiB. No protobuf, compression, or traces. This is not a general OTLP collector.
 
-In the development shared receiver, use
+In the shared receiver, use
 `POST /namespaces/{namespace}/v1/logs` and
 `POST /namespaces/{namespace}/v1/metrics`. The pinned exporter requires the
 configured endpoint to end in `/v1/logs` and derives the metrics sibling from
@@ -260,7 +260,7 @@ Read the [0.7.0a0 guide](../guides/release-0.7.0a0.md),
 feature. Endpoint implementation is separate from final acceptance or publication.
 
 
-## Independent hook evidence — development
+## Independent hook evidence — since 0.8.0a0
 
 `GET /api/v3/hooks?limit=20` reads the explicitly configured `--hook-dir` journal.
 Limit defaults to 100 and must be an integer from 1 through 250; duplicate,

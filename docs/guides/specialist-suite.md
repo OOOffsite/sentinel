@@ -4,7 +4,7 @@ Use the suite to help an assistant inspect one namespace, explain evidence gaps,
 preview monitoring setup or review a proposed integration. It reuses Sentinel's
 existing tools and contracts. It does not create a second agent controller.
 
-This is **source development for the 0.8.0a0 candidate**. Source files, packaged
+The suite is introduced in **0.8.0a0**; see the [release record](release-0.8.0a0.md) for qualification and publication state. Source files, packaged
 resources, client registration, project adoption and live telemetry are separate
 steps. Catalog/MCP retrieval does not install anything. The explicit project
 installation below writes reviewed local files; it does not register a host
@@ -210,7 +210,7 @@ client registration and actual observation remain separate acceptance steps.
 
 ### Existing custom integrations
 
-**Development source.** Use `resources` to install instruction resources into an
+**Since 0.8.0a0.** Use `resources` to install instruction resources into an
 existing project without initializing a receiver. Select each skill destination
 explicitly on the first preview; these targets are independent of hook support.
 
@@ -277,7 +277,7 @@ implemented.
 
 Resource validity, harness discovery, client registration and live telemetry are
 separate checks. This command neither invokes an executable nor connects to a
-receiver, and it makes no runtime adoption claim. It is not in the published
+receiver, and it makes no runtime adoption claim. It is not in the historical
 `0.7.0a0` wheel.
 
 ### Source verification

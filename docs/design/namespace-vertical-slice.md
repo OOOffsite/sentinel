@@ -1,8 +1,9 @@
-# Namespace vertical slice — 0.8.0a0 candidate
+# Namespace vertical slice — 0.8.0a0
 
-This design record scopes the first shared-server implementation checkpoint. It
-is source work only: it is not a release, a deployment, a service declaration,
-or permission to register a real project.
+This design record scopes the first shared-server implementation checkpoint.
+See the [0.8.0a0 release record](../guides/release-0.8.0a0.md) for qualification
+and publication state. A design or package does not establish project adoption
+or authorize a service transition.
 
 ## Decision
 

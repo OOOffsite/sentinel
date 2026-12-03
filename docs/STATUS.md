@@ -1,6 +1,22 @@
 # Status and readiness
 
-Last reviewed: **2026-11-30 (America/New_York)**. **0.7.0a0 is published as an alpha prerelease on GitHub and PyPI.** Tag `v0.7.0a0` identifies `ea62f1e2e51403549050890115fd6adb4debde98`; all ten GitHub asset digests and both PyPI package hashes match the [publication record](guides/releasing.md#070a0-publication-record). GitHub's latest non-prerelease route remains **v0.6.0**.
+Last reviewed: **2026-12-03**. **0.8.0a0 is a release candidate; publication is
+pending.** The latest published prerelease remains **0.7.0a0**, and GitHub's
+latest non-prerelease remains **0.6.0**. Candidate version metadata is not a
+published package pin.
+
+The [0.8.0a0 guide](guides/release-0.8.0a0.md) covers explicit local namespaces
+and the rich shared dashboard, guided setup/TUI and optional metadata hooks,
+read-only MCP and portable resources, private identity receipts, offline binding
+epochs and one-shot recovery evidence. Final source/installed-wheel CI, artifact
+hashes, GitHub/PyPI publication and fresh index installation remain pending in
+the [release preparation record](guides/releasing.md#080a0-release-preparation).
+Each consumer's installation, ownership, migration and live observation require
+separate evidence.
+
+## Published 0.7.0a0 baseline
+
+**0.7.0a0 is published as an alpha prerelease on GitHub and PyPI.** Tag `v0.7.0a0` identifies `ea62f1e2e51403549050890115fd6adb4debde98`; all ten GitHub asset digests and both PyPI package hashes match the [publication record](guides/releasing.md#070a0-publication-record). GitHub's latest non-prerelease route remains **v0.6.0**.
 
 The prerelease adds default-off GitHub and desktop sources, independent evidence revisions, and a coverage API. Final source and installed local checks pass 153 Python and 117 Node tests with no skips; all 61 runtime files match the final CI wheel. [Source CI](https://github.com/OOOffsite/sentinel/actions/runs/46400210717) and the [release build and Linux Python 3.11–3.14 wheel matrix](https://github.com/OOOffsite/sentinel/actions/runs/46400216388) passed. See the [qualified acceptance record](guides/release-0.7.0a0.md#acceptance-record-and-remaining-checks).
 
@@ -8,6 +24,7 @@ The final installed-wheel executable headless Chrome run passed 18/18 checks: so
 
 ## Distribution and provenance
 
+- [0.8.0a0 candidate upgrade guide](guides/release-0.8.0a0.md) — publication pending
 - [GitHub 0.7.0a0 prerelease](https://github.com/OOOffsite/sentinel/releases/tag/v0.7.0a0)
 - [PyPI 0.7.0a0 distribution](https://pypi.org/project/sentinel-openrig/0.7.0a0/)
 - [0.7.0a0 publication record](guides/releasing.md#070a0-publication-record)
@@ -22,16 +39,27 @@ The 0.6.0 release adds bounded notifications, request diagnostics, browser recov
 
 ## Compatibility
 
+These rows cover the 0.8.0a0 candidate and its preserved data contracts.
+
 | Surface | Current baseline |
 | --- | --- |
-| Python | 3.11+, no third-party Python runtime dependencies |
+| Python | 3.11+; no third-party dependencies for the core receiver; optional `mcp`, `tui` and `project` extras |
 | Observation/configuration | 1.1.0; preserved |
 | Simulation | 1.0.0; separate and preserved |
 | Combined snapshot | Additive v2 API, envelope 2.0.0 |
 | Internal journal projections | Original version 1 plus admission version 1; transactional first-open backfill |
-| OpenRig native API reviewed | 0.7.21; verify the installed version |
+| Binding migration | Explicit offline operation 1.0.0; unchanged maps need no migration; committed epochs reject older receiver startups |
+| Shared local registry | 1.0.0; 2–8 explicit namespaces with separate journals; no remote authentication |
+| Private identity receipt | Writer 1.1.0; historical 1.0.0 interpretation preserved; independent custody and corroboration required |
+| OpenRig native API reviewed | 0.7.21, commit `255fa70888fbcb8f62df3b31c7d3b5e81e2447dc`; verify the owned installation |
 | Exporter commit | `1beecce96befec880a93f60b11d83b44d7347620` |
+| Exporter SHA-256 | `c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7` |
 | Integration prerequisites | OpenRig, Node.js 22/24 and the separately obtained exporter |
+
+The Python package does not install or patch OpenRig. A normal package upgrade
+preserves its configuration, journal and exporter checkpoint. Moving an existing
+producer to a shared endpoint changes checkpoint identity and needs its own
+review; binding-only migration does not perform that transition.
 
 ## Verification of the 0.6.0 baseline
 
@@ -45,7 +73,19 @@ First-open backfill needs a consistent backup, storage headroom and a controlled
 
 Shared native UI components power observation, simulation and the static product preview. Observed mode never fills missing activity from simulation. Native evidence is opt-in and limited to retained transport receipts and bounded rig health. Immutable communication edges, accepted tasks and project-bound mission outcomes remain unavailable where authoritative evidence is absent. The 0.7.0a0 prerelease adds selected GitHub job outcomes and reported desktop turns as separately bound domains; neither establishes mission acceptance or fleet node ownership. Real desktop publishers, a live Sentinel/OpenRig pair, real tab hiding, Safari/Firefox and source-coordinator load remain unqualified.
 
+The 0.8.0a0 candidate adds namespace-scoped routing and polling, not a remote
+tenant boundary. Shared mode has no independent evidence-v3 detail/collection,
+intake diagnostics or hook reads. Its event snapshot is not a sustained stream.
+The optional MCP adapter reads explicit receiver scopes; skills, resources and
+setup verification do not launch agents or certify live telemetry. Claude hook
+receipts remain separate from native observations and task acceptance.
+
 UNH overlay and project-owned entry selection are explicit. Source inspection, successful file creation, a listening port and a passing build are distinct from runtime adoption. Global harness configuration and live sessions are outside package publication. See the [overlay guide](guides/unh-overlay.md) and [entry guide](guides/project-web-entry.md).
+
+The candidate's [UNH recovery observer](guides/recovery-evidence.md) is one-shot
+only. It adds no polling, receiver/UI registration, journal ingestion, recovery
+control or cross-invocation continuity. No published UNH version or live recovery
+is certified here; consumers retain exact source-contract and service ownership.
 
 The 128-seat ceiling is an implementation limit, not a validated capacity claim. Retention, backpressure, bounded journal growth, remote authentication and sustained contention require separate work. Verify the installed OpenRig version, exporter, immutable identity bindings and measured pilot before production use.
 

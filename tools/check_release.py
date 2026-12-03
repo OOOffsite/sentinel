@@ -152,7 +152,12 @@ def check(directory: Path, require_publishable: bool) -> dict:
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "web" / "assets").rglob("*") if path.is_file()]
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "contracts").iterdir() if path.is_file()]
     must_ship += [str(path.relative_to(ROOT)) for path in (ROOT / "examples" / "project").rglob("*") if path.is_file()]
-    must_ship += ['tools/ai_suite.py', 'tools/evaluate_suite.py']
+    must_ship += ['tools/ai_suite.py', 'tools/evaluate_suite.py', 'tools/suite_install.py',
+                  'tools/config_epochs.py', 'exporter/identity-receipt.mjs',
+                  'docs/design/configuration-epochs.md',
+                  'docs/design/exporter-identity-receipts.md',
+                  'docs/guides/specialist-suite.md',
+                  f"docs/guides/release-{project['version']}.md"]
     must_ship += [str(path.relative_to(ROOT)) for directory in ('skills', 'suite', 'evals')
                   for path in (ROOT / 'plugin' / directory).rglob('*')
                   if path.is_file() and path.suffix in {'.md', '.json'}]

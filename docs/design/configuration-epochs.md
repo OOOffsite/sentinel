@@ -1,7 +1,7 @@
 # Offline binding migrations and configuration epochs
 
-Development source for the **0.8.0a0 candidate**. The published 0.7.0a0 package
-does not provide this interface. Source qualification, package installation,
+Introduced in **0.8.0a0**; see the [release record](../guides/release-0.8.0a0.md).
+The historical 0.7.0a0 package does not provide this interface. Source qualification, package installation,
 consumer adoption and live observation are separate checks.
 
 ## Problem and bounded decision

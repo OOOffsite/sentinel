@@ -2,6 +2,38 @@
 
 This guide covers releases from **OOOffsite/sentinel** to GitHub and the **sentinel-openrig** Python distribution on PyPI. A successful local build does not by itself publish an artifact or establish registry name ownership.
 
+## 0.8.0a0 release preparation
+
+**Candidate; publication pending.** The selected target is `0.8.0a0`, an alpha
+prerelease incorporating the changes in the [upgrade guide](release-0.8.0a0.md).
+The latest published prerelease remains 0.7.0a0 and the latest non-prerelease
+remains 0.6.0. The historical records below describe those artifacts only.
+
+| Release evidence | Status |
+| --- | --- |
+| Final reviewed commit and `v0.8.0a0` tag | Pending |
+| Source CI and complete installed-wheel matrix | Pending final release-specific record |
+| Wheel and source archive names/hashes | Pending checked artifacts |
+| GitHub prerelease URL and matching asset hashes | Pending |
+| PyPI version and matching package hashes | Pending |
+| Fresh index installation and selected extras | Pending |
+| Public Pages deployment for the release | Pending |
+
+Publish the same checked wheel and source archive to GitHub and PyPI. Do not
+replace these pending entries with inferred URLs, a local version label or
+earlier feature-test counts. Record the exact source, CI run, artifacts and
+post-publication readback when they exist. Consumer package/resource updates,
+configuration migration and live telemetry each require their own owner and
+evidence; publication starts no service.
+
+Compatibility remains explicit: OpenRig 0.7.21 at
+`255fa70888fbcb8f62df3b31c7d3b5e81e2447dc`, exporter commit
+`1beecce96befec880a93f60b11d83b44d7347620`, and exporter module SHA-256
+`c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7`.
+Neither the package nor this record supplies a published UNH version pin.
+See the [compatibility and rollback guide](release-0.8.0a0.md#compatibility-contract)
+before an owned consumer upgrade.
+
 ## 0.7.0a0 publication record
 
 Published on **2026-11-30** as an alpha prerelease. Tag `v0.7.0a0` points to
@@ -124,7 +156,7 @@ A fresh, disposable environment installed `sentinel-openrig==0.4.0` directly fro
 
 This first publication used a securely injected publishing token. No TestPyPI upload was performed and no PyPI Trusted Publisher configuration is claimed. The tagged artifacts remain immutable; subsequent documentation updates on `main` record publication without replacing those artifacts.
 
-For the current minor release, see [0.6.0 upgrade and acceptance](release-0.6.0.md).
+For the 0.6.0 baseline, see [0.6.0 upgrade and acceptance](release-0.6.0.md).
 
 ## Current release decisions
 
@@ -132,7 +164,9 @@ For the current minor release, see [0.6.0 upgrade and acceptance](release-0.6.0.
 | --- | --- |
 | Package | `sentinel-openrig` |
 | Import package | `atlas_sentinel` (preserved for compatibility) |
-| Version | `0.7.0a0` (published alpha prerelease) |
+| Candidate version | `0.8.0a0` (alpha; publication pending) |
+| Latest published prerelease | `0.7.0a0` |
+| Latest non-prerelease | `0.6.0` |
 | License | Apache-2.0, selected by the maintainer |
 | GitHub repository | `https://github.com/OOOffsite/sentinel` |
 | GitHub Pages | [Published site](https://oooffsite.github.io/sentinel/) |
@@ -148,7 +182,7 @@ Use an isolated development environment. The following commands install only exp
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -r requirements-release.txt -r requirements-dev.txt
+python -m pip install -r requirements-release.txt -r requirements-dev.txt '.[mcp,tui,project]'
 export SENTINEL_UPSTREAM_PATH=/path/to/reviewed/telemetry-otlp.mjs
 export SENTINEL_TEST_NODE=node
 python -m unittest discover -s tests -p 'test_*.py'
@@ -158,7 +192,7 @@ python -m twine check --strict release-dist/*
 python tools/check_release.py release-dist --require-publishable
 ```
 
-For complete fixtures, supply Node.js 22/24 and the exporter at commit `1beecce96befec880a93f60b11d83b44d7347620` (SHA256 `c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7`). The tests verify the exact pin; missing input can skip integration fixtures in a local run, so require zero skips for release acceptance. CI downloads and verifies this file explicitly. After installing the checked wheel in a disposable environment with test dependencies, `python tools/check_installed.py` runs all suites using its packaged resources.
+For complete fixtures, supply Node.js 22/24 and the exporter at commit `1beecce96befec880a93f60b11d83b44d7347620` (SHA256 `c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7`). The tests verify the exact pin; missing input can skip integration fixtures in a local run, so require zero skips for release acceptance. CI downloads and verifies this file explicitly. Install the selected optional extras as well as fixture dependencies: core-only installation does not exercise MCP or Textual. After installing the checked wheel and its extras in a disposable environment, `python tools/check_installed.py` runs the runtime suites using packaged resources; source CI separately checks Pages suites.
 
 Use a new or empty `release-dist` directory for each version. The standard `build` frontend creates an sdist and then builds its wheel from that sdist. Review both artifacts and the checker's SHA-256 digests. The checker verifies version/metadata consistency, absolute PyPI description links, license contents, required runtime resources, archive paths, known local-state exclusions, and both packaged CLI help commands. It uses a disposable extraction directory and does not launch the receiver or an agent.
 
@@ -180,7 +214,7 @@ Follow the official [PyPA publishing guide](https://packaging.python.org/en/late
 
 ## Publish the same checked artifacts
 
-Create the reviewed version tag and GitHub release first, attaching the checked wheel, source archive, and their SHA-256 checksum file. For this initial local prototype, identify the GitHub release as an alpha/prerelease; use the reviewed package version and preserve its development-status metadata.
+Create the reviewed version tag and GitHub release first, attaching the checked wheel, source archive, and their SHA-256 checksum file. Identify `0.8.0a0` as an alpha prerelease; use the reviewed package version and preserve its development-status metadata.
 
 Then upload those same two package files to PyPI. A local release runner may retrieve an authorized publishing token from a secret manager and pass it to Twine through the child process environment (`TWINE_USERNAME=__token__`, `TWINE_PASSWORD` supplied in memory). Do not print the token, place it in shell history, save it to `.pypirc`, or include it in public evidence. Run Twine noninteractively so failures cannot hang on credential prompts.
 
@@ -190,7 +224,7 @@ Upload only the `.whl` and `.tar.gz` files. Checksum files and verification repo
 
 The **Prepare or publish Python release** workflow runs only through `workflow_dispatch`. Its default target, **build-only**, runs fixtures, builds artifacts, checks metadata and packaged commands, uploads review artifacts to the workflow run, and tests the installed wheel across Python 3.11–3.14. It does not upload to an index.
 
-Publication targets are **testpypi** and **pypi**. Both require the selected ref to be the exact version tag, such as `v0.4.0`, and the workflow to run in the approved repository. The build and installed-wheel test jobs have no index credentials. Only the separate publication job receives `id-token: write`, uses the selected environment, and downloads the artifacts checked by the build job after the full Python matrix passes.
+Publication targets are **testpypi** and **pypi**. Both require the selected ref to be the exact reviewed version tag, such as `v0.8.0a0`, and the workflow to run in the approved repository. The build and installed-wheel test jobs have no index credentials. Only the separate publication job receives `id-token: write`, uses the selected environment, and downloads the artifacts checked by the build job after the full Python matrix passes.
 
 Use TestPyPI for the first complete publication rehearsal. Verify installation from the uploaded artifact in a disposable environment, both commands, package resources, and README rendering. PyPI and TestPyPI have separate accounts, project ownership, and publisher configurations.
 
@@ -199,6 +233,20 @@ Production publication is a separate explicit selection after review. Tags and v
 ## Release evidence and remaining gates
 
 Record the reviewed Git commit, matching version tag, artifact hashes, fixture results, TestPyPI installation result, and workflow run URL. Update [the changelog](../../CHANGELOG.md) and [status](../STATUS.md) with what actually happened. Add registry/build/deployment badges only when their targets exist and their meaning is accurate.
+
+For 0.8.0a0, qualify the actual artifacts with the optional extras and new
+contracts: namespace isolation and exporter-compatible paths, guided setup and
+resource ownership, MCP legacy/shared routing, receipt 1.1, and offline epoch
+migration/recovery. Preserve every earlier release's evidence under its original
+version. TestPyPI rehearsal status, if unused for this release, remains explicit
+rather than being inferred from a prior upload.
+
+Normal consumer upgrades preserve the original configuration and journal unless
+bindings are intentionally changed. A committed binding epoch requires an
+epoch-aware receiver and explicit operational-config selection; reverting only
+the package cannot reopen it with an older binary. Keep rollback and migration
+instructions with the exact distributed artifacts. Source, install, resource,
+configuration, migration and live-observation receipts are separate outcomes.
 
 The 0.6.0 core passed the isolated real OpenRig 0.7.21 exporter/backend checks
 described above with exporter commit `1beecce96befec880a93f60b11d83b44d7347620`.

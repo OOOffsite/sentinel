@@ -1,13 +1,16 @@
 # MCP and interactive reference verification
 
-The original development verification below was against the 0.7 receiver baseline. These checks do not qualify the
-complete 0.8.0a0 namespace milestone or claim adoption in a live user client.
+This record preserves the original MCP development checks against the 0.7
+receiver baseline and the later shared-mode increment. The tables describe
+those specific checkpoints, not the final 0.8.0a0 artifact qualification or
+adoption in a live user client. See the [release guide](../guides/release-0.8.0a0.md)
+and [status](../STATUS.md) for current publication and qualification evidence.
 
 ## Specialist suite and shared-mode increment
 
-Source checks for the 0.8.0a0 candidate preserve legacy behavior and add explicit
-shared receiver routing plus static prompts/resources. They do not publish or
-activate the candidate.
+This increment preserved legacy behavior and added explicit shared receiver
+routing plus static prompts/resources. Source checks establish the stated
+fixtures; they do not publish a package or activate a client.
 
 | Check | Observed result and limit |
 | --- | --- |
@@ -28,6 +31,9 @@ reproducible evaluator and its scope.
 
 ## Observed results
 
+The following results retain the original single-project MCP and interactive
+reference verification scope. Later test counts do not replace this record.
+
 | Check | Result and scope |
 | --- | --- |
 | Complete Python fixtures | 171 passed on Python 3.11.15, including the initial 18 MCP checks and pinned exporter interoperability. |
@@ -44,6 +50,10 @@ reproducible evaluator and its scope.
 The seven architecture diagrams rendered with PlantUML 1.2025.9 and Graphviz
 14.0.2. Each SVG has title/description metadata, captions, a text equivalent and
 editable source links. The explorer adds an eighth UML state diagram.
+These diagrams retain their original single-project/MCP design scope; they do
+not depict later shared namespaces, project-local hooks or the one-shot recovery
+reader. The [architecture wiki](../wiki/architecture.md) links the current
+implementation boundaries alongside those retained diagrams.
 
 Independent code review found transient HTTP 503 incorrectly classified as
 nonretryable. The adapter now preserves retryability for 429/502/503/504, and a
@@ -74,13 +84,20 @@ See [MCP test source](https://github.com/OOOffsite/sentinel/blob/main/tests/test
 
 ## Publication and adoption
 
-The adapter is development code until included in a published package release. Local tests establish their stated fixtures, not remote hosting,
-operator capacity or live harness integration. Client-specific registration,
-hooks, daemon/IPC/A2A integration, remote authentication and the namespace pilot
-remain independent work with separate acceptance. Current source is a 0.8.0a0
-candidate; this adapter and suite are not part of the already-published 0.7.0a0
-artifact. The [namespace design](../design/namespace-vertical-slice.md) distinguishes
-implemented local routing from real registration and service adoption.
+The 0.8.0a0 implementation includes the optional read-only MCP adapter and
+specialist suite in explicit single-project and shared modes. They are not part
+of the published 0.7.0a0 artifact. The [namespace design](../design/namespace-vertical-slice.md)
+distinguishes implemented local routing from automatic registration, remote
+authentication and complete pilot qualification, which remain open.
+
+[Guided setup and optional Claude Code hooks](../guides/guided-setup.md) and the
+[one-shot recovery reader](../guides/recovery-evidence.md) are separately bounded
+0.8.0a0 features. MCP does not install or read hooks, control services or provide
+recovery polling. No published UNH compatibility pin or live recovery adoption
+is established by these fixtures. Client-specific registration, source
+qualification and live verification remain owner-controlled adoption steps.
+Local tests establish their stated fixtures, not remote hosting, operator
+capacity or live harness integration.
 
 The repository documentation and GitHub Pages wiki share the same reviewed
 source files. Publishing documentation does not establish installed-client adoption.
