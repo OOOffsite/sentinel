@@ -63,6 +63,14 @@ the exact pinned URL derivation, resource builder and HTTP sender against two
 synthetic namespace journals, including repeated logs and metrics. It does not
 establish live OpenRig collection or task-to-project attribution.
 
+Open the shared receiver's root page and choose a registered namespace after
+`SENTINEL //`. No project is selected automatically. The existing fleet view,
+agent inspector, activity summary and journal replay then use that namespace's
+store. Switching clears replay, comparison marks, filters and old responses.
+The shared view polls every five seconds; coverage refreshes every ten seconds.
+Intake and independent source details remain explicitly unavailable in this
+increment. Polling success is not proof that the upstream source is healthy.
+
 ## Establish identity
 
 Confirm exported immutable node IDs from authoritative host evidence, including pseudonymized IDs when enabled. Leave nodes unmapped if correlation cannot be verified.

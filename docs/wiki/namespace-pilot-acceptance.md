@@ -59,18 +59,22 @@ Metadata-only collection is the current content boundary. Prompt, transcript and
 The [integration upgrade plan](../design/integration-upgrade-plan.md) reconciles
 this acceptance matrix with the current source. Exporter-compatible endpoint
 aliases now pass exact pinned sender checks against synthetic journals. The
-remaining immediate blockers are full shared-dashboard parity, explicit task
+shared page also reuses the rich live dashboard with isolated selection and
+replay; its source-specific intake/detail parity is still incomplete. The
+remaining immediate blockers are full source parity, explicit task
 scope and recoverable configuration evolution. Authentication is required before
 the selected direct-LAN pilot; Tailscale Serve is excluded.
 
 The local `0.8.0a0` candidate implements a narrow fixture-only starting point:
 an explicit two-to-eight namespace registry, separate SQLite journal per
-namespace, strict namespace paths and a local selector. Its tests cover stable
+namespace, strict namespace paths and a local selector driving the existing live
+dashboard. Its tests cover stable
 identity after a display-name rename/restart, overlapping upstream IDs in
 separate journals, unknown/malformed namespace rejection, namespace-labelled
 SSE snapshots and selector response-identity checks. This is preliminary
-source-level evidence for SA-01 through SA-03, not their full acceptance:
-browser interaction, sustained subscriptions, two real project registrations,
+source-level evidence for SA-01 through SA-03, not their full acceptance.
+An isolated browser check now covers selection, keyboard switching, journal
+replay and clearing prior comparison marks. Sustained subscriptions, two real project registrations,
 load qualification, authentication and service lifecycle remain open.
 
 See the [vertical-slice design record](../design/namespace-vertical-slice.md)

@@ -14,8 +14,9 @@ The first useful delivery is two explicitly registered local projects, receiving
 the pinned exporter's supported signals, using the existing rich dashboard with
 correct namespace switching and visible source failures.
 
-The shared candidate already isolates journals and enforces explicit paths, but
-its UI is currently a status summary. The first transport increment adds routes
+The shared candidate isolates journals and enforces explicit paths. Its first
+UI increment now reuses the rich live dashboard with disposable namespace
+sessions, polling and replay reset. The first transport increment adds routes
 compatible with the pinned exporter's URL derivation; synthetic sender-to-journal
 verification is complete, while real source collection remains open. The existing single-project live components,
 adapters, replay and reconnect behavior are the reuse baseline.
@@ -24,7 +25,7 @@ adapters, replay and reconnect behavior are the reuse baseline.
 
 | Gap | Source evidence | Required correction |
 | --- | --- | --- |
-| Shared page reads registry/status only | `web/assets/namespaces.js` | Reuse the full live shell, with one immutable namespace request context and source-specific cards. |
+| Shared page previously read registry/status only | `web/assets/namespaces.js`, `web/assets/live-adapter.js` | Rich live shell now reused with an immutable namespace request context. Browser selection, switching and replay pass with synthetic journals; source parity and real pilot remain pending. |
 | Shared SSE sends one snapshot then closes | `tools/namespaces.py` | Bounded invalidation/reconciliation with reconnect, cancellation and late-result isolation. |
 | Exporter requires an endpoint ending in `/v1/logs` | [Pinned exporter][exporter], `deriveSignalEndpoints`; `tools/namespaces.py` | Compatible namespace-prefixed routes added; exact pinned sender and synthetic journal checks pass. Real source collection remains pending. |
 | One task filter, no descendant allowlist | [Pinned exporter][exporter], argument parser and transition requests | A separately versioned task-scope projection over supported parent/child APIs; fail closed on unprovable membership. |

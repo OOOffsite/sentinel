@@ -50,8 +50,17 @@ exporter's endpoint derivation. A synthetic two-journal check used the exact
 pinned resource builder and HTTP sender for both signals and verified duplicate
 suppression. Source sampling, live adoption and complete task scope remain open.
 
+The shared page now mounts the existing rich dashboard for an explicitly selected
+namespace. Its disposable read context clears prior selection, replay cursor,
+comparison marks and filters when switching. Five-second polling reads committed
+snapshots; it does not treat the one-shot SSE endpoint as a sustained stream.
+Source coverage is checked separately every ten seconds. Shared intake and
+independent source detail remain visibly unsupported. Browser checks with two
+synthetic journals cover selection, keyboard switching and replay/reset; actual
+producer collection and full pilot acceptance remain open.
+
 This slice is loopback-only and has no authentication, remote/multi-user mode,
-TLS/trusted-proxy support, automatic registration, polling, OpenRig control,
+TLS/trusted-proxy support, automatic registration, OpenRig control,
 archive tier, or project-local hook application. A UI selector is never an
 authorization boundary; routing is enforced server-side. The initial event
 endpoint supplies a bounded namespace-specific invalidation snapshot, not a
