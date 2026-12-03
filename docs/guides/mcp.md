@@ -27,6 +27,11 @@ mode described below; it never discovers or guesses a receiver mode.
 
 ## Register the stdio command
 
+Development [full-suite setup](specialist-suite.md#prepare-an-optional-mcp-entry)
+can prepare `.sentinel/mcp.json` as a project-owned review fragment with this
+binding. It does not register the server in a client, install this extra or run
+the command. Use the actual client's project-local registration format separately.
+
 Supply the installed executable's **absolute path**, a numeric IPv4 loopback URL,
 and the exact project and namespace from the receiver configuration. For an MCP
 client that accepts `mcpServers`, the shape is:

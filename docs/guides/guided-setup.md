@@ -98,6 +98,13 @@ managed paths. Repeating an unchanged successful setup produces no changes.
 | `.claude/settings.local.json` | Adds owned hook entries while preserving unrelated settings/hooks |
 | `.sentinel/hook_capture.py` | Independent metadata collector, only in Claude mode |
 
+Add `--suite full` to include all five specialist skills, four command prompts,
+four patterns and their catalog/inventory through this same planner. The
+[suite installation guide](specialist-suite.md#install-the-complete-suite-in-a-project)
+lists the complete destinations and optional inert MCP fragment. Omitted suite
+and MCP options preserve prior choices, including setup through the existing TUI.
+The fresh-project default remains the monitor/setup pair.
+
 Review the illustrative roster before native binding. Add real logical seats to
 the receiver configuration using the existing roster contract; do not assume the
 starter seat describes a launched agent.

@@ -198,11 +198,19 @@ sentinel-project init --repo /path/to/project --project-id orbit \
 | `--title TEXT` | Project ID | Display title for a newly generated receiver configuration |
 | `--port PORT` | `8766` | Integer 1024–65535; setup does not reserve/check a listener |
 | `--harness MODE` | `none` | `none` or `claude-code`; optional independent hook metadata |
+| `--suite LEVEL` | Preserve saved choice; new project `core` | `core` keeps monitor/setup; `full` installs the complete specialist resource suite |
+| `--mcp-command PATH` | Preserve saved choice; new project off | Absolute executable path for an inert project-owned MCP review fragment; requires the full suite |
+| `--mcp-mode MODE` | Preserve saved choice; new MCP selection `legacy` | `legacy` or `shared`; exact startup project/namespace and numeric loopback URL |
+| `--no-mcp` | Off | Explicitly remove the unchanged owned review fragment; does not unregister a client |
 | `--apply` | Off | Apply reviewed local files/hooks; no service or agent launch |
 
 Verified bindings and operator configuration are preserved on repeat setup.
 Edited owned integration files cause refusal. See the [full file and hook
 lifecycle](../guides/guided-setup.md) before applying.
+
+The [complete suite installation guide](../guides/specialist-suite.md#install-the-complete-suite-in-a-project)
+lists every destination, link projection, update/removal rule and MCP limitation.
+Plan output includes `suite_inventory` independently of whether any file changes.
 
 ### Open the terminal workflow: tui
 

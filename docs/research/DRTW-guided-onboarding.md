@@ -117,6 +117,16 @@ do not add source capture to an HTTP request.
 
 ## Verification boundaries
 
+The complete specialist-suite increment reuses this same planning and ownership
+engine, with an explicit full-suite selection and the existing bounded catalog
+loader. A package-shaped neutral subtree preserves resource relationships;
+project skill links are projected and supporting docs remain explicitly bound
+to the reviewed package location. An optional stdio MCP review fragment reuses
+the [existing MCP binding contract](DRTW-mcp-server.md), without adding client
+registration or optional dependencies to core setup. The
+[suite guide](../guides/specialist-suite.md#install-the-complete-suite-in-a-project)
+records installation and remaining adoption boundaries.
+
 Full fleet preparation now reuses the existing `jsonschema` library, already used
 by MCP and test tooling, through an optional `project` extra. `validate` and
 `prepare` check the three canonical Draft 2020-12 contracts before semantic

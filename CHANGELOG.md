@@ -4,6 +4,11 @@ Release notes describe shipped behavior and its limits. See GitHub release asset
 
 ## 0.8.0a0 — unreleased shared-namespace candidate
 
+- Extend project setup with an explicit full-suite installation using the existing
+  collision-safe plan, ownership ledger and removal workflow. Include all five
+  skills, command/pattern resources, a source/hash inventory and optional inert
+  MCP review fragment. Repeated calls preserve selections; client registration
+  and live adoption remain separate.
 - Add an opt-in private identity receipt in the existing native exporter wrapper.
   It maps a separately sampled exact-rig inventory through the pinned identity
   helper, preserves checkpoint ownership and requires independent custody and

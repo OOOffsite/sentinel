@@ -6,8 +6,10 @@ existing tools and contracts. It does not create a second agent controller.
 
 This is **source development for the 0.8.0a0 candidate**. Source files, packaged
 resources, client registration, project adoption and live telemetry are separate
-steps. Nothing here installs a plugin, starts a server or grants service-control
-authority. See [MCP setup](mcp.md) for the independently launched read adapter.
+steps. Catalog/MCP retrieval does not install anything. The explicit project
+installation below writes reviewed local files; it does not register a host
+plugin, start a server or grant service-control authority. See [MCP setup](mcp.md)
+for the independently launched read adapter.
 
 ## Select the task and role
 
@@ -122,15 +124,102 @@ It does not prove general language quality, actual tool compliance, live source
 freshness or client adoption. The [verification record](../reference/mcp-verification.md)
 separates source tests, SDK protocol tests and the independent forward test.
 
-## Adoption and removal
+## Install the complete suite in a project
 
-Use the existing [guided setup](guided-setup.md) for project-local monitor/setup
-files. That generator continues to copy only its established monitor/setup pair;
-the specialist suite is an opt-in catalog for clients to consume. New skills
-are shipped as plugin resources but are not silently written into projects or
-global harness folders.
+Use the existing [guided setup](guided-setup.md) planner with `--suite full`.
+New projects without that option retain the original monitor/setup pair. A full
+installation reuses the same ownership ledger, writer lock, preimage checks,
+rollback and removal workflow; there is no second installer or controller.
 
-For a project-local client entry you explicitly added, removal means removing
-that entry or its managed skill reference. Keep receiver journals and source
-configuration unless a separate request authorizes changing them. OpenRig
-continues to own native sessions, roles, queues and lifecycle controls.
+```sh
+sentinel-project init --repo /path/to/project \
+  --project-id orbit --namespace orbit-local --suite full
+```
+
+This previews without writing. Inspect `changes`, their before/after hashes,
+and `suite_inventory`; the inventory remains available when an idempotent plan
+has no changes. Repeat the reviewed command with `--apply` to write the files.
+Use `sentinel-project doctor --repo /path/to/project` for owned-file validation.
+These commands do not establish host discovery, a running MCP process or telemetry.
+
+| Files | Project destination and meaning |
+| --- | --- |
+| Five skill entrypoints | `.agents/skills/<role-id>/SKILL.md`; project-local guidance using the five role IDs above |
+| Five additional skill entrypoints, when `--harness claude-code` | `.claude/skills/<role-id>/SKILL.md`; that existing harness option also enables its documented independent hooks |
+| Five canonical skill documents | `.sentinel/suite/plugin/skills/<role-id>/SKILL.md` |
+| Four command prompts | `.sentinel/suite/plugin/suite/commands/<prompt-id>.md`; reusable text, not registered slash commands |
+| Four evidence patterns | `.sentinel/suite/plugin/suite/patterns/<pattern-id>.md` |
+| Validated catalog | `.sentinel/suite/plugin/suite/catalog.json`; preserves the package-shaped source subtree |
+| Source/projection inventory | `.sentinel/suite/inventory.json`; source root/version, catalog and file hashes, destinations |
+| Optional MCP review fragment | `.sentinel/mcp.json`; inert configuration text, not a host registration |
+
+There are no packaged agent templates or native seats to install. The separate
+OpenRig resource-projection helper continues to project its monitor skill into
+generated AgentSpecs; this project installer does not change those resources.
+Offline evaluation inputs and the scorer remain package tools, not host agents.
+
+Suite-internal links remain usable in the neutral subtree. Active skills point
+to the project's suite copies; supporting documentation links resolve to checked
+absolute files in the source package. The inventory records that package binding.
+Keep the reviewed package location available, or preview an update when it moves.
+This installs the instruction suite; it is not a self-contained copy of the wiki.
+
+### Prepare an optional MCP entry
+
+Add an absolute path to the separately installed `sentinel-mcp` executable and an
+explicit receiver mode. For a reviewed shared receiver, for example:
+
+```sh
+sentinel-project init --repo /path/to/project \
+  --project-id orbit --namespace orbit-local --port 8766 --suite full \
+  --mcp-command /absolute/path/to/venv/bin/sentinel-mcp --mcp-mode shared
+```
+
+The fragment uses the fixed numeric loopback URL and exact project/namespace
+from setup, with `--mode legacy` or `--mode shared`. Shared namespace identifiers
+must satisfy the shared receiver's lowercase slug rule. Preparing the fragment
+does not install the optional Python extra, check the executable's version,
+contact a receiver or run the command. The [MCP guide](mcp.md) explains the
+separate client registration and receiver-identity requirements.
+
+No `.mcp.json`, `.codex/config.toml`, client registry or user-scope configuration
+is modified. The consumer reviews the fragment and uses its supported
+project-local registration mechanism separately. Existing client entries remain
+outside this installer's ownership.
+
+### Repeat, update and remove
+
+Omitting `--suite` or MCP options preserves a previous choice, including calls
+through the existing terminal interface. A fresh project defaults to core/no MCP.
+Use `--no-mcp` to explicitly remove an unchanged owned fragment. Downgrading to
+`--suite core` requires disabling any retained MCP selection explicitly.
+
+Foreign file collisions and edits to owned skills, prompts, patterns or fragments
+cause refusal. Unchanged files participate in stale-preview checks too. Apply
+checks the reviewed preimages under the existing writer lock, writes atomically
+per file and rolls completed writes back on a handled failure. A process crash
+is not claimed to be a whole-directory filesystem transaction; inspect before
+retrying an interrupted apply.
+
+Preview `sentinel-project remove --repo /path/to/project`; add `--apply` only to
+apply that reviewed removal. Removal deletes unchanged owned integration files
+and preserves receiver configuration, journals, operator data and foreign files.
+It does not remove manually registered client entries. OpenRig continues to own
+native sessions, roles, queues and lifecycle controls. Installation, host discovery,
+client registration and actual observation remain separate acceptance steps.
+
+### Source verification
+
+Implementation commit `ca9b1844320a484d3980e801cd2693b7f93467a7` passed 20 focused
+suite-installation cases and 15 existing onboarding cases on Python 3.12.11.
+Checks cover captured-source provenance, collisions, edited/foreign content,
+stale plans, rollback, selection preservation, projected links, inert MCP and
+doctor consistency. Independent review found no remaining material blocker.
+Ten optional Textual widget cases were skipped in that environment; a full-suite
+installation through an actual harness client remains unverified.
+
+A CLI preview against an empty fictional project emitted its complete file/hash
+inventory without creating project files. Packaging inspection confirms the
+helper, suite assets and directly referenced supporting docs are included by the
+existing wheel/sdist declarations. These are source/fixture and declaration
+checks, not a published artifact or live client adoption claim.
