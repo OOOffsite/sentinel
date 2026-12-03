@@ -75,6 +75,13 @@ increment. Polling success is not proof that the upstream source is healthy.
 
 Confirm exported immutable node IDs from authoritative host evidence, including pseudonymized IDs when enabled. Leave nodes unmapped if correlation cannot be verified.
 
+Development source adds an opt-in [private exporter identity receipt](../design/exporter-identity-receipts.md)
+to the existing native wrapper. It provides a separate mapping sample using the
+checkpoint's effective pseudonymization mode. It is not in published 0.7.0a0.
+Imported JSON alone is unverified; compare producer custody and receiver history
+before accepting a mapping. The receipt neither applies a binding nor proves
+delivery of the corresponding source sample.
+
 ```bash
 read -r -p 'Verified exported node ID: ' NODE
 read -r -p 'Declared team.seat ID: ' SEAT

@@ -4,6 +4,11 @@ Release notes describe shipped behavior and its limits. See GitHub release asset
 
 ## 0.8.0a0 — unreleased shared-namespace candidate
 
+- Add an opt-in private identity receipt in the existing native exporter wrapper.
+  It maps a separately sampled exact-rig inventory through the pinned identity
+  helper, preserves checkpoint ownership and requires independent custody and
+  receiver-history corroboration. It does not apply roster bindings or claim
+  delivery of the original upstream seat sample.
 - Add an explicit local registry for two to eight namespaces, with immutable
   configuration bindings and separate durable journals per namespace.
 - Add strict namespace-scoped routes, fixture SSE snapshots and a keyboard

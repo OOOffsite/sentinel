@@ -22,6 +22,13 @@ contract numbers remain correct because package and wire versions are independen
 | [TypeScript types](../../contracts/types.d.ts) | Consumer declarations. |
 | [Interactive OpenAPI explorer](../../site/api/index.html) · [Raw OpenAPI](../../contracts/openapi.json) | Rendered HTTP routes, schemas and fixture request testing. |
 
+## Private exporter identity receipt — development source
+
+The additive [receipt schema 1.0.0](../../contracts/exporter-identity-receipt.schema.json)
+describes a private, separate raw/exported-ID mapping sample. It is not an OTLP
+observation or a binding-application API. See [custody, corroboration and limits](../design/exporter-identity-receipts.md).
+The existing published 0.7.0a0 package does not include this feature.
+
 ## Project initialization 1.0.0
 
 - [Project manifest](../../contracts/project-init.schema.json)
