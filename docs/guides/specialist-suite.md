@@ -208,6 +208,29 @@ It does not remove manually registered client entries. OpenRig continues to own
 native sessions, roles, queues and lifecycle controls. Installation, host discovery,
 client registration and actual observation remain separate acceptance steps.
 
+### Existing custom integrations
+
+The current full-suite option is part of receiver initialization. It is not a
+resources-only installer: without the existing onboarding ownership ledger,
+`init` proposes its own `.sentinel/config.json`, roster and setup metadata.
+It does not discover or adopt a custom receiver configuration elsewhere in the
+project. Selecting Claude skills through `--harness claude-code` also selects
+that mode's hooks. Keep a custom integration unchanged rather than applying this
+plan solely to obtain instruction resources.
+
+The proposed extension is a **resources-only operation in the existing planner**,
+with skill destinations selected independently of hooks. It would reuse the
+same ownership ledger, lock, preimage checks and rollback; limit writes to the
+suite, skill entrypoints and optional inert MCP fragment. Its first increment
+would support fresh resource adoption and updates to an explicit resources
+profile. It would refuse existing receiver-init or ambiguous ownership records
+before writes, even for identical overlapping files. Migration between profiles
+requires a separate design. Resource verification/removal would require no
+receiver setup. Explicit projection options would live in a versioned inventory,
+with older inventories still readable through their existing lifecycle. This is
+a design proposal, not a currently supported command or proof of custom-project
+adoption.
+
 ### Source verification
 
 Implementation commit `ca9b1844320a484d3980e801cd2693b7f93467a7` passed 20 focused

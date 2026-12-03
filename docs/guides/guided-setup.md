@@ -105,6 +105,12 @@ lists the complete destinations and optional inert MCP fragment. Omitted suite
 and MCP options preserve prior choices, including setup through the existing TUI.
 The fresh-project default remains the monitor/setup pair.
 
+For a project with a custom receiver/configuration layout, this initializer is
+not yet a resources-only installation path. Review the
+[custom-integration boundary](specialist-suite.md#existing-custom-integrations)
+before applying a plan; copying instruction resources must not create a competing
+receiver configuration or change existing hooks.
+
 Review the illustrative roster before native binding. Add real logical seats to
 the receiver configuration using the existing roster contract; do not assume the
 starter seat describes a launched agent.
