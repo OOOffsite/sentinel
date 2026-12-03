@@ -42,6 +42,27 @@ node "$RUN_DIR/sentinel/exporter/telemetry-otlp.mjs" \
 
 Clone once; subsequent runs use the same pinned checkout. The illustrated flags are example settings; select values for your verified deployment. For a prepared project, use its generated `exporter-plan.json`. Preserve checkpoint-bound flags on restart. These commands are documented setup, not evidence that interoperability was executed in this release preparation.
 
+### Shared receiver endpoint — development source
+
+With an explicitly configured shared receiver, keep a separate exporter and
+checkpoint for each registered namespace. Use this endpoint in the command above:
+
+```bash
+--endpoint "http://127.0.0.1:$PORT/namespaces/$NAMESPACE/v1/logs"
+```
+
+Its `/v1/logs` suffix lets the pinned exporter derive the corresponding metrics
+route. Keep `--signals logs,metrics`; Sentinel does not accept traces. The older
+`/v1/namespaces/$NAMESPACE/logs` receiver route remains available to existing
+clients but is incompatible with the exporter's endpoint parser.
+
+Changing the endpoint changes checkpoint identity. Do not overwrite a live
+checkpoint or point an existing producer at a different journal without the
+reviewed migration/rollback procedure. This source increment was checked with
+the exact pinned URL derivation, resource builder and HTTP sender against two
+synthetic namespace journals, including repeated logs and metrics. It does not
+establish live OpenRig collection or task-to-project attribution.
+
 ## Establish identity
 
 Confirm exported immutable node IDs from authoritative host evidence, including pseudonymized IDs when enabled. Leave nodes unmapped if correlation cannot be verified.

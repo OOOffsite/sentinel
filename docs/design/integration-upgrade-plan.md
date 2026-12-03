@@ -15,9 +15,9 @@ the pinned exporter's supported signals, using the existing rich dashboard with
 correct namespace switching and visible source failures.
 
 The shared candidate already isolates journals and enforces explicit paths, but
-its UI is currently a status summary. Its ingest path is incompatible with the
-pinned exporter's URL derivation. These are blocking integration defects; the
-first delivery must resolve both. The existing single-project live components,
+its UI is currently a status summary. The first transport increment adds routes
+compatible with the pinned exporter's URL derivation; synthetic sender-to-journal
+verification is complete, while real source collection remains open. The existing single-project live components,
 adapters, replay and reconnect behavior are the reuse baseline.
 
 ## Evidence-backed gaps
@@ -26,7 +26,7 @@ adapters, replay and reconnect behavior are the reuse baseline.
 | --- | --- | --- |
 | Shared page reads registry/status only | `web/assets/namespaces.js` | Reuse the full live shell, with one immutable namespace request context and source-specific cards. |
 | Shared SSE sends one snapshot then closes | `tools/namespaces.py` | Bounded invalidation/reconciliation with reconnect, cancellation and late-result isolation. |
-| Exporter requires an endpoint ending in `/v1/logs` | [Pinned exporter][exporter], `deriveSignalEndpoints`; `tools/namespaces.py` | Add compatible namespace-prefixed routes, preserving existing routes and normalized identity checks. |
+| Exporter requires an endpoint ending in `/v1/logs` | [Pinned exporter][exporter], `deriveSignalEndpoints`; `tools/namespaces.py` | Compatible namespace-prefixed routes added; exact pinned sender and synthetic journal checks pass. Real source collection remains pending. |
 | One task filter, no descendant allowlist | [Pinned exporter][exporter], argument parser and transition requests | A separately versioned task-scope projection over supported parent/child APIs; fail closed on unprovable membership. |
 | Task IDs are dropped during normalization | `tools/sentinel.py` normalization | Retain reviewed task identity in a new contract without reinterpreting old journal rows. |
 | Roster/binding changes invalidate journal configuration | `tools/sentinel.py` Store initialization | Versioned configuration/binding epochs and explicit, recoverable migration. |

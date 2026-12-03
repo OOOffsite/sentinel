@@ -122,12 +122,19 @@ def _route(path):
 
 
 def _ingest_route(path):
+    """Keep OTLP's /v1/<signal> suffix while accepting the original slice route."""
     parsed = urlsplit(path)
     parts = parsed.path.split("/")
-    if parsed.query or len(parts) != 5 or parts[:3] != ["", "v1", "namespaces"]:
+    if parsed.query or parsed.fragment or len(parts) != 5:
         return None
-    namespace = unquote(parts[3])
-    if parts[3] != namespace or not IDENTIFIER.fullmatch(namespace) or parts[4] not in {"logs", "metrics"}:
+    if parts[:2] == ["", "namespaces"] and parts[3] == "v1":
+        encoded_namespace = parts[2]
+    elif parts[:3] == ["", "v1", "namespaces"]:
+        encoded_namespace = parts[3]
+    else:
+        return None
+    namespace = unquote(encoded_namespace)
+    if encoded_namespace != namespace or not IDENTIFIER.fullmatch(namespace) or parts[4] not in {"logs", "metrics"}:
         return None
     return namespace, parts[4]
 
@@ -153,6 +160,9 @@ def serve(registry: Registry, port: int):
         "/": (ROOT / "web/namespaces.html", "text/html; charset=utf-8"),
         "/assets/namespaces.js": (ROOT / "web/assets/namespaces.js", "text/javascript; charset=utf-8"),
         "/assets/namespaces.css": (ROOT / "web/assets/namespaces.css", "text/css; charset=utf-8"),
+        "/assets/sentinel.css": (ROOT / "web/assets/sentinel.css", "text/css; charset=utf-8"),
+        "/assets/sentinel-elements.js": (ROOT / "web/assets/sentinel-elements.js", "text/javascript; charset=utf-8"),
+        "/assets/live-adapter.js": (ROOT / "web/assets/live-adapter.js", "text/javascript; charset=utf-8"),
     }
     assets = {route: (path.read_bytes(), ctype) for route, (path, ctype) in web.items()}
 

@@ -43,6 +43,13 @@ evidence configuration and hook reads are not added. The
 [MCP mode reference](../reference/mcp.md#receiver-modes) records the supported
 subset; no default namespace, fallback, collector or lifecycle action is added.
 
+The subsequent transport correction adds
+`/namespaces/<id>/v1/logs` and `/namespaces/<id>/v1/metrics`, preserving the
+original ingest routes as aliases. This keeps the suffix required by the pinned
+exporter's endpoint derivation. A synthetic two-journal check used the exact
+pinned resource builder and HTTP sender for both signals and verified duplicate
+suppression. Source sampling, live adoption and complete task scope remain open.
+
 This slice is loopback-only and has no authentication, remote/multi-user mode,
 TLS/trusted-proxy support, automatic registration, polling, OpenRig control,
 archive tier, or project-local hook application. A UI selector is never an

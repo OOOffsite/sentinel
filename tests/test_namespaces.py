@@ -151,11 +151,25 @@ class NamespaceTests(unittest.TestCase):
 
     def test_ingest_requires_the_target_namespace_identity(self):
         with receiver(self.root) as base:
-            self.assertEqual(post(base + "/v1/namespaces/alpha/metrics", metric_payload("alpha"))[0], 200)
+            for prefix in ("/namespaces/alpha/v1", "/v1/namespaces/alpha"):
+                self.assertEqual(post(base + prefix + "/metrics", metric_payload("alpha"))[0], 200)
             self.assertEqual(json.loads(fetch(base + "/api/v1/namespaces/alpha/status")[2])["record_count"], 1)
             self.assertEqual(json.loads(fetch(base + "/api/v1/namespaces/beta/status")[2])["record_count"], 0)
-            self.assertEqual(post(base + "/v1/namespaces/beta/metrics", metric_payload("alpha"))[0], 400)
+            for prefix in ("/namespaces/beta/v1", "/v1/namespaces/beta"):
+                self.assertEqual(post(base + prefix + "/metrics", metric_payload("alpha"))[0], 400)
             self.assertEqual(json.loads(fetch(base + "/api/v1/namespaces/beta/status")[2])["record_count"], 0)
+
+    def test_exporter_signal_routes_reject_ambiguous_paths(self):
+        for namespace in ("alpha", "beta"):
+            for signal in ("logs", "metrics"):
+                self.assertEqual(namespaces._ingest_route(f"/namespaces/{namespace}/v1/{signal}"), (namespace, signal))
+                self.assertEqual(namespaces._ingest_route(f"/v1/namespaces/{namespace}/{signal}"), (namespace, signal))
+        for path in ("/v1/logs", "/namespaces/alpha/v1/traces", "/namespaces/alpha/v1/logs/extra",
+                     "/namespaces/alpha%2fbeta/v1/logs", "/namespaces/%61lpha/v1/logs",
+                     "/namespaces/alpha/v1/logs?namespace=beta", "/namespaces/alpha/v1/logs#beta",
+                     "/namespaces//v1/logs", "/namespaces/../v1/logs"):
+            with self.subTest(path=path):
+                self.assertIsNone(namespaces._ingest_route(path))
 
 
 if __name__ == "__main__":

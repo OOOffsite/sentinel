@@ -76,6 +76,16 @@ to demonstrate the same paths without contacting a live receiver.
 
 `POST /v1/logs` and `POST /v1/metrics` accept only the allowlisted exporter scope-v1 OTLP HTTP JSON subset from the configured namespace and bound exporter instance. Maximum body: 2 MiB. No protobuf, compression, or traces. This is not a general OTLP collector.
 
+In the development shared receiver, use
+`POST /namespaces/{namespace}/v1/logs` and
+`POST /namespaces/{namespace}/v1/metrics`. The pinned exporter requires the
+configured endpoint to end in `/v1/logs` and derives the metrics sibling from
+that prefix. The original `/v1/namespaces/{namespace}/logs` and `/metrics`
+routes remain aliases into the same journal and deduplication boundary; they are
+not valid `--endpoint` values for that exporter. Both route forms require the
+payload namespace to match the explicit registered namespace. Query parameters,
+encoded identifiers, extra path segments and traces are rejected.
+
 | Status | Meaning |
 | --- | --- |
 | 200 | Accepted; `{}` after the transaction commits. An empty supported batch or duplicate need not add a journal row. |
