@@ -1,10 +1,16 @@
 # Integration upgrade plan: useful observation
 
 Initial inventory reviewed 2026-12-02 against Sentinel source `2d24e15`;
-the binding migration contract was updated 2026-12-03. This is an implementation
-plan for the 0.8 series. The current package candidate remains `0.8.0a0`;
+the binding migration contract and operational UI scope were updated 2026-12-03. This is an implementation
+plan for the 0.8 series. The current published alpha is `0.8.0a0`;
 implementation, fixture qualification, release and live adoption have separate
 exit checks. SU identifiers below are local planning keys, not external issue IDs.
+
+The [OpenRig UI incorporation plan](../wiki/openrig-ui-integration.md) expands
+this plan with the actual operational workflows found in the running interface.
+It adds work/custody, proof/artifacts, resource/configuration, attention and
+native action paths. The two-project telemetry slice below remains a useful
+integration prerequisite; it is not the complete product target.
 
 ## Product outcome and first delivery
 
@@ -79,8 +85,8 @@ preempt the source-to-screen path.
 
 ### Current binding prerequisites
 
-SU-03 now has a [bindings-only offline interface](configuration-epochs.md) in
-development source: preview, commit, reconcile and compensating-epoch rollback.
+SU-03 has a [bindings-only offline interface](configuration-epochs.md) released
+in 0.8.0a0: preview, commit, reconcile and compensating-epoch rollback.
 It retains immutable full configurations for cursor replay and creates a
 separate operational config. `bind` still changes only a configuration file and
 must not be used to evolve an existing journal. Package delivery, reviewed
@@ -140,7 +146,7 @@ track; a local proof does not qualify it.
 Each checkpoint updates the existing [SA-01 through SA-16 matrix](../wiki/namespace-pilot-acceptance.md#acceptance-matrix).
 Keep the accepted version progression:
 
-- `0.8.0a0`: candidate baseline; complete the useful local namespace path before calling it adopted.
+- `0.8.0a0`: published alpha baseline; complete the useful local namespace path before calling a consumer adopted.
 - `0.8.1a0`: durable registration/configuration evolution and project instrumentation.
 - `0.8.2a0`: supported source/task evidence and the unified live interface.
 - `0.8.3a0`: authenticated LAN, transport and direct tailnet qualification.

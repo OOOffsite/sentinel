@@ -41,6 +41,13 @@ A custom exporter, second queue, daemon-database reader and inferred message gra
 
 Project-proof collection, declared relationships and historical endpoint identity require their own reviewed contracts. See the [compatibility roadmap](design/openrig-compatibility-refactor-plan.md) and [transport decision](research/DRTW-async-transport-decision.md).
 
+The [OpenRig UI incorporation plan](wiki/openrig-ui-integration.md) defines the
+broader operational target based on a live UI review: work and custody,
+attention, proof/artifacts, resources/configuration, audit and verified native
+action paths. These planned domains exceed the released exporter's coverage.
+Native handoffs preserve OpenRig ownership; direct command integration requires
+its own reviewed authorization and result contract.
+
 ## Primary references
 
 - [OpenRig telemetry](https://openrig.dev/docs/telemetry): supported metadata boundary.

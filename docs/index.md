@@ -62,6 +62,7 @@ Sentinel is a local observability companion for OpenRig-managed fleets. Start wi
 
 ## Development planning
 
+- [OpenRig UI incorporation plan](wiki/openrig-ui-integration.md) — live interface inventory, operational breadth, data and native action integration, concurrent tracks and acceptance.
 - [Useful observation: integration upgrade plan](design/integration-upgrade-plan.md) — prioritized source-to-screen gaps, concurrent ownership, acceptance and rollout.
 - [Shared-server pilot acceptance and roadmap](wiki/namespace-pilot-acceptance.md) — proposed 0.8 behavior, teams and selected rollout policy.
 - [MCP architecture and UML diagrams](design/mcp-architecture.md) — validated read boundaries and separate integration paths.

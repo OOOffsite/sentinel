@@ -1,6 +1,11 @@
 # OpenRig compatibility roadmap
 
-**Baseline: Sentinel 0.7.0a0.** This roadmap reconciles the earlier 0.5.0 design with shipped repairs and remaining work. The supported native-source baseline remains OpenRig 0.7.21 plus the pinned exporter. Documentation for newer OpenRig versions does not by itself qualify them.
+**Baseline: Sentinel 0.8.0a0.** Updated 2026-12-03. This roadmap reconciles the earlier 0.5.0 design with shipped repairs and remaining work. The supported native-source baseline remains OpenRig 0.7.21 plus the pinned exporter. Documentation for newer OpenRig versions does not by itself qualify them.
+
+The [live UI incorporation plan](../wiki/openrig-ui-integration.md) expands the
+product target to the full operational surface: projects/work/custody, attention,
+proof/artifacts, resources/configuration, audit and native operation paths.
+The earlier seat-first dashboard is a subset of that target.
 
 ## Delivered work
 
@@ -11,6 +16,8 @@
 | Future-clock admission and recovery | 0.6.0 | [Clock design](future-clock-recovery.md) |
 | GitHub/desktop source storage, API and UI | 0.7.0a0 | [Source contract](evidence-sources-v3.md) |
 | Explicit OpenRig coverage association | Separate 0.7.21 patch | [Companion guide](../guides/openrig-companion.md) |
+| Explicit local namespaces, guided setup, optional MCP/TUI and portable resources | 0.8.0a0 | [Release guide](../guides/release-0.8.0a0.md); shared-source coverage remains narrower |
+| Private exporter identity receipts and offline binding epochs | 0.8.0a0 | [Identity receipts](exporter-identity-receipts.md), [configuration epochs](configuration-epochs.md); consumer custody and live adoption remain separate |
 
 These delivered features should not be reimplemented merely because an older plan described them as future work.
 
@@ -22,7 +29,8 @@ These delivered features should not be reimplemented merely because an older pla
 | Declared relationships | Preserve declaration provenance and immutable node identifiers; never render declared edges as observed message traffic |
 | Complete multi-domain replay | Explicit independent cursors, source epochs, retained history and discontinuity semantics; do not reinterpret the legacy cursor |
 | Broader OpenRig compatibility | Version/capability fixtures for each supported producer; unsupported versions stay explicit |
-| Shared namespaces, hooks and archival history | Follow the [0.8 acceptance plan](../wiki/namespace-pilot-acceptance.md) |
+| Full shared-source parity and archival history | Local namespaces and independent hooks are released; shared intake/hooks/evidence parity, authenticated access and cold archive remain open in the [0.8 acceptance plan](../wiki/namespace-pilot-acceptance.md) |
+| Full OpenRig operational experience | The [live UI capability inventory](../wiki/openrig-ui-integration.md) defines typed work/resource/attention projections, safe native action paths and acceptance journeys; navigation alone is not integration |
 
 The current native transport cannot establish both immutable historical message endpoints and event-time membership. Richer observed communication needs upstream evidence, not a cosmetic graph change. Source-global health coverage cannot certify a selected project.
 

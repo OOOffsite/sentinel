@@ -22,6 +22,7 @@ The wiki lives alongside the code and is published with the site. Documentation 
 
 ## Planned development
 
+- [OpenRig UI incorporation plan](openrig-ui-integration.md): live capability review, full operational scope, Sentinel gaps, concurrent implementation tracks and acceptance journeys.
 - [Shared-server pilot acceptance and delivery plan](namespace-pilot-acceptance.md): draft 0.8 requirements, specialist teams, milestone gates, source limits and verification. Publication is not implementation or launch approval.
 
 - [Storage, cache and archive research](../research/DRTW-tiered-storage.md): PostgreSQL, Redis-compatible caching and queryable cold history; recommendation and qualification limits.
