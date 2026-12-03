@@ -20,15 +20,17 @@ import tempfile
 
 try:
     from . import sentinel
+    from . import suite_install
 except ImportError:
     import sentinel
+    import suite_install
 
 ROOT = Path(__file__).resolve().parents[1]
 RECEIPT = '.sentinel/installation.json'
 SETTINGS = '.claude/settings.local.json'
 EVENTS = ('SessionStart', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'SessionEnd')
 DATA = {'.sentinel/setup.json', '.sentinel/config.json', '.sentinel/roster.json', '.sentinel/.gitignore'}
-OWNED = DATA | {'.sentinel/hook_capture.py'} | {
+OWNED = DATA | {'.sentinel/hook_capture.py'} | suite_install.OWNED | {
     f'{base}/skills/{skill}/SKILL.md'
     for base in ('.agents', '.claude') for skill in ('sentinel-setup', 'sentinel-monitor')}
 MAX_FILE = 1024 * 1024
@@ -105,6 +107,7 @@ class Plan:
     changes: tuple[Change, ...]
     checks: tuple[tuple[str, str | None], ...]
     commands: tuple[tuple[str, ...], ...] = ()
+    suite_inventory: dict | None = None
 
     def public(self):
         receipt = next((c for c in self.changes if c.path == RECEIPT), None)
@@ -118,6 +121,7 @@ class Plan:
                 'hook_changes': {'add': {k: v for k, v in new_hooks.items() if old_hooks.get(k) != v},
                                  'remove': {k: v for k, v in old_hooks.items() if new_hooks.get(k) != v}},
                 'next_commands': [shlex.join(c) for c in self.commands],
+                'suite_inventory': self.suite_inventory,
                 'starts_services': False, 'binds_agents': False,
                 'global_settings': False, 'runtime_verified': False}
 
@@ -161,6 +165,7 @@ def setup_config(root):
             or not re.fullmatch('[a-f0-9]{32}', value['hook_token'])):
         raise ValueError('invalid setup configuration; inspect it before changing setup')
     sentinel.token(value['namespace'])
+    suite_install.selections(value)
     return value
 
 
@@ -199,7 +204,8 @@ def merge_hooks(raw, old, new):
     return packed(settings)
 
 
-def plan_init(repo, project_id, namespace, title=None, port=8766, harness='none'):
+def plan_init(repo, project_id, namespace, title=None, port=8766, harness='none',
+              suite=None, mcp_command=None, mcp_mode=None, no_mcp=False):
     root = project_root(repo)
     if not re.fullmatch(r'[a-z][a-z0-9-]{0,62}', project_id):
         raise ValueError('project ID must be lowercase letters, digits and hyphens, starting with a letter')
@@ -213,10 +219,17 @@ def plan_init(repo, project_id, namespace, title=None, port=8766, harness='none'
     if existing_setup and prior is None:
         raise ValueError('unmanaged setup exists; inspect it before initialization')
     setup = setup_config(root) if existing_setup is not None else {}
+    suite, mcp = suite_install.selections(setup, suite, mcp_command, mcp_mode, no_mcp)
     if setup and (setup.get('project_id'), setup.get('namespace')) != (project_id, namespace):
         raise ValueError('project or namespace changed; migrate retained data explicitly')
     setup.update(schema_version='1.0.0', project_id=project_id, namespace=namespace,
                  harness=harness, port=port, hook_token=setup.get('hook_token', secrets.token_hex(16)))
+    if suite == 'full' or 'suite' in setup:
+        setup['suite'] = suite
+    if mcp is not None:
+        setup['mcp'] = mcp
+    else:
+        setup.pop('mcp', None)
     roster = [{'seat': 'project.observer', 'team': 'project', 'runtime': 'claude-code' if harness == 'claude-code' else 'codex'}]
     config = sentinel.validate_config({'version': '1.1.0', 'project_id': project_id,
               'title': title or project_id, 'namespace': namespace, 'ttl_seconds': 90,
@@ -236,6 +249,10 @@ def plan_init(repo, project_id, namespace, title=None, port=8766, harness='none'
         for skill in ('sentinel-setup', 'sentinel-monitor'):
             content = (ROOT / f'plugin/skills/{skill}/SKILL.md').read_text()
             files[f'{base}/skills/{skill}/SKILL.md'] = content.replace('127.0.0.1:8766', f'127.0.0.1:{port}').encode()
+    inventory = None
+    if suite == 'full':
+        projected, inventory = suite_install.project(ROOT, root, harness, port, project_id, namespace, mcp)
+        files.update(projected)
     hooks = {}
     if harness == 'claude-code':
         files['.sentinel/hook_capture.py'] = (ROOT / 'tools/hook_capture.py').read_bytes()
@@ -268,7 +285,7 @@ def plan_init(repo, project_id, namespace, title=None, port=8766, harness='none'
     if hooks:
         serve += ['--hook-dir', str(root / '.sentinel')]
     return Plan(root, 'init', tuple(changes), tuple(checks.items()),
-                (('sentinel-project', 'doctor', '--repo', str(root)), tuple(serve)))
+                (('sentinel-project', 'doctor', '--repo', str(root)), tuple(serve)), inventory)
 
 
 def plan_remove(repo):
@@ -376,7 +393,24 @@ def doctor(repo):
     except ImportError:
         import hook_capture
     evidence = hook_capture.snapshot(root / '.sentinel', setup['project_id'], setup['namespace'], limit=10)
+    inventory_raw = (read(root, suite_install.INVENTORY)
+                     if suite_install.INVENTORY in prior['files'] else None)
+    inventory = (strict_json(inventory_raw) if inventory_raw is not None
+                 and sha(inventory_raw) == prior['files'].get(suite_install.INVENTORY) else None)
+    if prior['state'] == 'installed':
+        if (setup.get('suite', 'core') == 'full') != (inventory is not None):
+            problems.append('suite selection differs from owned projection')
+        mcp = setup.get('mcp')
+        fragment = read(root, suite_install.MCP) if suite_install.MCP in prior['files'] else None
+        if mcp is not None:
+            expected = packed(suite_install.mcp_fragment(mcp, setup['project_id'], setup['namespace'], setup['port']))
+            if fragment != expected or suite_install.MCP not in prior['files']:
+                problems.append('MCP review fragment binding differs')
+        elif suite_install.MCP in prior['files']:
+            problems.append('MCP selection differs from owned projection')
     return {'installation': prior['state'], 'configuration_valid': not problems, 'problems': problems,
+            'suite_selection': setup.get('suite', 'core'), 'suite_inventory': inventory,
+            'mcp_registered': False,
             'dependencies_on_path': {name: shutil.which(name) is not None for name in ('rig', 'node', 'claude')},
             'dependency_versions_verified': False, 'hooks': evidence, 'runtime_verified': False,
             'note': 'Hook receipts, native exporter activity and independently accepted work are separate evidence.'}
@@ -390,6 +424,10 @@ def add_commands(sub):
     init.add_argument('--title')
     init.add_argument('--port', type=int, default=8766)
     init.add_argument('--harness', choices=['none', 'claude-code'], default='none')
+    init.add_argument('--suite', choices=['core', 'full'], help='Full suite is opt-in; omitted preserves prior selection')
+    init.add_argument('--mcp-command', help='Absolute executable for an inert project-local MCP review fragment; requires full suite')
+    init.add_argument('--mcp-mode', choices=['legacy', 'shared'], help='Receiver mode for the inert MCP review fragment')
+    init.add_argument('--no-mcp', action='store_true', help='Remove only the unchanged owned MCP review fragment')
     init.add_argument('--apply', action='store_true')
     for name in ('doctor', 'remove', 'hooks', 'tui'):
         parser = sub.add_parser(name, help={'doctor': 'Inspect configuration and bounded hook evidence',
@@ -414,7 +452,8 @@ def run(args):
         launch(args.repo)
         return
     if args.command == 'init':
-        plan = plan_init(args.repo, args.project_id, args.namespace, args.title, args.port, args.harness)
+        plan = plan_init(args.repo, args.project_id, args.namespace, args.title, args.port, args.harness,
+                         args.suite, args.mcp_command, args.mcp_mode, args.no_mcp)
         result = apply(plan) if args.apply else plan.public()
     elif args.command == 'remove':
         plan = plan_remove(args.repo)
