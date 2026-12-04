@@ -48,6 +48,12 @@ qualification, publication, owner integration and live consumer verification
 remain separate. This projection cannot supply the missing qualified
 declaration/source-map/native-owner witness.
 
+Unreleased [witness-content validation](design/owner-witness-validation.md) now
+checks independent byte/semantic joins and provides bounded single-use local
+comparison contexts. It does not qualify imported candidates, acquire an owner,
+or establish record-specific native lineage. The owner protocol remains an
+unaccepted proposal.
+
 ## Published 0.7.0a0 baseline
 
 **0.7.0a0 is published as an alpha prerelease on GitHub and PyPI.** Tag `v0.7.0a0` identifies `ea62f1e2e51403549050890115fd6adb4debde98`; all ten GitHub asset digests and both PyPI package hashes match the [publication record](guides/releasing.md#070a0-publication-record). GitHub's latest non-prerelease route remains **v0.6.0**.

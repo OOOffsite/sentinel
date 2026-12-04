@@ -13,6 +13,12 @@ release assets and PyPI metadata for publication records.
   Declaration/source-map/owner lineage remains unavailable; a mapping change
   cannot create telemetry or authorize a native identity. See the
   [source contract](docs/design/receiver-binding-state.md).
+- Add optional pure witness-content comparisons over exact supplied bytes and
+  known configuration, receipt, migration and observation joins. Single-use
+  pending contexts enforce selection, cancellation and time limits. Results
+  stay unqualified with explicit unresolved owner/native checks; no acquisition
+  provider or runtime endpoint is added. See the
+  [validation boundary](docs/design/owner-witness-validation.md).
 
 This entry describes development source. No version, publication, runtime
 activation or consumer adoption is assigned to it.

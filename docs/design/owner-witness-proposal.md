@@ -288,8 +288,15 @@ dimensions. It must leave boot-qualified live activity unknown.
 
 ## Acceptance and delivery gates
 
-The artifacts provide a closed proposal and synthetic shape tests. They do not
-implement the normative semantic validator or a qualified owner provider.
+The artifacts provide a closed proposal and synthetic shape tests. The separate
+[content validation implementation](owner-witness-validation.md) now enforces
+independently knowable byte, configuration, receipt and observation joins, with
+a nonserializable pending comparison context. Its results remain unqualified
+and name unresolved artifact interpretation/owner checks. It does not implement
+a qualified owner provider or native record-lineage acquisition.
+Its generic pure reply parser applies the 1 MiB maximum before decoding and the
+8 KiB refusal limit after closed-kind validation. Kind-specific predecode framing
+remains part of the future accepted owner transport, not an inferred header.
 Acceptance requires independent tests of request substitution/replay, revoked
 or expired grants, owner-generation drift, missing declaration files, digest
 domain substitution, partial/duplicate mappings, wrong native boot or exporter,

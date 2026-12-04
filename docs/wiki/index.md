@@ -12,6 +12,7 @@ The wiki lives alongside the code and is published with the site. Documentation 
 - [Exporter identity receipts](../design/exporter-identity-receipts.md): private mapping candidates, custody and receiver corroboration in development source.
 - [Receiver binding state](../design/receiver-binding-state.md): unreleased atomic mapping and per-field observation provenance; explicit limits on live identity claims.
 - [Owner acquisition witness proposal](../design/owner-witness-proposal.md): closed candidate content, qualified acquisition requirements and unresolved owner/observation boundaries; no supported acquisition API.
+- [Witness content validation](../design/owner-witness-validation.md): unreleased byte/semantic comparisons and single-use local contexts; owner qualification remains unavailable.
 - [MCP architecture](../design/mcp-architecture.md): editable UML, bounded reads and agentic integration boundaries.
 - [Specialist suite](../guides/specialist-suite.md): skill/role catalog, prompts, evidence patterns and offline behavior evaluation.
 - [Interactive API explorer](../../site/api/index.html): rendered schemas and synthetic request/state examples.
