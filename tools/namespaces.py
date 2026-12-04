@@ -29,7 +29,7 @@ IDENTIFIER = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
 READ_RESOURCES = {
     "v1": {name: name for name in ("status", "roster", "snapshot", "history", "events")},
     "v2": {"snapshot": "snapshot-v2"},
-    "v3": {"coverage": "coverage"},
+    "v3": {"coverage": "coverage", "binding-state": "binding-state"},
 }
 
 
@@ -234,6 +234,9 @@ def serve(registry: Registry, port: int):
                 if resource == "coverage":
                     if query: raise ValueError()
                     return self.send_json(200, store.coverage(epoch, module_version))
+                if resource == "binding-state":
+                    if '?' in self.path: raise ValueError()
+                    return self.send_json(200, store.binding_state(epoch, module_version))
                 if resource == "history":
                     if set(query) - {"after", "limit"}: raise ValueError()
                     return self.send_json(200, store.history(_int_query(query, "after", 0, 0, 9007199254740991), _int_query(query, "limit", 100, 1, 500)))

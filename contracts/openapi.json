@@ -310,6 +310,34 @@
         }
       }
     },
+    "/api/v3/binding-state": {
+      "get": {
+        "operationId": "bindingState",
+        "description": "Current configured bindings and original per-field metric cohorts in one guarded receiver transaction. No query parameters, replay, source reads or external owner attestation. Configuration generation is independent of receiver epoch and observation cursor. Sequence boundaries establish receipt order only. Maximum encoded response: 2 MiB.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Current receiver binding facts; not verified native identity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "binding-state.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Any query is invalid"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "503": {
+            "description": "Journal unavailable, stale configuration, corrupt state or response bound exceeded"
+          }
+        }
+      }
+    },
     "/api/v3/evidence": {
       "get": {
         "operationId": "evidencev3",
@@ -891,6 +919,49 @@
               "application/json": {
                 "schema": {
                   "$ref": "coverage-v3.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor/query"
+          },
+          "403": {
+            "description": "Non-local request"
+          },
+          "404": {
+            "description": "Unknown, missing or invalid namespace; no fallback"
+          },
+          "503": {
+            "description": "Namespace journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v3/namespaces/{namespace}/binding-state": {
+      "get": {
+        "operationId": "namespaceBindingState",
+        "description": "Current configured bindings and original per-field metric cohorts in one guarded receiver transaction. No query parameters, replay, source reads or external owner attestation. Configuration generation is independent of receiver epoch and observation cursor. Sequence boundaries establish receipt order only. Maximum encoded response: 2 MiB. Select one exact registered namespace; no default, discovery or fallback.",
+        "parameters": [
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "description": "Explicit registered stable namespace ID; no default or display-name lookup. Unknown, missing or encoded IDs return 404.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "example": "orbit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Namespace-bound retained metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "binding-state.schema.json"
                 }
               }
             }

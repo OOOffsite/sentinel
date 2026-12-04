@@ -35,7 +35,7 @@ export function fixtureResponse(input, init, scenario, data) {
   let route = url.pathname, scoped;
   if (shared) {
     if (method !== 'get') throw new Error('Fixture sandbox refused an undocumented operation. No request was sent.');
-    const match = /^\/api\/(v[123])\/namespaces\/([a-z][a-z0-9-]{0,62})\/(status|roster|history|snapshot|coverage)$/.exec(rawPath);
+    const match = /^\/api\/(v[123])\/namespaces\/([a-z][a-z0-9-]{0,62})\/(status|roster|history|snapshot|coverage|binding-state)$/.exec(rawPath);
     if (rawPath !== url.pathname || !match) return notFound(scenario);
     route = `/api/${match[1]}/namespaces/{namespace}/${match[3]}`;
     if (!Object.hasOwn(data.examples.namespaces, match[2]) || !data.spec.paths[route]?.get) return notFound(scenario);
@@ -52,6 +52,9 @@ export function fixtureResponse(input, init, scenario, data) {
   }
   const operation = data.spec.paths[route]?.[method];
   if (!operation) throw new Error('Fixture sandbox refused an undocumented operation. No request was sent.');
+  // This current-only contract rejects even an empty query delimiter. URL.search
+  // loses that distinction, so retain the original request text for this check.
+  if (route.endsWith('/binding-state') && raw.includes('?')) return invalidQuery(scenario);
   const params = operation.parameters || [];
   for (const [name, value] of url.searchParams) {
     const parameter = params.find(item => item.name === name && item.in === 'query');

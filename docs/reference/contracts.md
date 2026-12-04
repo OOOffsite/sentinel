@@ -60,6 +60,15 @@ The receiver roster and preparation fleet registry have different shapes; use th
 
 These are preserved legacy simulation specifications. The recording retains its original telemetry-event filename reference. They are not observation schemas and must not be silently reinterpreted as live evidence.
 
+## Receiver binding state — unreleased source
+
+The closed [binding-state schema 1.0.0](../../contracts/binding-state.schema.json)
+is an additive current-only HTTP projection. It preserves applied configuration
+generation/digest, bounded node-to-seat mappings and original per-field support
+cohorts. It does not carry a qualified declaration/source-map/owner witness.
+See [atomicity, freshness and consumer qualification](../design/receiver-binding-state.md).
+The published 0.8.0a0 package and seven MCP tools do not include this read.
+
 ## Compatibility
 
 Configuration 1.1.0 differs from the legacy 1.0 configuration. Preserve old journals and explicitly create or migrate configuration/history. The exporter pin and interoperability gates are in [ADR-S01](../INTEGRATION.md). Unsupported evidence stays unknown.

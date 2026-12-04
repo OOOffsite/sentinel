@@ -22,6 +22,7 @@ SHARED_ROUTES = {
     "/api/v1/namespaces/{namespace}/history": "history",
     "/api/v2/namespaces/{namespace}/snapshot": "snapshot",
     "/api/v3/namespaces/{namespace}/coverage": "coverage",
+    "/api/v3/namespaces/{namespace}/binding-state": "binding-state",
 }
 
 
@@ -79,11 +80,13 @@ def bundled_contract() -> dict:
                 "/api/v3/evidence": "Independent source revisions",
                 "/api/v3/events": "Source evidence invalidation notices",
                 "/api/v3/hooks": "Independent hook receipts (development)",
+                "/api/v3/binding-state": "Applied mapping and original field evidence (unreleased)",
                 "/api/v1/namespaces/{namespace}/status": "One namespace's journal identity and counters",
                 "/api/v1/namespaces/{namespace}/roster": "One namespace's declared seats",
                 "/api/v1/namespaces/{namespace}/history": "Page one namespace's retained observations",
                 "/api/v2/namespaces/{namespace}/snapshot": "One namespace's observation and native projection",
                 "/api/v3/namespaces/{namespace}/coverage": "One namespace's identity and source coverage",
+                "/api/v3/namespaces/{namespace}/binding-state": "One namespace's applied mapping and field evidence (unreleased)",
                 "/namespaces/{namespace}/v1/logs": "Allowlisted OTLP JSON logs for one namespace",
                 "/namespaces/{namespace}/v1/metrics": "Allowlisted OTLP JSON metrics for one namespace",
                 "/v1/logs": "Allowlisted OTLP JSON logs",
@@ -157,6 +160,7 @@ def synthetic_examples(version: str) -> dict:
                     "/api/v1/snapshot": store.snapshot(), "/api/v2/snapshot": store.snapshot_v2(),
                     "/api/v1/history": store.history(0, 100),
                     "/api/v3/coverage": store.coverage("fixture-epoch", version),
+                    "/api/v3/binding-state": store.binding_state("fixture-epoch", version),
                     "/api/v3/hooks": hook_capture.snapshot(hook_dir, 'fixture', 'fixture', now_ns=clock),
                     "/api/v2/intake": {"schema_version": "1.0.0", "epoch": "fixture-epoch",
                                        "since_ns": str(observed), "outcomes": []},
@@ -207,7 +211,8 @@ def synthetic_namespace_examples(version: str) -> dict:
                 with patch.object(sentinel.time, "time_ns", return_value=clock):
                     projections = {"status": store.status(), "roster": store.config["roster"],
                         "history": store.history(0, 100), "snapshot": store.snapshot_v2(),
-                        "coverage": store.coverage("shared-fixture-epoch", version)}
+                        "coverage": store.coverage("shared-fixture-epoch", version),
+                        "binding-state": store.binding_state("shared-fixture-epoch", version)}
                     examples[name][scenario] = {route: projections[resource]
                                                for route, resource in SHARED_ROUTES.items()}
             with patch.object(sentinel.time, "time_ns", return_value=observed + 2):

@@ -11,12 +11,14 @@ try:
     from . import evidence_sources
     from . import hook_capture
     from . import config_epochs
+    from . import binding_state
 except ImportError:
     import native_evidence
     import web_entry as entry_ui
     import evidence_sources
     import hook_capture
     import config_epochs
+    import binding_state
 ROOT=Path(__file__).resolve().parents[1]
 TOKEN=re.compile(r'^[A-Za-z0-9._:-]{1,256}$')
 DEC=re.compile(r'^(0|[1-9][0-9]{0,19})$')
@@ -197,7 +199,9 @@ class Store:
             if state['active_digest'] is not None and state['active_digest']!=v:
                 raise ValueError('journal configuration changed; select its active configuration or preview an offline binding migration')
             c.execute("INSERT OR IGNORE INTO meta VALUES('config',?)",(v,))
-            self.config_generation=state['generation']
+            self.config_generation=state['generation']; self.config_digest=v
+            self.config_epoch=(0,0,None,v) if state['legacy'] else c.execute(
+                'SELECT generation,start_seq,operation_id,config_digest FROM sentinel_config_epochs ORDER BY generation DESC LIMIT 1').fetchone()
             self._prepare_projection(c)
             self._prepare_admission(c)
         self.evidence=evidence_sources.EvidenceStore(path,evidence_config,self.config['project_id'],config_generation=self.config_generation)
@@ -395,6 +399,136 @@ class Store:
                     'observed_identity_count':observed,'bound_observed_identity_count':bound,
                     'observation_cursor':cursor,'native_sample_id':native,'last_received_ns':last,'evidence_revision':revision,
                     'domains':[evidence_sources.domain_summary(source,sources[source]) for source in evidence_sources.SOURCES]}
+    def binding_state(self,receiver_epoch,module_version):
+        """One bounded, current receiver frame; never an external owner attestation.
+
+        The indexed generation guard and all rows below share one read snapshot.
+        Sequence boundaries describe receipt order, not source emission time.
+        """
+        def safe(value,minimum=0):
+            if type(value) is not int or not minimum<=value<=MAX_SAFE:
+                raise ValueError('invalid revision')
+            return value
+
+        try:
+            token(receiver_epoch); token(module_version)
+            with self.db() as c:
+                marker=c.execute("SELECT value FROM meta WHERE key='config'").fetchone()[0]
+                if marker==config_epochs.MARKER:
+                    generation,boundary,operation,config_digest,raw=c.execute('''
+                        SELECT generation,start_seq,operation_id,config_digest,
+                            CASE WHEN LENGTH(CAST(config_json AS BLOB))<=131072 THEN config_json END
+                        FROM sentinel_config_epochs ORDER BY generation DESC LIMIT 1''').fetchone()
+                    safe(generation,1); safe(boundary,1)
+                    if not isinstance(operation,str) or not re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}',operation):
+                        raise ValueError('invalid operation')
+                    config=validate_config(json.loads(raw,object_pairs_hook=native_evidence.strict_object))
+                else:
+                    generation,boundary,operation,config_digest=0,0,None,marker
+                    config=validate_config(self.config)
+                if ((generation,boundary,operation,config_digest)!=self.config_epoch or
+                        generation!=self.config_generation or digest(config)!=config_digest or
+                        config_digest!=self.config_digest or digest(self.config)!=self.config_digest):
+                    raise ValueError('active configuration mismatch')
+                captured=decimal(str(time.time_ns()))
+                cursor=safe(c.execute('SELECT cursor FROM sentinel_state WHERE id=1').fetchone()[0])
+                pinned=c.execute("SELECT value FROM meta WHERE key='instance'").fetchone()
+                instance=token(pinned[0]) if pinned else None
+                roster=roster_index(config['roster']); bindings=[]; ttl=config['ttl_seconds']*10**9
+
+                def metric(row,node,name,label=None):
+                    seq,received,observed,identity,raw=row
+                    safe(seq,1); decimal(received); decimal(observed)
+                    if seq>cursor or raw is None: raise ValueError('invalid retained metric')
+                    record=json.loads(raw,object_pairs_hook=native_evidence.strict_object)
+                    token(record['instance'])
+                    if (set(record)!={'kind','namespace','instance','observed_ns','name','value','data'} or
+                            record['kind']!='metric' or record['namespace']!=config['namespace'] or
+                            record['instance']!=instance or record['observed_ns']!=observed or
+                            record['name']!=name or digest(record)!=identity):
+                        raise ValueError('inconsistent retained metric')
+                    data=record['data']; field=name.removeprefix(binding_state.PREFIX)
+                    allowed=PRES if field=='presence' else ACT if field=='activity' else None
+                    if (not isinstance(data,dict) or set(data)-{'node_id','label','runtime'} or
+                            data.get('node_id')!=node or
+                            (allowed is None and 'label' in data) or
+                            (allowed is not None and data.get('label') not in allowed) or
+                            (label is not None and data.get('label','')!=label)):
+                        raise ValueError('invalid metric identity')
+                    if 'runtime' in data: enum(data['runtime'],RUNTIME)
+                    if record['value'] is not None:
+                        decimal(record['value'])
+                        if allowed is not None and record['value'] not in ('0','1'):
+                            raise ValueError('invalid one-hot value')
+                    sample={'seq':seq,'received_ns':received,'observed_ns':observed,
+                            'instance':instance,'label':data.get('label'),'value':record['value'],
+                            'runtime':data.get('runtime'),'received_under_current_config':seq>=boundary}
+                    return record,sample
+
+                for node,seat in sorted(config['bindings'].items()):
+                    # At most ten valid gauge series per configured node. LIMIT detects
+                    # corrupt excess without walking the unbounded historical inventory.
+                    heads=c.execute('''SELECT h.name,h.label,h.observed_ns,h.first_seq,
+                            r.seq,r.received_ns,r.observed_ns,r.identity,
+                            CASE WHEN LENGTH(CAST(r.record AS BLOB))<=? THEN r.record END
+                        FROM sentinel_admitted_heads h LEFT JOIN records r ON r.seq=h.seq
+                        WHERE h.node=? ORDER BY h.name,h.label LIMIT 11''',
+                        (binding_state.MAX_RECORD_BYTES,node)).fetchall()
+                    if len(heads)>10: raise ValueError('metric series bound')
+                    points=[]; samples={}; blocked={}; blockers={}
+                    for name,label,observed,first,*row in heads:
+                        if name not in GAUGES: raise ValueError('invalid metric field')
+                        record,sample=metric(row,node,name,label)
+                        safe(first,1)
+                        if first>sample['seq'] or observed!=sample['observed_ns'] or not admitted(observed,sample['received_ns']):
+                            raise ValueError('inconsistent admitted head')
+                        points.append(record); samples[id(record)]=sample
+                    for field in binding_state.FIELDS:
+                        name=binding_state.PREFIX+field
+                        row=c.execute('''SELECT seq,received_ns,observed_ns,identity,
+                                CASE WHEN LENGTH(CAST(record AS BLOB))<=? THEN record END
+                            FROM records INDEXED BY record_node_field
+                            WHERE kind='metric' AND node=? AND name=? ORDER BY seq DESC LIMIT 1''',
+                            (binding_state.MAX_RECORD_BYTES,node,name)).fetchone()
+                        if row is None:
+                            if any(point['name']==name for point in points): raise ValueError('missing latest metric')
+                            continue
+                        record,sample=metric(row,node,name)
+                        if not admitted(record['observed_ns'],sample['received_ns']):
+                            blocked[name]=(sample['seq'],record); blockers[name]=sample
+                        elif not any(point['name']==name and point['data'].get('label')==record['data'].get('label')
+                                     and int(point['observed_ns'])>=int(record['observed_ns']) for point in points):
+                            raise ValueError('missing admitted head')
+                    values=binding_state.reduce_seat(node,points,blocked,config['bindings'],roster,captured,ttl)
+                    fields={}
+                    for field in binding_state.FIELDS:
+                        name=binding_state.PREFIX+field
+                        view=binding_state.reduce_field(points,name,captured,ttl,name in blocked)
+                        view['support']=[samples[id(point)] for point in view['support']]
+                        view['blocker']=blockers.get(name)
+                        view['suppressed_by_presence']=field=='activity' and values['presence']!='running'
+                        view['value']=values[field]
+                        fields[field]=view
+                    bindings.append({**values,'declared_runtime':roster[seat]['runtime'],
+                                     'observed':bool(points or blocked),'fields':fields})
+                value={'schema_version':'1.0.0','receiver_epoch':receiver_epoch,'module_version':module_version,
+                       'project_id':config['project_id'],'namespace':config['namespace'],
+                       'captured_ns':captured,'observation_cursor':cursor,
+                       'configuration':{'schema_version':config['version'],'generation':generation,
+                           'digest':config_digest,'effective_from_seq':boundary,
+                           'origin':'receiver_migration' if generation else 'startup_baseline',
+                           'operation_id':operation,'ttl_seconds':config['ttl_seconds']},
+                       'producer':{'state':'journal_pinned' if instance else 'absent',
+                                   'instance':instance,'metric_source_boot':None},
+                       'external_lineage':{'state':'unavailable','reason':'not_collected',
+                           'declaration_digest':None,'source_map_digest':None,'owner_witness':None},
+                       'bindings':bindings}
+            if len(canon(value).encode())>binding_state.MAX_RESPONSE_BYTES:
+                raise ValueError('binding response bound')
+            return value
+        except (ValueError,TypeError,KeyError,IndexError,AttributeError,OverflowError,RecursionError) as error:
+            raise sqlite3.OperationalError('binding state unavailable') from error
+
     def snapshot(self,at=None,_connection=None):
         if _connection is None:
             with self.db() as c:
@@ -434,21 +568,7 @@ class Store:
             if r['name'] not in blocked.get(node,{}): nodes[node].append(r)
         seats=[]; binding=config['bindings']
         for node,points in sorted(nodes.items()):
-            def pick(name):
-                p=[x for x in points if x['name']==name];
-                if not p: return 'unknown'
-                latest=max(int(x['observed_ns']) for x in p)
-                # Source sample time, not arrival time. A clock-skewed future point is unknown.
-                if not 0<=int(when)-latest<=ttl: return 'unknown'
-                p=[x for x in p if int(x['observed_ns'])==latest];
-                if any(x['value'] is None for x in p): return 'unknown'
-                if name.endswith('.needs_input'): return 'yes' if int(p[0]['value'])>0 else 'no'
-                ones=[x['data']['label'] for x in p if x['value']=='1']; return ones[0] if len(ones)==1 else 'unknown'
-            label=binding.get(node); presence=pick('openrig.seat.presence'); activity=pick('openrig.seat.activity')
-            if presence!='running': activity='unknown'
-            # With a blocked field, report that field's own latest row as the factual sample.
-            newest=max(blocked[node].values(),key=lambda x:x[0])[1] if node in blocked else max(points,key=lambda x:int(x['observed_ns']))
-            seats.append({'node_id':node,'seat':label,'team':roster[label]['team'] if label else 'unmapped','runtime':newest['data'].get('runtime'),'presence':presence,'activity':activity,'needs_input':pick('openrig.seat.needs_input'),'sample_ns':newest['observed_ns']})
+            seats.append(binding_state.reduce_seat(node,points,blocked.get(node,{}),binding,roster,when,ttl))
         return {'cursor':cursor,'high_watermark':high,'as_of_ns':when,'mode':'observed' if at is None else 'replay','history_completeness':'unknown','ttl_seconds':config['ttl_seconds'],'seats':seats,'recent':[{'seq':s,**json.loads(r)} for s,r in logs],'communication_available':False}
 
     def snapshot_v2(self,at=None):
@@ -550,6 +670,9 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None,evide
                 if p.path=='/api/v3/coverage':
                     if p.query:raise ValueError()
                     return self.send(200,store.coverage(epoch,module_version))
+                if p.path=='/api/v3/binding-state':
+                    if '?' in self.path:raise ValueError()
+                    return self.send(200,store.binding_state(epoch,module_version))
                 if p.path=='/api/v3/hooks':
                     if hook_directory is None:return self.send(404,{'error':'not found'})
                     q=parse_qs(p.query,keep_blank_values=True,strict_parsing=True,max_num_fields=2)

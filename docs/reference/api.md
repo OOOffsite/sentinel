@@ -72,6 +72,21 @@ explicit `--mode shared`; its project, namespace and receiver origin stay fixed
 at startup. The interactive reference uses separate fictional namespace journals
 to demonstrate the same paths without contacting a live receiver.
 
+## Receiver binding state — unreleased source
+
+Development source adds `GET /api/v3/binding-state` and
+`GET /api/v3/namespaces/{namespace}/binding-state`. These current-only reads join
+the applied configuration generation/digest and binding map with original
+per-field observation provenance in one guarded transaction. Every query string
+is rejected. Responses contain at most 128 applied bindings and at most 2 MiB of
+encoded JSON; bound, unobserved nodes remain explicit.
+
+These routes are **not in the published 0.8.0a0 artifact** and are not exposed by
+the existing MCP tools. They establish receiver mapping and retained evidence,
+not owner-qualified native identity. See the
+[binding-state contract and refusal rules](../design/receiver-binding-state.md)
+before using a response to decorate a declaration graph.
+
 ## Ingestion routes
 
 `POST /v1/logs` and `POST /v1/metrics` accept only the allowlisted exporter scope-v1 OTLP HTTP JSON subset from the configured namespace and bound exporter instance. Maximum body: 2 MiB. No protobuf, compression, or traces. This is not a general OTLP collector.

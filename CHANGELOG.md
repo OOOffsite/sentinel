@@ -3,6 +3,20 @@
 Release notes distinguish pending candidates from published behavior. See GitHub
 release assets and PyPI metadata for publication records.
 
+## Unreleased — receiver binding projection
+
+- Add a current-only HTTP binding-state read for single-project and explicit
+  shared-namespace receivers. Join the applied configuration generation/digest
+  and bounded mapping with original per-field observation support in one read
+  transaction. Preserve unknown, stale, ambiguous and clock-blocked evidence.
+- Preserve existing observation, configuration, snapshot and MCP contracts.
+  Declaration/source-map/owner lineage remains unavailable; a mapping change
+  cannot create telemetry or authorize a native identity. See the
+  [source contract](docs/design/receiver-binding-state.md).
+
+This entry describes development source. No version, publication, runtime
+activation or consumer adoption is assigned to it.
+
 ## 0.8.0a0 — 2026-12-03 (alpha prerelease)
 
 Published on GitHub at **21:22:35 UTC**, then PyPI at **21:23:08–09 UTC**;

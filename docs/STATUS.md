@@ -39,6 +39,15 @@ covered separately by the hosted matrix. Documentation deployment is tracked sep
 ownership, migration and live observation
 still require separate evidence.
 
+## Unreleased receiver binding projection
+
+Development source adds a [current binding-state read](design/receiver-binding-state.md)
+that joins applied configuration and per-field observation provenance in one
+transaction. It is not in the published 0.8.0a0 package. Source checks, release
+qualification, publication, owner integration and live consumer verification
+remain separate. This projection cannot supply the missing qualified
+declaration/source-map/native-owner witness.
+
 ## Published 0.7.0a0 baseline
 
 **0.7.0a0 is published as an alpha prerelease on GitHub and PyPI.** Tag `v0.7.0a0` identifies `ea62f1e2e51403549050890115fd6adb4debde98`; all ten GitHub asset digests and both PyPI package hashes match the [publication record](guides/releasing.md#070a0-publication-record). GitHub's latest non-prerelease route remains **v0.6.0**.

@@ -10,6 +10,7 @@ The wiki lives alongside the code and is published with the site. Documentation 
 - [Observation model](observation-model.md): identity, freshness, replay, and uncertainty.
 - [Source coverage](../reference/source-coverage.md): source routes, retained fields, unsupported data and missing-data decisions.
 - [Exporter identity receipts](../design/exporter-identity-receipts.md): private mapping candidates, custody and receiver corroboration in development source.
+- [Receiver binding state](../design/receiver-binding-state.md): unreleased atomic mapping and per-field observation provenance; explicit limits on live identity claims.
 - [MCP architecture](../design/mcp-architecture.md): editable UML, bounded reads and agentic integration boundaries.
 - [Specialist suite](../guides/specialist-suite.md): skill/role catalog, prompts, evidence patterns and offline behavior evaluation.
 - [Interactive API explorer](../../site/api/index.html): rendered schemas and synthetic request/state examples.

@@ -1,0 +1,972 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "receiver_epoch": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "module_version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$",
+      "maxLength": 128
+    },
+    "captured_ns": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "observation_cursor": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "configuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.1.0"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "effective_from_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "origin": {
+          "enum": [
+            "receiver_migration",
+            "startup_baseline"
+          ]
+        },
+        "operation_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ttl_seconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 600
+        }
+      },
+      "required": [
+        "schema_version",
+        "generation",
+        "digest",
+        "effective_from_seq",
+        "origin",
+        "operation_id",
+        "ttl_seconds"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "generation": {
+                "const": 0
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "effective_from_seq": {
+                "const": 0
+              },
+              "origin": {
+                "const": "startup_baseline"
+              },
+              "operation_id": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "effective_from_seq": {
+                "minimum": 1
+              },
+              "origin": {
+                "const": "receiver_migration"
+              },
+              "operation_id": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "absent",
+            "journal_pinned"
+          ]
+        },
+        "instance": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "metric_source_boot": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "state",
+        "instance",
+        "metric_source_boot"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "absent"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "instance": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "instance": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "external_lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "const": "unavailable"
+        },
+        "reason": {
+          "const": "not_collected"
+        },
+        "declaration_digest": {
+          "type": "null"
+        },
+        "source_map_digest": {
+          "type": "null"
+        },
+        "owner_witness": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "state",
+        "reason",
+        "declaration_digest",
+        "source_map_digest",
+        "owner_witness"
+      ]
+    },
+    "bindings": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+          },
+          "seat": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}\\.[a-z][a-z0-9-]{0,62}$"
+          },
+          "team": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}$"
+          },
+          "declared_runtime": {
+            "enum": [
+              "claude-code",
+              "codex",
+              "omp",
+              "pi",
+              "stub",
+              "terminal"
+            ]
+          },
+          "observed": {
+            "type": "boolean"
+          },
+          "runtime": {
+            "anyOf": [
+              {
+                "enum": [
+                  "claude-code",
+                  "codex",
+                  "omp",
+                  "pi",
+                  "stub",
+                  "terminal"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "presence": {
+            "enum": [
+              "detached",
+              "exited",
+              "running",
+              "stopped",
+              "unknown"
+            ]
+          },
+          "activity": {
+            "enum": [
+              "idle",
+              "needs-input",
+              "unknown",
+              "working"
+            ]
+          },
+          "needs_input": {
+            "enum": [
+              "no",
+              "unknown",
+              "yes"
+            ]
+          },
+          "sample_ns": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "presence": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "value": {
+                    "enum": [
+                      "detached",
+                      "exited",
+                      "running",
+                      "stopped",
+                      "unknown"
+                    ]
+                  },
+                  "reason": {
+                    "enum": [
+                      "ambiguous",
+                      "fresh",
+                      "future_at_read",
+                      "future_at_receipt",
+                      "no_sample",
+                      "null_value",
+                      "stale"
+                    ]
+                  },
+                  "support_freshness": {
+                    "enum": [
+                      "fresh",
+                      "future",
+                      "no_sample",
+                      "stale"
+                    ]
+                  },
+                  "source_ns": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "support": {
+                    "type": "array",
+                    "maxItems": 5,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "seq": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "received_ns": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,19})$"
+                        },
+                        "observed_ns": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,19})$"
+                        },
+                        "instance": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                        },
+                        "label": {
+                          "enum": [
+                            "detached",
+                            "exited",
+                            "running",
+                            "stopped",
+                            "unknown"
+                          ]
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "0",
+                                "1"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "runtime": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "claude-code",
+                                "codex",
+                                "omp",
+                                "pi",
+                                "stub",
+                                "terminal"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "received_under_current_config": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "seq",
+                        "received_ns",
+                        "observed_ns",
+                        "instance",
+                        "label",
+                        "value",
+                        "runtime",
+                        "received_under_current_config"
+                      ]
+                    }
+                  },
+                  "blocker": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "seq": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "received_ns": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          "observed_ns": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          "instance": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                          },
+                          "label": {
+                            "enum": [
+                              "detached",
+                              "exited",
+                              "running",
+                              "stopped",
+                              "unknown"
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "0",
+                                  "1"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "runtime": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "claude-code",
+                                  "codex",
+                                  "omp",
+                                  "pi",
+                                  "stub",
+                                  "terminal"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "received_under_current_config": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "seq",
+                          "received_ns",
+                          "observed_ns",
+                          "instance",
+                          "label",
+                          "value",
+                          "runtime",
+                          "received_under_current_config"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "suppressed_by_presence": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "value",
+                  "reason",
+                  "support_freshness",
+                  "source_ns",
+                  "support",
+                  "blocker",
+                  "suppressed_by_presence"
+                ]
+              },
+              "activity": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "value": {
+                    "enum": [
+                      "idle",
+                      "needs-input",
+                      "unknown",
+                      "working"
+                    ]
+                  },
+                  "reason": {
+                    "enum": [
+                      "ambiguous",
+                      "fresh",
+                      "future_at_read",
+                      "future_at_receipt",
+                      "no_sample",
+                      "null_value",
+                      "stale"
+                    ]
+                  },
+                  "support_freshness": {
+                    "enum": [
+                      "fresh",
+                      "future",
+                      "no_sample",
+                      "stale"
+                    ]
+                  },
+                  "source_ns": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "support": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "seq": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "received_ns": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,19})$"
+                        },
+                        "observed_ns": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,19})$"
+                        },
+                        "instance": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                        },
+                        "label": {
+                          "enum": [
+                            "idle",
+                            "needs-input",
+                            "unknown",
+                            "working"
+                          ]
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "0",
+                                "1"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "runtime": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "claude-code",
+                                "codex",
+                                "omp",
+                                "pi",
+                                "stub",
+                                "terminal"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "received_under_current_config": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "seq",
+                        "received_ns",
+                        "observed_ns",
+                        "instance",
+                        "label",
+                        "value",
+                        "runtime",
+                        "received_under_current_config"
+                      ]
+                    }
+                  },
+                  "blocker": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "seq": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "received_ns": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          "observed_ns": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          "instance": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                          },
+                          "label": {
+                            "enum": [
+                              "idle",
+                              "needs-input",
+                              "unknown",
+                              "working"
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "0",
+                                  "1"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "runtime": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "claude-code",
+                                  "codex",
+                                  "omp",
+                                  "pi",
+                                  "stub",
+                                  "terminal"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "received_under_current_config": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "seq",
+                          "received_ns",
+                          "observed_ns",
+                          "instance",
+                          "label",
+                          "value",
+                          "runtime",
+                          "received_under_current_config"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "suppressed_by_presence": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "value",
+                  "reason",
+                  "support_freshness",
+                  "source_ns",
+                  "support",
+                  "blocker",
+                  "suppressed_by_presence"
+                ]
+              },
+              "needs_input": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "value": {
+                    "enum": [
+                      "no",
+                      "unknown",
+                      "yes"
+                    ]
+                  },
+                  "reason": {
+                    "enum": [
+                      "ambiguous",
+                      "fresh",
+                      "future_at_read",
+                      "future_at_receipt",
+                      "no_sample",
+                      "null_value",
+                      "stale"
+                    ]
+                  },
+                  "support_freshness": {
+                    "enum": [
+                      "fresh",
+                      "future",
+                      "no_sample",
+                      "stale"
+                    ]
+                  },
+                  "source_ns": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "support": {
+                    "type": "array",
+                    "maxItems": 1,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "seq": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "received_ns": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,19})$"
+                        },
+                        "observed_ns": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,19})$"
+                        },
+                        "instance": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                        },
+                        "label": {
+                          "enum": [
+                            null
+                          ]
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^(0|[1-9][0-9]{0,19})$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "runtime": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "claude-code",
+                                "codex",
+                                "omp",
+                                "pi",
+                                "stub",
+                                "terminal"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "received_under_current_config": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "seq",
+                        "received_ns",
+                        "observed_ns",
+                        "instance",
+                        "label",
+                        "value",
+                        "runtime",
+                        "received_under_current_config"
+                      ]
+                    }
+                  },
+                  "blocker": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "seq": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "received_ns": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          "observed_ns": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          "instance": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                          },
+                          "label": {
+                            "enum": [
+                              null
+                            ]
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^(0|[1-9][0-9]{0,19})$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "runtime": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "claude-code",
+                                  "codex",
+                                  "omp",
+                                  "pi",
+                                  "stub",
+                                  "terminal"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "received_under_current_config": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "seq",
+                          "received_ns",
+                          "observed_ns",
+                          "instance",
+                          "label",
+                          "value",
+                          "runtime",
+                          "received_under_current_config"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "suppressed_by_presence": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "value",
+                  "reason",
+                  "support_freshness",
+                  "source_ns",
+                  "support",
+                  "blocker",
+                  "suppressed_by_presence"
+                ]
+              }
+            },
+            "required": [
+              "presence",
+              "activity",
+              "needs_input"
+            ]
+          }
+        },
+        "required": [
+          "node_id",
+          "seat",
+          "team",
+          "declared_runtime",
+          "observed",
+          "runtime",
+          "presence",
+          "activity",
+          "needs_input",
+          "sample_ns",
+          "fields"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "receiver_epoch",
+    "module_version",
+    "project_id",
+    "namespace",
+    "captured_ns",
+    "observation_cursor",
+    "configuration",
+    "producer",
+    "external_lineage",
+    "bindings"
+  ]
+}
