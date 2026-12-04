@@ -53,7 +53,7 @@ atlas_sentinel = [
   "plugin/skills/*/*.md", "docs/*.md", "docs/guides/*.md", "docs/wiki/*.md",
   "plugin/suite/*.json", "plugin/suite/commands/*.md", "plugin/suite/patterns/*.md",
   "plugin/evals/*.json", "plugin/evals/*.md",
-  "docs/reference/*.md", "docs/research/*.md", "docs/research/*.json", "docs/research/**/*.md", "docs/design/*.md", "docs/brand/*.md", "docs/brand/*.json",
+  "docs/reference/*.md", "docs/research/*.md", "docs/research/*.json", "docs/research/**/*.md", "docs/design/*.md", "docs/design/*.json", "docs/brand/*.md", "docs/brand/*.json",
   "docs/diagrams/mcp/*.puml", "site/assets/diagrams/mcp-*.svg",
   "docs/diagrams/onboarding/*.puml", "site/assets/diagrams/onboarding-*.svg",
   "site/assets/product-preview*", "site/fixtures/*.json",

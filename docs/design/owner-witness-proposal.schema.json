@@ -1,0 +1,1021 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposed owner binding-witness content, not an acquisition API",
+  "description": "UNACCEPTED SOURCE PROPOSAL. Closed request/candidate/refusal content only; no transport endpoint or runtime provider exists by virtue of this schema. Valid JSON is never qualified acquisition, binding authorization or live observation. Trusted context, exact byte acquisition, bounded decoding and cross-object semantic joins are mandatory outside the schema. Raw response SHA-256 belongs in nonserialized acquisition context, avoiding a self hash. Proposed raw UTF-8 limits: request 64 KiB, candidate 1 MiB, refusal 8 KiB; the eventual adapter must enforce them before parsing. Acquisition is bounded to five monotonic seconds. JSON Schema cannot enforce encoded byte counts, elapsed deadlines or cross-object temporal equality.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/candidate"
+    },
+    {
+      "$ref": "#/$defs/refusal"
+    }
+  ],
+  "$defs": {
+    "token": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "project": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "seat": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*\\.[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$",
+      "description": "Canonical uint64 decimal nanoseconds. Semantic validation must enforce <=18446744073709551615 and temporal ordering."
+    },
+    "safe_integer": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "endpoint": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^https?://[^\\s/?#@]+/[^\\s?#]*$",
+      "description": "Exact claimed source endpoint; never a caller-selected fetch target. Qualification must compare the owner-held endpoint and transport policy."
+    },
+    "raw_digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "domain": {
+          "const": "sha256.raw-bytes"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "required": [
+        "domain",
+        "sha256"
+      ]
+    },
+    "config_digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "domain": {
+          "const": "sentinel.config-json/1"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "required": [
+        "domain",
+        "sha256"
+      ]
+    },
+    "exporter_config_digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "domain": {
+          "const": "openrig-telemetry.config/1beecce96befec880a93f60b11d83b44d7347620"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "required": [
+        "domain",
+        "sha256"
+      ]
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "$ref": "#/$defs/token"
+        },
+        "digest": {
+          "$ref": "#/$defs/raw_digest"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2097152
+        }
+      },
+      "required": [
+        "artifact_id",
+        "digest",
+        "bytes"
+      ],
+      "description": "An owner-held artifact reference, not a path or URL. The trusted acquisition context must resolve and hash exact retained bytes; a deserialized reference confers no access or custody."
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "project_id": {
+          "$ref": "#/$defs/project"
+        },
+        "namespace": {
+          "$ref": "#/$defs/namespace"
+        },
+        "kind": {
+          "const": "exact_requested_seats"
+        },
+        "logical_seats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/seat"
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "project_id",
+        "namespace",
+        "kind",
+        "logical_seats"
+      ],
+      "description": "Exact requested scope; complete native receipt inventory remains independently bounded at 64. Requested joins must be complete, never silently sliced."
+    },
+    "correlation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "nonce": {
+          "$ref": "#/$defs/sha256"
+        },
+        "request_digest": {
+          "$ref": "#/$defs/raw_digest"
+        }
+      },
+      "required": [
+        "request_id",
+        "nonce",
+        "request_digest"
+      ],
+      "description": "Echoed claims checked against the one-use request and exact request bytes held by the acquisition context."
+    },
+    "invocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "owner_id": {
+          "$ref": "#/$defs/token"
+        },
+        "service_id": {
+          "$ref": "#/$defs/token"
+        },
+        "manager_incarnation": {
+          "$ref": "#/$defs/token"
+        },
+        "run_id": {
+          "$ref": "#/$defs/token"
+        },
+        "launch_request_id": {
+          "$ref": "#/$defs/token"
+        },
+        "owner_receipt": {
+          "$ref": "#/$defs/artifact"
+        }
+      },
+      "required": [
+        "owner_id",
+        "service_id",
+        "manager_incarnation",
+        "run_id",
+        "launch_request_id",
+        "owner_receipt"
+      ],
+      "description": "Original owner-issued launch/invocation record must substantiate these claims; process existence and imported JSON do not."
+    },
+    "runtime_lineage": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "same_run"
+            },
+            "owner_relation": {
+              "type": "null"
+            }
+          },
+          "required": [
+            "kind",
+            "owner_relation"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "owner_linked_successor"
+            },
+            "owner_relation": {
+              "$ref": "#/$defs/artifact"
+            }
+          },
+          "required": [
+            "kind",
+            "owner_relation"
+          ]
+        }
+      ]
+    },
+    "owned_selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "original": {
+          "$ref": "#/$defs/invocation"
+        },
+        "current": {
+          "$ref": "#/$defs/invocation"
+        },
+        "runtime_lineage": {
+          "$ref": "#/$defs/runtime_lineage"
+        }
+      },
+      "required": [
+        "original",
+        "current",
+        "runtime_lineage"
+      ],
+      "description": "same_run requires identical original/current invocation; successor requires an acquired owner relation. These cross-value checks are semantic and independent of configuration migration."
+    },
+    "epoch_lineage": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "startup_baseline"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "committed_epoch"
+            },
+            "operation_id": {
+              "$ref": "#/$defs/uuid"
+            },
+            "operation_receipt": {
+              "$ref": "#/$defs/artifact"
+            },
+            "reviewed_plan": {
+              "$ref": "#/$defs/artifact"
+            },
+            "previous_digest": {
+              "$ref": "#/$defs/config_digest"
+            },
+            "inverse_of_operation_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "operation_id",
+            "operation_receipt",
+            "reviewed_plan",
+            "previous_digest",
+            "inverse_of_operation_id"
+          ]
+        }
+      ]
+    },
+    "configuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "generation": {
+          "$ref": "#/$defs/safe_integer"
+        },
+        "digest": {
+          "$ref": "#/$defs/config_digest"
+        },
+        "effective_from_seq": {
+          "$ref": "#/$defs/safe_integer"
+        },
+        "lineage": {
+          "$ref": "#/$defs/epoch_lineage"
+        },
+        "applied_bindings": {
+          "type": "object",
+          "maxProperties": 128,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/seat"
+          }
+        }
+      },
+      "required": [
+        "generation",
+        "digest",
+        "effective_from_seq",
+        "lineage",
+        "applied_bindings"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "generation": {
+                "const": 0
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "effective_from_seq": {
+                "const": 0
+              },
+              "lineage": {
+                "properties": {
+                  "kind": {
+                    "const": "startup_baseline"
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "effective_from_seq": {
+                "minimum": 1
+              },
+              "lineage": {
+                "properties": {
+                  "kind": {
+                    "const": "committed_epoch"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "description": "Full current receiver mapping; no invented owner application receipt. A rollback creates a new committed generation."
+    },
+    "declaration_artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "source_map",
+            "rig",
+            "generated_config",
+            "agent",
+            "role"
+          ]
+        },
+        "relative_path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*//)[A-Za-z0-9._/-]+$"
+        },
+        "content": {
+          "$ref": "#/$defs/artifact"
+        }
+      },
+      "required": [
+        "role",
+        "relative_path",
+        "content"
+      ],
+      "description": "Relative paths identify captured manifest entries only and are not filesystem read instructions."
+    },
+    "mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_node_id": {
+          "$ref": "#/$defs/token"
+        },
+        "logical_seat": {
+          "$ref": "#/$defs/seat"
+        },
+        "native_node_id": {
+          "$ref": "#/$defs/token"
+        },
+        "exported_node_id": {
+          "$ref": "#/$defs/token"
+        }
+      },
+      "required": [
+        "source_node_id",
+        "logical_seat",
+        "native_node_id",
+        "exported_node_id"
+      ],
+      "description": "Unique join through the captured declaration, acquired native topology and private identity receipt. Strings alone do not authorize the join."
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "sentinel.owner-witness-proposal/1"
+        },
+        "kind": {
+          "const": "request"
+        },
+        "request_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "nonce": {
+          "$ref": "#/$defs/sha256"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "deadline_ns": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "declaration_manifest": {
+          "$ref": "#/$defs/artifact"
+        },
+        "expected_owner": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "owner_id": {
+              "$ref": "#/$defs/token"
+            },
+            "manager_incarnation": {
+              "$ref": "#/$defs/token"
+            },
+            "receiver_service_id": {
+              "$ref": "#/$defs/token"
+            }
+          },
+          "required": [
+            "owner_id",
+            "manager_incarnation",
+            "receiver_service_id"
+          ]
+        },
+        "purpose": {
+          "const": "binding_witness_read"
+        }
+      },
+      "required": [
+        "schema",
+        "kind",
+        "request_id",
+        "nonce",
+        "scope",
+        "deadline_ns",
+        "declaration_manifest",
+        "expected_owner",
+        "purpose"
+      ]
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "sentinel.owner-witness-proposal/1"
+        },
+        "kind": {
+          "const": "candidate"
+        },
+        "claim": {
+          "const": "unverified_candidate"
+        },
+        "correlation": {
+          "$ref": "#/$defs/correlation"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "acquisition": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "owner_id": {
+              "$ref": "#/$defs/token"
+            },
+            "manager_incarnation": {
+              "$ref": "#/$defs/token"
+            },
+            "grant_id": {
+              "$ref": "#/$defs/token"
+            },
+            "captured_ns": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "valid_until_ns": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "purpose": {
+              "const": "binding_witness_read"
+            }
+          },
+          "required": [
+            "owner_id",
+            "manager_incarnation",
+            "grant_id",
+            "captured_ns",
+            "valid_until_ns",
+            "purpose"
+          ],
+          "description": "Claims only. Peer, grant, nonce, expiry, current selection and response-byte identity must be independently acquired through the qualified owner adapter."
+        },
+        "declaration": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "manifest": {
+              "$ref": "#/$defs/artifact"
+            },
+            "artifacts": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/declaration_artifact"
+              },
+              "minItems": 3,
+              "maxItems": 259,
+              "uniqueItems": true,
+              "allOf": [
+                {
+                  "contains": {
+                    "properties": {
+                      "role": {
+                        "const": "source_map"
+                      }
+                    },
+                    "required": [
+                      "role"
+                    ]
+                  },
+                  "minContains": 1,
+                  "maxContains": 1
+                },
+                {
+                  "contains": {
+                    "properties": {
+                      "role": {
+                        "const": "rig"
+                      }
+                    },
+                    "required": [
+                      "role"
+                    ]
+                  },
+                  "minContains": 1,
+                  "maxContains": 1
+                },
+                {
+                  "contains": {
+                    "properties": {
+                      "role": {
+                        "const": "generated_config"
+                      }
+                    },
+                    "required": [
+                      "role"
+                    ]
+                  },
+                  "minContains": 1,
+                  "maxContains": 1
+                }
+              ]
+            },
+            "original_input_claims": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "state": {
+                  "const": "unverified"
+                },
+                "source_plan_sha256": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/sha256"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "preparation_input_sha256": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/sha256"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "state",
+                "source_plan_sha256",
+                "preparation_input_sha256"
+              ]
+            }
+          },
+          "required": [
+            "manifest",
+            "artifacts",
+            "original_input_claims"
+          ]
+        },
+        "receiver": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "selection": {
+              "$ref": "#/$defs/owned_selection"
+            },
+            "mode": {
+              "enum": [
+                "legacy",
+                "shared"
+              ]
+            },
+            "receiver_epoch": {
+              "$ref": "#/$defs/token"
+            },
+            "module_version": {
+              "$ref": "#/$defs/token"
+            },
+            "journal_selection_id": {
+              "$ref": "#/$defs/token"
+            },
+            "operational_config": {
+              "$ref": "#/$defs/artifact"
+            },
+            "configuration": {
+              "$ref": "#/$defs/configuration"
+            },
+            "binding_state_frame": {
+              "$ref": "#/$defs/artifact"
+            },
+            "observation_cursor": {
+              "$ref": "#/$defs/safe_integer"
+            },
+            "captured_ns": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "implementation": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "source_commit": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{40}$",
+                  "description": "Claimed source revision only; owner-held launch-time source-manifest bytes must independently establish the implementation actually selected."
+                },
+                "source_manifest": {
+                  "$ref": "#/$defs/artifact"
+                },
+                "binding_state_schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/artifact"
+                    },
+                    {
+                      "properties": {
+                        "digest": {
+                          "properties": {
+                            "sha256": {
+                              "const": "66af9fd7fbbd9c59c2daea41582020a1d6b6a9d2bcd58c1798a02240849c1d3d"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "source_commit",
+                "source_manifest",
+                "binding_state_schema"
+              ],
+              "description": "Exact receiver implementation candidate; a package label or current on-disk code is not launch custody. Schema hash pins the separately reviewed receiver read contract; no deployed support follows."
+            }
+          },
+          "required": [
+            "selection",
+            "mode",
+            "receiver_epoch",
+            "module_version",
+            "journal_selection_id",
+            "operational_config",
+            "configuration",
+            "binding_state_frame",
+            "observation_cursor",
+            "captured_ns",
+            "implementation"
+          ],
+          "description": "The exact owner-selected receiver and complete binding-state frame. The frame raw-byte reference must resolve inside the same qualified acquisition; a journal identifier string does not prove selection."
+        },
+        "producer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "selection": {
+              "$ref": "#/$defs/owned_selection"
+            },
+            "version": {
+              "$ref": "#/$defs/token"
+            },
+            "wrapper_code": {
+              "$ref": "#/$defs/artifact"
+            },
+            "helper_code": {
+              "$ref": "#/$defs/artifact"
+            },
+            "upstream": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "commit": {
+                  "const": "1beecce96befec880a93f60b11d83b44d7347620"
+                },
+                "content": {
+                  "$ref": "#/$defs/artifact"
+                }
+              },
+              "required": [
+                "commit",
+                "content"
+              ],
+              "allOf": [
+                {
+                  "properties": {
+                    "content": {
+                      "properties": {
+                        "digest": {
+                          "properties": {
+                            "sha256": {
+                              "const": "c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "configuration_digest": {
+              "$ref": "#/$defs/exporter_config_digest"
+            },
+            "instance_id": {
+              "$ref": "#/$defs/uuid"
+            },
+            "namespace": {
+              "$ref": "#/$defs/namespace"
+            },
+            "checkpoint_scope_id": {
+              "$ref": "#/$defs/token"
+            },
+            "pseudonymize_seats": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "selection",
+            "version",
+            "wrapper_code",
+            "helper_code",
+            "upstream",
+            "configuration_digest",
+            "instance_id",
+            "namespace",
+            "checkpoint_scope_id",
+            "pseudonymize_seats"
+          ],
+          "description": "Launch-time producer source and acquired checkpoint-bound scope; no checkpoint contents or HMAC salt. Current installed files do not prove original invocation custody."
+        },
+        "native": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source_endpoint": {
+              "$ref": "#/$defs/endpoint"
+            },
+            "rig_id": {
+              "$ref": "#/$defs/token"
+            },
+            "source_host_id": {
+              "$ref": "#/$defs/token"
+            },
+            "source_boot_epoch": {
+              "$ref": "#/$defs/token"
+            },
+            "source_version": {
+              "$ref": "#/$defs/token"
+            },
+            "topology_readback": {
+              "$ref": "#/$defs/artifact"
+            },
+            "captured_ns": {
+              "$ref": "#/$defs/timestamp"
+            }
+          },
+          "required": [
+            "source_endpoint",
+            "rig_id",
+            "source_host_id",
+            "source_boot_epoch",
+            "source_version",
+            "topology_readback",
+            "captured_ns"
+          ],
+          "description": "Requires a live-capable owner readback. Historical stopped registration cannot qualify current topology."
+        },
+        "identity_mapping": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "schema_version": {
+              "const": "1.1.0"
+            },
+            "receipt_id": {
+              "$ref": "#/$defs/uuid"
+            },
+            "receipt": {
+              "$ref": "#/$defs/artifact"
+            },
+            "started_ns": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "completed_ns": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "valid_until_ns": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "completeness": {
+              "const": "complete_inventory_response"
+            },
+            "inventory_contract": {
+              "const": "openrig.rig-nodes.unpaginated-array/1"
+            },
+            "reviewed_source_commit": {
+              "const": "255fa70888fbcb8f62df3b31c7d3b5e81e2447dc"
+            },
+            "inventory_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 64
+            },
+            "requested_mappings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/mapping"
+              },
+              "minItems": 1,
+              "maxItems": 64,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "schema_version",
+            "receipt_id",
+            "receipt",
+            "started_ns",
+            "completed_ns",
+            "valid_until_ns",
+            "completeness",
+            "inventory_contract",
+            "reviewed_source_commit",
+            "inventory_count",
+            "requested_mappings"
+          ],
+          "description": "Full receipt bytes must retain the complete inventory; requested mappings are an explicit exact-scope join, not truncated receipt contents. Validate original receipt count, identity, 30-second lifetime and every join semantically."
+        },
+        "observation_lineage": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "const": "unavailable"
+            },
+            "reason": {
+              "const": "no_record_specific_source_identity"
+            },
+            "metric_source_boot": {
+              "type": "null"
+            }
+          },
+          "required": [
+            "state",
+            "reason",
+            "metric_source_boot"
+          ],
+          "description": "This proposal cannot assign native boot/incarnation to ordinary retained metrics. A separately accepted record-specific owner contract is required; mapping success and freshness do not fill the gap."
+        }
+      },
+      "required": [
+        "schema",
+        "kind",
+        "claim",
+        "correlation",
+        "scope",
+        "acquisition",
+        "declaration",
+        "receiver",
+        "producer",
+        "native",
+        "identity_mapping",
+        "observation_lineage"
+      ]
+    },
+    "refusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "sentinel.owner-witness-proposal/1"
+        },
+        "kind": {
+          "const": "refusal"
+        },
+        "correlation": {
+          "$ref": "#/$defs/correlation"
+        },
+        "reason": {
+          "enum": [
+            "owner_unavailable",
+            "acquisition_unqualified",
+            "expired",
+            "replayed",
+            "scope_mismatch",
+            "declaration_changed",
+            "selection_changed",
+            "native_unavailable",
+            "mapping_unavailable",
+            "inventory_exceeds_bound",
+            "configuration_conflict",
+            "record_lineage_unavailable"
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "kind",
+        "correlation",
+        "reason"
+      ]
+    }
+  }
+}

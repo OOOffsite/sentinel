@@ -10,6 +10,7 @@
     "docs/design/async-capability-matrix.md",
     "docs/design/configuration-epochs.md",
     "docs/design/receiver-binding-state.md",
+    "docs/design/owner-witness-proposal.md",
     "docs/design/evidence-sources-v3.md",
     "docs/design/exporter-identity-receipts.md",
     "docs/design/future-clock-recovery.md",
@@ -203,6 +204,8 @@
     "examples/project/project.json"
   ],
   "references": [
+    "docs/design/owner-witness-proposal.schema.json",
+    "docs/design/owner-witness-proposal.examples.json",
     "LICENSE",
     "module.json",
     "pyproject.toml",

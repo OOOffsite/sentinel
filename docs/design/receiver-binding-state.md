@@ -136,6 +136,10 @@ service registry, native controller or permission system. A stopped-registration
 interface cannot be treated as a live-native witness. Imported receipts remain
 imports even when their fields and hashes validate.
 
+The [owner acquisition witness proposal](owner-witness-proposal.md) supplies a
+closed candidate schema and the joint acceptance requirements. It does not
+implement acquisition or assign native lineage to ordinary metric records.
+
 Keep missing owner evidence visible while using the factual receiver data that
 is available. Consumers should represent unbound, stale, conflicting and
 unqualified observations separately and discard delayed responses after a
