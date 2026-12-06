@@ -67,6 +67,8 @@ def bundled_contract() -> dict:
     )
     for path, methods in spec["paths"].items():
         for method, operation in methods.items():
+            for parameter in operation.get("parameters",[]):
+                if parameter.get("in")=="path" and parameter.get("name")=="namespace":parameter["example"]="orbit"
             operation["tags"] = ["Namespaces" if path in SHARED_ROUTES or path.startswith("/namespaces/") else "Intake" if method == "post" else "Evidence" if "/v3/" in path else "Observation"]
             operation["summary"] = {
                 "/api/v1/status": "Journal identity and retained counters",
@@ -91,7 +93,7 @@ def bundled_contract() -> dict:
                 "/namespaces/{namespace}/v1/metrics": "Allowlisted OTLP JSON metrics for one namespace",
                 "/v1/logs": "Allowlisted OTLP JSON logs",
                 "/v1/metrics": "Allowlisted OTLP JSON metrics",
-            }[path]
+            }.get(path, operation.get('summary', 'Read scoped evidence'))
             if method == "post":
                 envelope = "resourceLogs" if path.endswith("logs") else "resourceMetrics"
                 operation["requestBody"]["content"]["application/json"]["example"] = {envelope: []}

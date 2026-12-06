@@ -9,6 +9,7 @@ from __future__ import annotations
 from contextlib import contextmanager, closing
 from dataclasses import dataclass
 import fcntl
+import ctypes
 import hashlib
 import json
 import os
@@ -16,6 +17,7 @@ from pathlib import Path
 import re
 import sqlite3
 import stat
+import sys
 import tempfile
 import threading
 import time
@@ -120,6 +122,19 @@ def _fsync_dir(path):
     finally:
         os.close(fd)
 
+def _publish_directory(source,destination):
+    """Use the platform's atomic no-replace rename; preserve staging on failure."""
+    libc=ctypes.CDLL(None,use_errno=True)
+    if sys.platform=='darwin' and hasattr(libc,'renamex_np'):
+        fn=libc.renamex_np;fn.argtypes=[ctypes.c_char_p,ctypes.c_char_p,ctypes.c_uint];fn.restype=ctypes.c_int
+        result=fn(os.fsencode(source),os.fsencode(destination),4)  # RENAME_EXCL
+    elif sys.platform.startswith('linux') and hasattr(libc,'renameat2'):
+        fn=libc.renameat2;fn.argtypes=[ctypes.c_int,ctypes.c_char_p,ctypes.c_int,ctypes.c_char_p,ctypes.c_uint];fn.restype=ctypes.c_int
+        result=fn(-100,os.fsencode(source),-100,os.fsencode(destination),1)  # AT_FDCWD, RENAME_NOREPLACE
+    else:
+        raise ArchiveUnavailable('atomic destination publication unsupported')
+    if result!=0:raise ArchiveUnavailable('migration destination publication refused')
+
 
 def _write_json(path, value):
     part = path.with_name(path.name + "." + uuid.uuid4().hex + ".pending")
@@ -133,7 +148,7 @@ def _write_json(path, value):
 
 def _read_file(path, maximum):
     try:
-        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as handle:
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as handle:
             before = os.fstat(handle.fileno())
             if not stat.S_ISREG(before.st_mode) or before.st_size > maximum:
                 raise ArchiveUnavailable("archive size or type unavailable")
@@ -254,7 +269,7 @@ def _validate_manifest(value, config, dataset_id):
     return value
 
 
-def _store_options(task_config, metric_details, recovery_config=None, recovery_interval=30):
+def _store_options(task_config, metric_details, recovery_config=None, recovery_interval=30, fleet_config=None):
     # These additive options are passed only when requested, preserving imports
     # against the legacy Store while the integration branch gains task/details.
     options = {}
@@ -265,6 +280,7 @@ def _store_options(task_config, metric_details, recovery_config=None, recovery_i
     if recovery_config is not None:
         options["recovery_config"] = recovery_config
         options["recovery_interval"] = recovery_interval
+    if fleet_config is not None:options["fleet_config"]=fleet_config
     return options
 
 
@@ -275,7 +291,9 @@ Only migrate() creates this format. Metadata, native samples, independent source
 revisions and replay indexes remain hot; only normalized observation raw rows move.
 """
     def __init__(self, directory, config, evidence_config=None, *, task_config=None, metric_details=False,
-                 recovery_config=None, recovery_interval=30, limits=None):
+                 recovery_config=None, recovery_interval=30, fleet_config=None, archive_interval=None, limits=None):
+        if archive_interval is not None and (type(archive_interval) is not int or not 5<=archive_interval<=600):raise ValueError("invalid archive interval")
+        self.archive_interval=archive_interval
         self.directory = _absolute(directory)
         self.archive_dir = self.directory / "archives"
         self.limits = limits or Limits()
@@ -294,7 +312,16 @@ revisions and replay indexes remain hot; only normalized observation raw rows mo
             if version != VERSION or project != config["project_id"] or namespace != config["namespace"]:
                 raise ArchiveUnavailable("archive binding invalid")
             self.dataset_id = dataset
-        super().__init__(path, config, evidence_config, **_store_options(task_config, metric_details, recovery_config, recovery_interval))
+        super().__init__(path, config, evidence_config, **_store_options(task_config, metric_details, recovery_config, recovery_interval, fleet_config))
+
+    def collection_jobs(self):
+        jobs=super().collection_jobs()
+        if self.archive_interval is not None:
+            def collect():
+                self.check_generation()
+                return self.archive_once()
+            jobs["archive"]={"interval_seconds":self.archive_interval,"collect":collect}
+        return jobs
 
     def _prepare_projection(self, connection):
         if connection.execute("SELECT version FROM sentinel_state WHERE id=1").fetchone() != (PROJECTION_VERSION,):
@@ -431,7 +458,10 @@ revisions and replay indexes remain hot; only normalized observation raw rows mo
             raise ArchiveUnavailable("archive readers busy")
         try:
             deadline = time.monotonic() + self.limits.query_seconds
+            if sum(p.stat().st_size for p in (self.path,Path(str(self.path)+'-wal')) if p.exists())>self.limits.max_database_bytes:
+                raise ArchiveUnavailable('hot database scan bound exceeded')
             with self._hot() as hot:
+                hot.set_progress_handler(lambda: 1 if time.monotonic()>=deadline else 0,1000)
                 high = hot.execute("SELECT cursor FROM sentinel_state WHERE id=1").fetchone()[0]
                 through = high if query.through is None else query.through
                 if through > high:
@@ -476,7 +506,7 @@ revisions and replay indexes remain hot; only normalized observation raw rows mo
                 "archived_rows": sum(v["rows"] for v in manifests), "archive_bytes": sum(v["bytes"] for v in manifests),
                 "eligible_hot_rows": eligible, "cutoff_ns": cutoff, "last_archive_clock_ns": last,
                 "clock_regressed": last is not None and now < int(last), "cold_purge": "disabled",
-                "archived_domains": ["observations"], "retained_hot_domains": ["native", "independent_sources", "tasks", "metric_details", "recovery", "config_epochs", "replay_anchors", "dedupe"]}
+                "archived_domains": ["observations"], "retained_hot_domains": ["native", "independent_sources", "tasks", "metric_details", "recovery", "fleet", "config_epochs", "replay_anchors", "dedupe"]}
 
     def _replay_digest(self, connection, cursors):
         return _digest([self.snapshot_via(connection, cursor) for cursor in sorted(set(cursors))])
@@ -567,7 +597,7 @@ revisions and replay indexes remain hot; only normalized observation raw rows mo
                     # for the same verified bytes and scope; no cold object is deleted.
                     if sidecar.exists():
                         prior = _json_file(sidecar)
-                        if any(prior.get(key) != manifest[key] for key in MANIFEST_KEYS - {"created_ns", "cutoff_ns"}):
+                        if any(prior.get(key) != manifest[key] for key in MANIFEST_KEYS - {"created_ns", "cutoff_ns", "high_watermark"}) or type(prior.get('high_watermark')) is not int or prior['high_watermark']>high:
                             raise ArchiveUnavailable("archive manifest collision")
                         manifest = _validate_manifest(prior, self.config, self.dataset_id)
                     else:
@@ -594,7 +624,7 @@ def _source_signature(source, limits):
 
 
 def _migrate(source, destination, config, evidence_config=None, *, task_config=None, metric_details=False,
-             recovery_config=None, recovery_interval=30, offline=False, limits=None, now_ns=None):
+             recovery_config=None, recovery_interval=30, fleet_config=None, offline=False, limits=None, now_ns=None):
     """Copy and verify an explicitly stopped source into a NEW archive directory.
 
     Snapshot reads open the original SQLite file/WAL read-only. Interrupted staging belongs to
@@ -614,6 +644,7 @@ existing destination or copy new source writes into an adopted archive store.
                 "source_files_sha256": signature, "config_digest": sentinel.digest(config),
                 "evidence_config_digest": _digest(evidence_config), "task_config_digest": _digest(task_config),
                 "metric_details": metric_details, "recovery_config_digest": _digest(recovery_config),
+                "fleet_config_digest": _digest(fleet_config),
                 "recovery_interval": recovery_interval}
     if stage.exists():
         if stage.is_symlink() or _json_file(stage / "migration.json") != identity:
@@ -640,7 +671,7 @@ existing destination or copy new source writes into an adopted archive store.
                     original.backup(copied)
             if _source_signature(source, limits) != signature:
                 raise ArchiveUnavailable("source changed during offline migration")
-            base = sentinel.Store(path, config, evidence_config, **_store_options(task_config, metric_details, recovery_config, recovery_interval))
+            base = sentinel.Store(path, config, evidence_config, **_store_options(task_config, metric_details, recovery_config, recovery_interval, fleet_config))
             with base.db(write=True) as connection:
                 connection.executescript("""
                     CREATE TABLE archive_meta(id INTEGER PRIMARY KEY CHECK(id=1),version TEXT NOT NULL,
@@ -669,7 +700,7 @@ existing destination or copy new source writes into an adopted archive store.
             (stage / "archives").mkdir(mode=0o700, exist_ok=True)
             _write_json(stage / "initialized.json", {"schema_version": VERSION, "initialized": True})
         store = ArchiveStore(stage, config, evidence_config, task_config=task_config, metric_details=metric_details,
-                             recovery_config=recovery_config, recovery_interval=recovery_interval, limits=limits)
+                             recovery_config=recovery_config, recovery_interval=recovery_interval, fleet_config=fleet_config, limits=limits)
         store.archive_once(now_ns)
         # Validate complete logical history and representative replay in the new
         # destination before its publication, with the source still unchanged.
@@ -689,14 +720,14 @@ existing destination or copy new source writes into an adopted archive store.
         _checkpoint("before_destination_publication")
         if destination.exists():
             raise ArchiveUnavailable("migration destination appeared")
-        os.rename(stage, destination)
+        _publish_directory(stage, destination)
         _fsync_dir(destination.parent)
     return ArchiveStore(destination, config, evidence_config, task_config=task_config, metric_details=metric_details,
-                        recovery_config=recovery_config, recovery_interval=recovery_interval, limits=limits)
+                        recovery_config=recovery_config, recovery_interval=recovery_interval, fleet_config=fleet_config, limits=limits)
 
 
 def migrate(source, destination, config, evidence_config=None, *, task_config=None, metric_details=False,
-            recovery_config=None, recovery_interval=30, offline=False, limits=None, now_ns=None):
+            recovery_config=None, recovery_interval=30, fleet_config=None, offline=False, limits=None, now_ns=None):
     """Explicit offline copy with a source writer lock; no source data changes.
 
 The lock is additional race protection, not proof that the operator stopped the
@@ -715,7 +746,7 @@ transaction prevents concurrent commits. Nothing is committed to the source.
             raise ArchiveUnavailable("source writer unavailable for offline migration") from error
         try:
             return _migrate(source, destination, config, evidence_config, task_config=task_config,
-                            metric_details=metric_details, recovery_config=recovery_config, recovery_interval=recovery_interval,
+                            metric_details=metric_details, recovery_config=recovery_config, recovery_interval=recovery_interval, fleet_config=fleet_config,
                             offline=offline, limits=limits, now_ns=now_ns)
         finally:
             guard.rollback()

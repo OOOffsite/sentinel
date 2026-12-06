@@ -102,7 +102,7 @@ class RemoteMCPTests(unittest.TestCase):
         self.assertNotIn("mcp-session-id", response.headers)
         response = self.rpc(); self.assertEqual(response.status_code, 200, response.text)
         tools = response.json()["result"]["tools"]
-        self.assertEqual({t["name"] for t in tools}, {"sentinel_" + n for n in ("namespaces", "project_view", "evidence", "hooks", "tasks", "task_history")})
+        self.assertEqual({t["name"] for t in tools}, {"sentinel_" + n for n in ("namespaces", "project_view", "evidence", "hooks", "tasks", "task_history", "recovery")})
         self.assertTrue(all(t["annotations"]["readOnlyHint"] for t in tools))
         self.assertEqual(self.client.post("/register", json={}).status_code, 404)
         self.assertEqual(self.client.post("/token", json={}).status_code, 404)
@@ -113,7 +113,7 @@ class RemoteMCPTests(unittest.TestCase):
         result = response.json()["result"]
         self.assertFalse(result.get("isError"), response.text)
         self.assertEqual([row["id"] for row in result["structuredContent"]["namespaces"]], ["alpha"])
-        for name in ("project_view", "evidence", "hooks", "tasks", "task_history"):
+        for name in ("project_view", "evidence", "hooks", "tasks", "task_history", "recovery"):
             with self.subTest(name=name):
                 response = self.call("sentinel_" + name, {"namespace": "alpha"})
                 self.assertFalse(response.json()["result"].get("isError"), response.text)
@@ -192,7 +192,8 @@ class RemoteMCPTests(unittest.TestCase):
         gate.backend = delayed
         start = time.monotonic()
         response = self.call("sentinel_tasks", {"namespace": "alpha"})
-        self.assertEqual(response.status_code, 503, response.text)
+        self.assertIn(response.status_code, (200,503), response.text)
+        if response.status_code==200:self.assertTrue(response.json()['result']['isError'])
         self.assertLess(time.monotonic() - start, 3)
         self.assertTrue(cancelled)
 

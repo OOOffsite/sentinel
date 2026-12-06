@@ -15,7 +15,10 @@ The existing v1/v2/v3 HTTP contracts are unchanged.
 | `sentinel_intake` | [intake](../../contracts/intake.schema.json), `/api/v2/intake` | `{}` |
 | `sentinel_coverage` | [coverage](../../contracts/coverage-v3.schema.json), `/api/v3/coverage` | `{}` |
 | `sentinel_evidence` | [independent evidence](../../contracts/evidence-v3.schema.json), `/api/v3/evidence` | Optional `at`: independent evidence revision. |
-| `sentinel_hooks` (unreleased) | [hook receipts](../../contracts/hook-evidence.schema.json), `/api/v3/hooks` | Optional `limit`: 1–250, default 100; current metadata only. |
+| `sentinel_hooks` (0.8.1a0 candidate) | [hook receipts](../../contracts/hook-evidence.schema.json), `/api/v3/hooks` | Optional `limit`: 1–250, default 100; current metadata only. |
+| `sentinel_tasks` | [task snapshot](../../contracts/task-evidence-snapshot.schema.json), `/api/v4/tasks` | Optional `at`: independent task revision. |
+| `sentinel_fleet` | [fleet snapshot](../../contracts/fleet-snapshot.schema.json), `/api/v4/fleet` | Optional `at`: independent rig/resource revision. |
+| `sentinel_recovery` | [recovery snapshot](../../contracts/recovery-snapshot.schema.json), `/api/v4/recovery` | Optional `at`: independent manager receipt revision. |
 
 All inputs are closed objects: unknown fields are rejected. Cursors must be JSON
 integers between 0 and 9007199254740991; strings, booleans, integral floats and
@@ -32,7 +35,7 @@ change with time and source updates.
 
 Mode is selected once using `--mode legacy` (default) or `--mode shared`. The
 original seven tool names, arguments and success/error envelopes stay unchanged;
-unreleased source adds `sentinel_hooks`. Shared
+candidate source adds `sentinel_hooks`, `sentinel_tasks`, `sentinel_fleet` and `sentinel_recovery`. Shared
 mode adds `/namespaces/<id>` after the API version; it never changes namespace
 per call or falls back to a legacy route. Both modes retain coverage identity,
 nested identity, schema, deadline and receiver-epoch checks.
@@ -44,16 +47,18 @@ nested identity, schema, deadline and receiver-epoch checks.
 | `sentinel_history` | `/api/v1/namespaces/<id>/history` | Independent namespace journal/cursor. |
 | `sentinel_snapshot` | `/api/v2/namespaces/<id>/snapshot` | Existing v2 wrapper; unchanged v1 observation plus native waiting/retained state. |
 | `sentinel_coverage` | `/api/v3/namespaces/<id>/coverage` | Namespace-bound identity, counters and process epoch. |
-| `sentinel_intake` | `/api/v2/namespaces/<id>/intake` | Unreleased: namespace-attributed completed request outcomes. |
-| `sentinel_evidence` | `/api/v3/namespaces/<id>/evidence` | Unreleased: configured independent sources; 404 when disabled. |
-| `sentinel_hooks` | `/api/v3/namespaces/<id>/hooks` | Unreleased: configured project-local metadata; 404 without an explicit hook directory. |
+| `sentinel_intake` | `/api/v2/namespaces/<id>/intake` | 0.8.1a0 candidate: namespace-attributed completed request outcomes. |
+| `sentinel_evidence` | `/api/v3/namespaces/<id>/evidence` | 0.8.1a0 candidate: configured independent sources; 404 when disabled. |
+| `sentinel_hooks` | `/api/v3/namespaces/<id>/hooks` | 0.8.1a0 candidate: configured project-local metadata; 404 without an explicit hook directory. |
 
 The original `/api/v1/namespaces/<id>/snapshot` remains v1 for existing consumers;
 MCP never presents that body as v2. Neither the preserved one-frame v1 event
 endpoint nor the new sustained v2/v3 streams is forwarded over MCP. Routing and
 identity checks are not tenant authentication. Source-parity routes require a
-receiver built from the unreleased source increment; an older receiver fails
+receiver built from the 0.8.1a0 source increment; an older receiver fails
 closed with `endpoint_unavailable`.
+
+The three v4 tools use the same shared insertion rule: `/api/v4/namespaces/<id>/<domain>`. The local adapter trusts the OS account and may return rig-scoped fleet/finite evidence. A separate [OAuth HTTP MCP service](../guides/remote-mcp.md) exposes seven fixed project reads (namespaces, project view, independent evidence, hooks, tasks, task history and recovery); it does not forward raw rig/daemon histories.
 
 ## Results and identity
 
@@ -68,7 +73,7 @@ tool's linked contract.
     "project_id": "fixture",
     "namespace": "fixture",
     "epoch": "fixture-epoch",
-    "module_version": "0.8.0a0"
+    "module_version": "0.8.1a0"
   },
   "data": [{"seat": "dev.lead", "team": "dev", "runtime": "codex"}]
 }

@@ -19,7 +19,7 @@ function privateFile(path,max=65536){
  if(typeof path!=='string'||resolve(path)!==path||realpathSync(path)!==path)bad();
  const st=lstatSync(path);
  if(!st.isFile()||st.nlink!==1||(st.mode&0o777)!==0o600||st.size>max||(process.getuid&&st.uid!==process.getuid()))bad();
- const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW);
+ const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
  try{const opened=fstatSync(fd);if(opened.dev!==st.dev||opened.ino!==st.ino||opened.nlink!==1)bad();
   const body=readFileSync(fd),after=fstatSync(fd);if(body.length>max||after.size!==opened.size||after.mtimeMs!==opened.mtimeMs||after.ctimeMs!==opened.ctimeMs)bad();return body;
  }finally{closeSync(fd);}
@@ -73,9 +73,11 @@ export function installTransport(entries){
    const source=entries.find(e=>e.kind==='source'&&e.origin===target.origin&&target.pathname.startsWith('/api/')&&method==='GET');
    const selected=destination??source;
    if(!selected)return request.apply(this,arguments);
+   if(!options||typeof options!=='object'||Array.isArray(options))return request.apply(this,arguments);
+   if(![Object.prototype,null].includes(Object.getPrototypeOf(options))||Reflect.ownKeys(options).some(key=>!['method','headers'].includes(key)))bad();
    if(target.username||target.password)bad();
    const headers={...(options?.headers??{})};
-   if(Object.keys(headers).some(k=>k.toLowerCase()==='authorization'))bad();
+   if(Object.keys(headers).some(k=>['authorization','host'].includes(k.toLowerCase())))bad();
    headers.Authorization='Bearer '+selected.read();
    return request.call(this,url,{...options,headers},callback);
   };
@@ -91,7 +93,7 @@ export async function main(args=process.argv.slice(2)){
  if(createHash('sha256').update(readFileSync(upstreamPath)).digest('hex')!==PIN)throw new Error('pinned upstream mismatch');
  const upstream=await import(pathToFileURL(upstreamPath).href);
  const native=[];for(let i=0;i<wrapperArgs.length;i++){
-  if(['--upstream','--evidence-config','--identity-receipt','--task-config','--task-state'].includes(wrapperArgs[i]))i++;
+  if(['--upstream','--evidence-config','--identity-receipt','--task-config','--task-state','--fleet-config'].includes(wrapperArgs[i]))i++;
   else native.push(wrapperArgs[i]);
  }
  const options=upstream.parseExporterArgs(native);

@@ -44,9 +44,9 @@ READS = {
     "v1": {"status", "roster", "snapshot", "history", "events", "project-view"},
     "v2": {"snapshot", "intake", "events"},
     "v3": {"coverage", "evidence", "hooks", "events"},
-    "v4": {"tasks", "task-history", "metric-details"},
+    "v4": {"tasks", "task-history", "metric-details", "fleet", "fleet-history", "recovery", "recovery-history", "archive"},
 }
-PROJECT_READS = {("v1", "roster"), ("v1", "project-view"), ("v3", "evidence"), ("v3", "hooks"), ("v4", "tasks"), ("v4", "task-history")}
+PROJECT_READS = {("v1", "roster"), ("v1", "project-view"), ("v3", "evidence"), ("v3", "hooks"), ("v4", "tasks"), ("v4", "task-history"), ("v4", "recovery"), ("v4", "recovery-history")}
 LOG = logging.getLogger("sentinel.gateway.audit")
 
 
@@ -171,8 +171,9 @@ class Sessions:
 
 class Boundary:
     """HTTPS/host/header/resource limits independent of forwarded headers."""
-    def __init__(self, app, gateway):
+    def __init__(self, app, gateway, request_deadline=True):
         self.app, self.gateway = app, gateway
+        self.request_deadline=request_deadline
         self.active = 0; self.rates = {}
 
     async def __call__(self, scope, receive, send):
@@ -207,10 +208,13 @@ class Boundary:
             return await JSONResponse({"error": "request capacity reached"}, 429, headers={"Retry-After": "60"})(scope, receive, send)
         self.active += 1
         started = False
+        deadline = None
         async def protected_send(message):
             nonlocal started
             if message["type"] == "http.response.start":
                 started = True
+                if deadline is not None and message['status']==200 and any(k.lower()==b'content-type' and v.startswith(b'text/event-stream') for k,v in message.get('headers',[])):
+                    deadline.reschedule(asyncio.get_running_loop().time()+g.limits['stream_seconds']+g.limits['send_seconds'])
                 if message["status"] >= 400:
                     LOG.info("request_denied action=%s status=%s", "read" if scope["method"] == "GET" else "write", message["status"])
                 retained = [(k, v) for k, v in message.get("headers", []) if k not in {b"cache-control", b"referrer-policy", b"strict-transport-security", b"x-content-type-options", b"x-frame-options"}]
@@ -219,7 +223,11 @@ class Boundary:
                 message = dict(message, headers=retained)
             await asyncio.wait_for(send(message), g.limits["send_seconds"])
         try:
-            await self.app(scope, receive, protected_send)
+            if self.request_deadline:
+                async with asyncio.timeout(g.limits['request_seconds']) as deadline:
+                    await self.app(scope, receive, protected_send)
+            else:
+                await self.app(scope, receive, protected_send)
         except (ValueError, OSError, TypeError, KeyError, httpx.HTTPError, asyncio.TimeoutError):
             if not started:
                 await JSONResponse({"error": "service unavailable"}, 503)(scope, receive, protected_send)
@@ -345,6 +353,8 @@ class Gateway:
                 claims_options={"iss": {"essential": True, "values": [self.providers[provider]["issuer"]]},
                                 "aud": {"essential": True, "values": [self.providers[provider]["client_id"]]}}, leeway=0)
             info = token.get("userinfo")
+            if self.sessions.get(key,touch=False) is not row:
+                raise ValueError('login transaction no longer active')
             if not info or info.get("iss") != self.providers[provider]["issuer"] or not isinstance(info.get("sub"), str):
                 raise ValueError("invalid identity")
             user = self.policy.load().human(provider, info["sub"])

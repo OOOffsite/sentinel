@@ -71,7 +71,7 @@ def qualify(directory, seconds=60):
     proc = subprocess.Popen([sys.executable, str(ROOT / "tools/sentinel.py"), "serve-namespaces", "--registry", str(config_path),
                              "--data-dir", str(directory / "data"), "--port", str(port)], stdout=log, stderr=log)
     base = f"http://127.0.0.1:{port}"
-    reads, writes, errors, peaks = [], [], [], []
+    reads, writes, errors, peaks, cpu = [], [], [], [], []
     stop = threading.Event()
 
     def request(path, body=None):
@@ -115,8 +115,9 @@ def qualify(directory, seconds=60):
                         # Retransmission must not commit a second set of rows.
                         request(f"/namespaces/capacity-{n}/v1/metrics", body)
                     frames += 1
-                    rss = subprocess.run(["ps", "-o", "rss=", "-p", str(proc.pid)], capture_output=True, text=True, check=True).stdout.strip()
-                    if rss.isdecimal(): peaks.append(int(rss) * 1024)
+                    resource = subprocess.run(["ps", "-o", "rss=,pcpu=", "-p", str(proc.pid)], capture_output=True, text=True, check=True).stdout.split()
+                    if len(resource)==2 and resource[0].isdecimal():
+                        peaks.append(int(resource[0])*1024);cpu.append(float(resource[1]))
                     stop.wait(min(max(0, 5 - (time.monotonic() - frame_time)), max(0, seconds - (time.monotonic() - started))))
             finally:
                 stop.set()
@@ -127,6 +128,7 @@ def qualify(directory, seconds=60):
                        "read_requests": len(reads), "write_requests": len(writes), "errors": errors,
                        "read_p50_seconds": percentile(reads, .5), "read_p95_seconds": percentile(reads, .95),
                        "ingest_p95_seconds": percentile(writes, .95), "receiver_peak_rss_bytes": max(peaks) if peaks else None,
+                       "receiver_peak_sampled_cpu_percent": max(cpu) if cpu else None,
                        "journal_bytes": sum(p.stat().st_size for p in (directory/"data").rglob("*") if p.is_file()),
                        "elapsed_seconds": time.monotonic() - started})
         report["passed"] = bool(not errors and committed == expected and reads and writes and peaks and

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sentinel local observation API",
-    "version": "0.8.0a0",
+    "version": "0.8.1a0",
     "description": "Trusted local user only. No agent control methods. OTLP/HTTP JSON subset for the existing exporter."
   },
   "servers": [
@@ -1370,6 +1370,448 @@
           },
           "404": {
             "description": "Namespace or task source is not configured"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v4/recovery": {
+      "get": {
+        "summary": "Read recovery",
+        "description": "Explicitly configured, retained UNH recovery receipts and cross-invocation continuity. Independent recovery revision. Process, listener, progress, health and task outcome remain unknown; no service controls.",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Qualified task evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "recovery-history-snapshot.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded query"
+          },
+          "404": {
+            "description": "Namespace or task source is not configured"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v4/namespaces/{namespace}/recovery": {
+      "get": {
+        "summary": "Read recovery",
+        "description": "Explicitly configured, retained UNH recovery receipts and cross-invocation continuity. Independent recovery revision. Process, listener, progress, health and task outcome remain unknown; no service controls.",
+        "parameters": [
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Qualified task evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "recovery-history-snapshot.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded query"
+          },
+          "404": {
+            "description": "Namespace or task source is not configured"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v4/recovery-history": {
+      "get": {
+        "summary": "Read recovery-history",
+        "description": "Explicitly configured, retained UNH recovery receipts and cross-invocation continuity. Independent recovery revision. Process, listener, progress, health and task outcome remain unknown; no service controls.",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Qualified task evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "recovery-history.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded query"
+          },
+          "404": {
+            "description": "Namespace or task source is not configured"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v4/namespaces/{namespace}/recovery-history": {
+      "get": {
+        "summary": "Read recovery-history",
+        "description": "Explicitly configured, retained UNH recovery receipts and cross-invocation continuity. Independent recovery revision. Process, listener, progress, health and task outcome remain unknown; no service controls.",
+        "parameters": [
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Qualified task evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "recovery-history.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded query"
+          },
+          "404": {
+            "description": "Namespace or task source is not configured"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v4/fleet": {
+      "get": {
+        "summary": "Read explicit rig topology and admitted resource catalogs",
+        "description": "Explicit optional evidence. Fleet and archive metadata require daemon-wide grants through the remote gateway; the local receiver trusts the OS account.",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retained optional evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "fleet-snapshot.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded query"
+          },
+          "404": {
+            "description": "Namespace or optional domain is not configured"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v4/fleet-history": {
+      "get": {
+        "summary": "Read independent fleet sample history",
+        "description": "Explicit optional evidence. Fleet and archive metadata require daemon-wide grants through the remote gateway; the local receiver trusts the OS account.",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retained optional evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "fleet-history.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded query"
+          },
+          "404": {
+            "description": "Namespace or optional domain is not configured"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v4/archive": {
+      "get": {
+        "summary": "Read explicitly migrated archive status",
+        "description": "Explicit optional evidence. Fleet and archive metadata require daemon-wide grants through the remote gateway; the local receiver trusts the OS account.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Retained optional evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "archive-status.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded query"
+          },
+          "404": {
+            "description": "Namespace or optional domain is not configured"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v4/namespaces/{namespace}/fleet": {
+      "get": {
+        "summary": "Read explicit rig topology and admitted resource catalogs",
+        "description": "Explicit optional evidence. Fleet and archive metadata require daemon-wide grants through the remote gateway; the local receiver trusts the OS account.",
+        "parameters": [
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retained optional evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "fleet-snapshot.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded query"
+          },
+          "404": {
+            "description": "Namespace or optional domain is not configured"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v4/namespaces/{namespace}/fleet-history": {
+      "get": {
+        "summary": "Read independent fleet sample history",
+        "description": "Explicit optional evidence. Fleet and archive metadata require daemon-wide grants through the remote gateway; the local receiver trusts the OS account.",
+        "parameters": [
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retained optional evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "fleet-history.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded query"
+          },
+          "404": {
+            "description": "Namespace or optional domain is not configured"
+          },
+          "503": {
+            "description": "Journal unavailable"
+          }
+        }
+      }
+    },
+    "/api/v4/namespaces/{namespace}/archive": {
+      "get": {
+        "summary": "Read explicitly migrated archive status",
+        "description": "Explicit optional evidence. Fleet and archive metadata require daemon-wide grants through the remote gateway; the local receiver trusts the OS account.",
+        "parameters": [
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retained optional evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "archive-status.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded query"
+          },
+          "404": {
+            "description": "Namespace or optional domain is not configured"
           },
           "503": {
             "description": "Journal unavailable"

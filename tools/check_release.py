@@ -28,6 +28,9 @@ COMMANDS = {
 }
 OPTIONAL_COMMANDS = {
     "sentinel-mcp": "atlas_sentinel.tools.mcp_server:main",
+    "sentinel-gateway": "atlas_sentinel.tools.remote_gateway:main",
+    "sentinel-remote-mcp": "atlas_sentinel.tools.remote_mcp:main",
+    "sentinel-archive": "atlas_sentinel.tools.archive_cli:main",
 }
 PRIVATE_PARTS = {"AGENTS.md", "CLAUDE.md", "validation.txt", ".env", ".git", ".agents", ".uharness", ".claude-flow", ".venv", "runtime", "__pycache__", "checkpoint.json"}
 PRIVATE_CONTENT = re.compile(

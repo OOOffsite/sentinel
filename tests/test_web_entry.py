@@ -77,7 +77,7 @@ class Tests(unittest.TestCase):
             self.assertIn(b'<sentinel-shell mode="observed"', body)
             self.assertIn(w.OVERLAY_SLOT, body)
             scripts = ScriptInventory(body)
-            self.assertEqual([x['src'] for x in scripts.active], ['./assets/live-adapter.js'])
+            self.assertEqual([x['src'] for x in scripts.active], ['./assets/live-adapter.js','./assets/task-view.js'])
             self.assertEqual([x['src'] for x in scripts.inert], ['./assets/unh-overlay.js'])
             result = subprocess.run(cmd, capture_output=True, timeout=5)
             self.assertNotEqual(result.returncode, 0); self.assertEqual(entry.read_bytes(), body)

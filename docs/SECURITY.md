@@ -1,6 +1,6 @@
 # Security
 
-Sentinel is a local prototype under a trusted OS account. It is not a multi-user security boundary or authenticated remote service.
+The core receiver remains a local observer under a trusted OS account. Candidate 0.8.1a0 adds a separate optional authenticated gateway and OAuth MCP resource server. Source implementation and fixture checks do not establish a live provider, production deployment or consumer adoption.
 
 ## Operating boundary
 
@@ -10,7 +10,9 @@ Sentinel is a local prototype under a trusted OS account. It is not a multi-user
 - Static GitHub Pages output contains documentation only. Never publish a runtime directory or expose a receiver through Pages, a proxy, or an iframe.
 - Pin and inspect the separate upstream exporter. Exact-version interoperability remains a production gate.
 
-Remote exposure would require a separately reviewed read-only broker, scoped authentication, TLS, and additional isolation. It is outside this implementation.
+Remote access uses the explicitly configured [HTTPS gateway](guides/authenticated-gateway.md), which checks exact provider/subject admission, direct/team grants, opaque sessions, CSRF, revocation and bounded reads. Raw daemon/rig aggregates, fleet, archive and histories require a separate daemon grant; ordinary project grants receive restricted task and seat projections. The [remote MCP server](guides/remote-mcp.md) introspects externally issued tokens and exposes only fixed read tools. Neither starts the backend or changes OpenRig. Actual TLS/provider/client and multi-user verification remain qualification gates.
+
+The credential wrapper injects separate producer/source tokens only into the pinned exporter's exact allowed request shapes. Private-file readers reject symlinks, special files and unsafe custody. Offline checkpoint and archive transitions preserve the original source; their explicit offline assertion is not proof that another process has stopped. Archive readers refuse missing/corrupt objects and exhausted bounds. No observer result establishes native task acceptance or owner authority.
 
 ## Reporting a vulnerability
 

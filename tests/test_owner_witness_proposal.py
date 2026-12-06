@@ -214,7 +214,7 @@ class OwnerWitnessProposalTests(unittest.TestCase):
         changed["receiver"]["implementation"]["binding_state_schema"]["digest"]["sha256"] = "0" * 64
         self.invalid(changed)
         changed = copy.deepcopy(EXAMPLES["candidate"])
-        changed["receiver"]["implementation"]["source_commit"] = "0.8.0a0"
+        changed["receiver"]["implementation"]["source_commit"] = "0.8.1a0"
         self.invalid(changed)
         changed = copy.deepcopy(EXAMPLES["candidate"])
         changed["declaration"]["manifest"]["bytes"] = 2097153

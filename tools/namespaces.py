@@ -36,7 +36,7 @@ READ_RESOURCES = {
     "v1": {name: name for name in ("status", "roster", "snapshot", "history", "events")},
     "v2": {"snapshot": "snapshot-v2", "intake": "intake", "events": "events-v2"},
     "v3": {"coverage": "coverage", "binding-state": "binding-state", "evidence": "evidence", "hooks": "hooks", "events": "events-v3"},
-    "v4": {"tasks": "tasks", "task-history": "task-history", "metric-details": "metric-details"},
+    "v4": {name:name for name in ('tasks','task-history','metric-details','recovery','recovery-history','fleet','fleet-history','archive')},
 }
 
 
@@ -60,7 +60,7 @@ def validate_registry(value):
     result = []
     for item in value["namespaces"]:
         required = {"id", "display_name", "config"}
-        optional = {"evidence_config", "hook_directory", "task_config", "metric_details"} if value["version"] == SOURCE_REGISTRY_VERSION else set()
+        optional = {"evidence_config", "hook_directory", "task_config", "metric_details", "recovery_config", "recovery_interval", "fleet_config", "archive_directory", "archive_interval"} if value["version"] == SOURCE_REGISTRY_VERSION else set()
         if not isinstance(item, dict) or not required <= set(item) or set(item) - required - optional:
             raise ValueError("invalid namespace entry")
         namespace = item["id"]
@@ -86,6 +86,17 @@ def validate_registry(value):
             if not isinstance(path, str) or not path.startswith("/") or len(path) > 4096 or "\x00" in path or ".." in path.split("/"):
                 raise ValueError("hook_directory must be an explicit absolute path")
             normalized["hook_directory"] = path
+        if 'fleet_config' in item:
+            fleet=sentinel.fleet_evidence.validate_config(item['fleet_config'],config['project_id'])
+            if fleet['namespace']!=namespace:raise ValueError('fleet scope differs from namespace')
+            normalized['fleet_config']=fleet
+        if 'archive_directory' in item:
+            directory=item['archive_directory']
+            if not isinstance(directory,str) or not Path(directory).is_absolute() or len(directory)>4096:raise ValueError('explicit absolute archive directory required')
+            normalized['archive_directory']=directory
+        if 'archive_interval' in item:
+            if 'archive_directory' not in item or type(item['archive_interval']) is not int or not 5<=item['archive_interval']<=600:raise ValueError('invalid archive interval')
+            normalized['archive_interval']=item['archive_interval']
         if "task_config" in item:
             task=sentinel.task_evidence.validate_config(item['task_config'])
             if task['project_id']!=config['project_id'] or task['namespace']!=namespace:
@@ -94,6 +105,11 @@ def validate_registry(value):
         if "metric_details" in item:
             if type(item['metric_details']) is not bool:raise ValueError('invalid metric detail selection')
             normalized['metric_details']=item['metric_details']
+        if 'recovery_config' in item:
+            normalized['recovery_config']=sentinel.recovery_store.source.validate_config(item['recovery_config'],config['project_id'])
+        if 'recovery_interval' in item:
+            if 'recovery_config' not in item or type(item['recovery_interval']) is not int or not 5<=item['recovery_interval']<=600:raise ValueError('invalid recovery interval')
+            normalized['recovery_interval']=item['recovery_interval']
         result.append(normalized)
     return {"version": value["version"], "namespaces": result}
 
@@ -120,7 +136,9 @@ class Registry:
             namespace = entry["id"]
             journal = directory / "journals" / f"{namespace}.sqlite"
             journal.parent.mkdir(parents=True, exist_ok=True)
-            self.stores[namespace] = sentinel.Store(journal, entry["config"], entry.get("evidence_config"), entry.get("task_config"), entry.get("metric_details",False))
+            archive=entry.get('archive_directory')
+            if archive:journal=Path(archive)/'journal.sqlite3'
+            self.stores[namespace] = sentinel.make_store(journal,entry['config'],entry.get('evidence_config'),task_config=entry.get('task_config'),metric_details=entry.get('metric_details',False),recovery_config=entry.get('recovery_config'),recovery_interval=entry.get('recovery_interval',30),fleet_config=entry.get('fleet_config'),archive_directory=archive,archive_interval=entry.get('archive_interval'))
             self.hook_directories[namespace] = Path(entry["hook_directory"]) if "hook_directory" in entry else None
             self.entries[namespace] = {
                 "id": namespace,
@@ -142,8 +160,9 @@ class Registry:
     def start(self, coordinator_factory=evidence_sources.Coordinator):
         """One existing serial coordinator per explicitly configured store."""
         for namespace, store in self.stores.items():
-            if store.evidence.enabled and namespace not in self.coordinators:
-                coordinator = coordinator_factory(store.evidence)
+            if (store.evidence.enabled or store.collection_jobs()) and namespace not in self.coordinators:
+                jobs=store.collection_jobs()
+                coordinator = coordinator_factory(store.evidence,extra_jobs=jobs) if jobs else coordinator_factory(store.evidence)
                 self.coordinators[namespace] = coordinator
                 coordinator.start()
 
@@ -263,6 +282,7 @@ def make_server(registry: Registry, port: int, *, max_requests=MAX_REQUESTS,
         "/assets/sentinel.css": (ROOT / "web/assets/sentinel.css", "text/css; charset=utf-8"),
         "/assets/sentinel-elements.js": (ROOT / "web/assets/sentinel-elements.js", "text/javascript; charset=utf-8"),
         "/assets/live-adapter.js": (ROOT / "web/assets/live-adapter.js", "text/javascript; charset=utf-8"),
+        "/assets/fleet-view.js": (ROOT / "web/assets/fleet-view.js", "text/javascript; charset=utf-8"),
         "/assets/task-view.js": (ROOT / "web/assets/task-view.js", "text/javascript; charset=utf-8"),
     }
     assets = {route: (path.read_bytes(), ctype) for route, (path, ctype) in web.items()}
@@ -386,21 +406,27 @@ def make_server(registry: Registry, port: int, *, max_requests=MAX_REQUESTS,
                 if resource == "roster":
                     if query: raise ValueError()
                     return self.send_json(200, store.roster())
-                if resource in {'tasks','task-history','metric-details'}:
+                if resource in {'tasks','task-history','metric-details','recovery','recovery-history','fleet','fleet-history'}:
                     store.check_generation()
-                    if (resource=='metric-details' and not store.capture_metric_details) or (resource!='metric-details' and store.tasks is None):
+                    selected=store.recovery if resource.startswith('recovery') else store.fleet if resource.startswith('fleet') else store.tasks
+                    if (resource=='metric-details' and not store.capture_metric_details) or (resource!='metric-details' and selected is None):
                         return self.send_json(404,{'error':'not configured'})
-                    if resource=='tasks':
+                    if resource in {'tasks','recovery','fleet'}:
                         if set(query)-{'at'}:raise ValueError()
-                        return self.send_json(200,store.tasks.snapshot(_int_query(query,'at',0,0,sentinel.MAX_SAFE) if 'at' in query else None))
+                        return self.send_json(200,selected.snapshot(_int_query(query,'at',0,0,sentinel.MAX_SAFE) if 'at' in query else None))
                     if set(query)-{'after','limit'}:raise ValueError()
-                    reader=store.metric_details if resource=='metric-details' else store.tasks.history
+                    reader=store.metric_details if resource=='metric-details' else selected.history
                     return self.send_json(200,reader(_int_query(query,'after',0,0,sentinel.MAX_SAFE),_int_query(query,'limit',100,1,100)))
                 if resource in {"snapshot", "snapshot-v2"}:
                     if set(query) - {"at"}: raise ValueError()
                     at = _int_query(query, "at", 0, 0, 9007199254740991) if "at" in query else None
                     projection = store.snapshot_v2 if resource == "snapshot-v2" else store.snapshot
                     return self.send_json(200, projection(at))
+                if resource == 'archive':
+                    if query:raise ValueError()
+                    if not hasattr(store,'archive_status'):return self.send_json(404,{'error':'not configured'})
+                    store.check_generation()
+                    return self.send_json(200,store.archive_status())
                 if resource == "coverage":
                     if query: raise ValueError()
                     return self.send_json(200, store.coverage(epoch, module_version))

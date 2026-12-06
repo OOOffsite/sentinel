@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import https from 'node:https';
 import {once} from 'node:events';
 import {pathToFileURL} from 'node:url';
 import {transportConfig,installTransport} from '../exporter/credential-transport.mjs';
@@ -35,4 +36,11 @@ test('credential bindings reject mismatched namespaces, remote cleartext, bad re
  assert.throws(()=>transportConfig({...valid,destination:{...valid.destination,logs_url:'http://remote.example/v1/logs'}},{...cfg,endpointUrl:'http://remote.example/v1/logs'}));
  assert.throws(()=>transportConfig({...valid,destination:{...valid.destination,credential:{token_env:'bad env'}}},cfg));
  process.env.SENTINEL_TEST_TOKEN='line\nbreak';assert.throws(()=>transportConfig(valid,cfg));delete process.env.SENTINEL_TEST_TOKEN;
+});
+test('process-local auth cannot be redirected with Node routing overrides',()=>{
+ const restore=installTransport([{kind:'source',origin:'https://allowed.example',read:()=> 'synthetic'}]);
+ try{
+  for(const option of ['hostname','host','port','protocol','path','socketPath','agent','createConnection','lookup','servername','defaultPort','_defaultAgent'])assert.throws(()=>https.request('https://allowed.example/api/rigs',{method:'GET',[option]:'unapproved.example'}));
+  assert.throws(()=>https.request('https://allowed.example/api/rigs',{method:'GET',headers:{Host:'unapproved.example'}}));
+ }finally{restore();}
 });

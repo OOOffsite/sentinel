@@ -312,3 +312,30 @@ have no SSE invalidation or replay contract. Poll explicitly only when needed.
 Recent receipt means a hook ran; liveness, task completion and OpenRig identity
 remain unverified. See [guided setup](../guides/guided-setup.md) for privacy,
 retention, configuration and removal.
+
+
+## Optional v4 domains — 0.8.1a0 candidate
+
+| Single-project route | Query | Response schema |
+| --- | --- | --- |
+| `/api/v4/tasks` | Optional `at` | `sentinel.task-evidence-snapshot/1` |
+| `/api/v4/task-history` | `after`, `limit` (1–100) | Independent task history |
+| `/api/v4/fleet` | Optional `at` | `sentinel.fleet-snapshot/1` |
+| `/api/v4/fleet-history` | `after`, `limit` (1–100) | Independent fleet history |
+| `/api/v4/recovery` | Optional `at` | `sentinel.recovery-snapshot/1` |
+| `/api/v4/recovery-history` | `after`, `limit` (1–100) | Independent manager receipt history |
+| `/api/v4/metric-details` | `after`, `limit` (1–100) | `sentinel.metric-details-history/1` |
+| `/api/v4/archive` | None | Archive catalog/retention status |
+
+Shared paths insert `/namespaces/{namespace}` after `/api/v4`. All are opt-in;
+unconfigured domains return404, invalid/duplicate/foreign query fields return400
+and unavailable journals/bounded archive failures return503. Optional `at` is the
+selected domain's revision, never the ordinary observation cursor. Recovery
+replay freshness describes the historical receipt. Fleet replay cannot offer
+current native navigation. Archive status does not verify every cold object;
+queries verify the required objects and fail explicitly if unavailable.
+
+The [gateway](../guides/authenticated-gateway.md) requires daemon-wide grants
+for raw fleet, archive, metric detail and daemon histories. Project-only task
+reads use a separate restricted schema. Project-bound recovery receipts do not
+establish present service activity. There are no native control routes.

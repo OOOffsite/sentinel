@@ -37,7 +37,7 @@ test('coverage is shown only for the exact selected namespace and project',()=>{
 const harnessUrl=new URL('./test_live_adapter.mjs',import.meta.url).href;
 const harnessSource=readFileSync(new URL(harnessUrl),'utf8').split('\ntest(')[0].replaceAll('import.meta.url',JSON.stringify(harnessUrl))+'\nexport {harness,settle,snapshot};';
 const {harness,settle,snapshot}=await import('data:text/javascript,'+encodeURIComponent(harnessSource));
-const statusFor=entry=>({version:'0.8.0a0',namespace:entry.id,project_id:entry.project_id,title:entry.display_name,bindings:0});
+const statusFor=entry=>({version:'0.8.1a0',namespace:entry.id,project_id:entry.project_id,title:entry.display_name,bindings:0});
 function answer(h,start,entry,cursor=4){
  h.reply(start,statusFor(entry));h.reply(start+1,[{seat:entry.id+'.lead',team:entry.id,runtime:'codex'}]);
  h.reply(start+2,{schema_version:'2.0.0',observation:{...snapshot(cursor),seats:[]},native:{state:'waiting',sample_id:null,received_ns:null,payload:null}});

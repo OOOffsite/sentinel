@@ -48,6 +48,28 @@
             "maxLength": 4096,
             "pattern": "^/",
             "description": "Absolute path to an already initialized project-owned .sentinel directory; validated before any receiver journal is opened."
+          },
+          "recovery_config": {
+            "$ref": "recovery-evidence-config.schema.json"
+          },
+          "recovery_interval": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 600
+          },
+          "fleet_config": {
+            "$ref": "fleet-config.schema.json"
+          },
+          "archive_directory": {
+            "type": "string",
+            "pattern": "^/",
+            "maxLength": 4096,
+            "description": "Explicit existing migrated archive directory. No automatic migration."
+          },
+          "archive_interval": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 600
           }
         },
         "required": [

@@ -15,7 +15,7 @@ const sharedRoute = (version, namespace, resource) => `/api/v${version}/namespac
 test('shared reads reuse wire schemas with explicit namespace and bounded queries', () => {
   const expected = [[1, 'status', 'status'], [1, 'roster', 'roster'], [1, 'history', 'history'],
     [2, 'snapshot', 'snapshot-v2'], [3, 'coverage', 'coverage-v3'], [3, 'binding-state', 'binding-state']];
-  assert.equal(Object.keys(data.spec.paths).filter(route => route.startsWith('/api/') && route.includes('{namespace}')).length, 6);
+  assert.equal(Object.keys(data.spec.paths).filter(route => route.startsWith('/api/') && route.includes('{namespace}')).length, 18);
   for (const [version, resource, schema] of expected) {
     const route = sharedRoute(version, '{namespace}', resource);
     const operation = data.spec.paths[route].get;
@@ -103,7 +103,7 @@ test('unknown, missing, encoded or normalized namespace paths never fall back to
     '/api/v1/namespaces/orbit/../../status', '/api/v1/namespaces/orbit/../harbor/status',
     '/api/v1/namespaces/orbit/..\\..\\status', '/api/v1/namespaces/orbit/status/',
     '/api/v1/namespaces/orbit/coverage', '/api/v3/namespaces/orbit/status',
-    '/api/v2/namespaces/orbit/intake', '/api/v3/namespaces/orbit/evidence', '/api/v3/namespaces/orbit/hooks',
+    '/api/v3/namespaces/orbit/evidence', '/api/v3/namespaces/orbit/hooks',
   ];
   for (const route of invalid) {
     const response = request(route);

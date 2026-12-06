@@ -60,6 +60,12 @@ def sample(instance="instance-a", namespace="alpha"):
 
 
 class PolicyTests(unittest.TestCase):
+    def test_private_fifo_is_rejected_without_waiting_for_a_writer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory).resolve()/'fifo'
+            os.mkfifo(path,0o600)
+            with self.assertRaises(ValueError):access.private_read(path)
+
     def test_grants_and_separate_roles(self):
         p = access.Policy(policy(), {"org-a"})
         user = p.human("org-a", "subject-a")
@@ -163,6 +169,16 @@ class GatewayTests(unittest.TestCase):
         return response, parameters
 
     def bearer(self, secret=READER): return {"Authorization": "Bearer " + secret}
+
+    def test_revoked_login_transaction_cannot_return_as_an_authenticated_session(self):
+        gateway=self.app.state.gateway
+        async def exchange(*args,**kwargs):
+            gateway.sessions.records.clear()
+            return {'userinfo':{'iss':self.config['providers'][0]['issuer'],'sub':'subject-a'}}
+        client=gateway.oauth.create_client('org-a')
+        with patch.object(client,'authorize_access_token',side_effect=exchange):
+            self.assertEqual(self.login()[0].status_code,403)
+        self.assertEqual(gateway.sessions.records,{})
 
     def test_oidc_signed_login_and_filtered_registry(self):
         response, _ = self.login(); self.assertEqual(response.status_code, 303)
@@ -358,6 +374,20 @@ class GatewayTests(unittest.TestCase):
 
 
 class StreamTests(unittest.IsolatedAsyncioTestCase):
+    async def test_browser_boundary_cancels_total_request_and_releases_capacity(self):
+        from types import SimpleNamespace
+        stopped=asyncio.Event();messages=[]
+        async def slow(scope,receive,send):
+            try:await asyncio.Event().wait()
+            finally:stopped.set()
+        gateway=SimpleNamespace(config={'public_origin':'https://sentinel.example'},limits={'requests_per_minute':20,'concurrency':1,'request_seconds':.05,'send_seconds':1,'stream_seconds':1})
+        boundary=remote.Boundary(slow,gateway)
+        async def receive():return {'type':'http.request','body':b''}
+        async def send(message):messages.append(message)
+        await asyncio.wait_for(boundary({'type':'http','scheme':'https','method':'GET','headers':[(b'host',b'sentinel.example')],'path':'/','raw_path':b'/','query_string':b'','client':('fixture',1)},receive,send),2)
+        self.assertTrue(stopped.is_set());self.assertEqual(boundary.active,0)
+        self.assertEqual(messages[0]['status'],503)
+
     async def test_revocation_stops_idle_open_stream_and_closes_upstream(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"SENTINEL_TEST_OIDC_SECRET": "test-secret"}):
             path = Path(directory).resolve() / "policy.json"

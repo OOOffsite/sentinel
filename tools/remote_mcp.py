@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from contextvars import ContextVar
 from contextlib import asynccontextmanager
 import json
 import logging
@@ -101,6 +102,8 @@ class IntrospectionVerifier(TokenVerifier):
             return None
 
 
+REQUEST_WORK=ContextVar('sentinel_mcp_request_work',default=None)
+
 class MCPRequestLimits:
     """Bound SDK request lifetime and release; disallow ambient cookie auth."""
     def __init__(self, app, gateway):
@@ -120,12 +123,21 @@ class MCPRequestLimits:
                 size += len(message.get("body", b""))
                 if size > self.gateway.limits["response_bytes"] * 3: raise ValueError("response too large")
             await send(message)
+        work={'deadline':asyncio.get_running_loop().time()+self.gateway.limits['request_seconds'],'tasks':set()}
+        context=REQUEST_WORK.set(work)
         try:
             await asyncio.wait_for(self.app(scope, receive, bounded_send), self.gateway.limits["request_seconds"])
         except (asyncio.TimeoutError, ValueError):
             LOG.info("request_denied action=bounded_request")
+            pending=list(work['tasks'])
+            for task in pending:task.cancel()
+            if pending:
+                try:await asyncio.wait_for(asyncio.gather(*pending,return_exceptions=True),1)
+                except asyncio.TimeoutError:pass
             if not started:
                 await JSONResponse({"error": "request unavailable"}, 503)(scope, receive, send)
+        finally:
+            REQUEST_WORK.reset(context)
 
 
 class RemoteMCP:
@@ -144,6 +156,19 @@ class RemoteMCP:
         return principal
 
     async def read(self, domain, namespace=None, after=0, limit=100):
+        work=REQUEST_WORK.get();task=asyncio.current_task()
+        if work is not None:work['tasks'].add(task)
+        try:
+            deadline=work['deadline']-.02 if work is not None else asyncio.get_running_loop().time()+self.gateway.limits['request_seconds']
+            async with asyncio.timeout_at(deadline):
+                return await self._read(domain,namespace,after,limit)
+        except asyncio.TimeoutError:
+            LOG.info('tool_denied action=deadline')
+            raise ToolError('read unavailable or access denied') from None
+        finally:
+            if work is not None:work['tasks'].discard(task)
+
+    async def _read(self, domain, namespace=None, after=0, limit=100):
         try:
             token = get_access_token()
             if namespace is not None and (not isinstance(namespace, str) or not access.SLUG.fullmatch(namespace)):
@@ -158,6 +183,8 @@ class RemoteMCP:
                     raise ValueError("invalid history bounds")
                 query = "?" + urlencode({"after": after, "limit": limit}) if domain == "task-history" else ""
                 value = await self.gateway.task_view(namespace, domain, query)
+            elif domain == "recovery":
+                value = await self.gateway.backend("/api/v4/namespaces/" + namespace + "/recovery")
             elif domain in {"evidence", "hooks"}:
                 value = await self.gateway.backend("/api/v3/namespaces/" + namespace + "/" + domain)
             else:
@@ -203,6 +230,10 @@ def create_app(gateway_config, oauth_config, *, backend_transport=None, introspe
         """Read explicit project-local hook evidence; no hook execution."""
         return await service.read("hooks", namespace)
     @server.tool(annotations=annotations, structured_output=True)
+    async def sentinel_recovery(namespace: str) -> dict[str, Any]:
+        """Read project-bound manager receipts; process health remains unknown."""
+        return await service.read("recovery", namespace)
+    @server.tool(annotations=annotations, structured_output=True)
     async def sentinel_tasks(namespace: str) -> dict[str, Any]:
         """Read admitted project roots, tasks and transitions; rig history excluded."""
         return await service.read("tasks", namespace)
@@ -216,7 +247,9 @@ def create_app(gateway_config, oauth_config, *, backend_transport=None, introspe
             allowed_origins=[gateway.config["public_origin"]]))
     app.state.remote_mcp = service
     app.add_middleware(MCPRequestLimits, gateway=gateway)
-    app.add_middleware(Boundary, gateway=gateway)
+    # The MCP middleware owns the whole-request deadline and SDK cancellation;
+    # avoid two equal timers racing to cancel the same nested task group.
+    app.add_middleware(Boundary, gateway=gateway, request_deadline=False)
     return app
 
 

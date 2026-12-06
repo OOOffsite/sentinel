@@ -12,7 +12,7 @@ const fail=message=>{throw new Error(message);};
 function read(path){
  if(typeof path!=='string'||resolve(path)!==path||realpathSync(path)!==path)fail('require canonical absolute file');
  const st=lstatSync(path);if(!st.isFile()||st.nlink!==1||st.size>MAX||(st.mode&0o077)||(process.getuid&&st.uid!==process.getuid()))fail('require private unaliased owned file');
- const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW);
+ const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
  try{const opened=fstatSync(fd);if(opened.dev!==st.dev||opened.ino!==st.ino||opened.nlink!==1)fail('file changed during open');
   const data=readFileSync(fd),after=fstatSync(fd);if(data.length>MAX||after.size!==opened.size||after.mtimeMs!==opened.mtimeMs||after.ctimeMs!==opened.ctimeMs)fail('checkpoint changed during read');return data;
  }finally{closeSync(fd);}

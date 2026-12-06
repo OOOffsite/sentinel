@@ -13,6 +13,7 @@ try:
     from . import config_epochs
     from . import binding_state
     from . import task_evidence
+    from . import recovery_store, fleet_evidence
 except ImportError:
     import native_evidence
     import web_entry as entry_ui
@@ -21,6 +22,7 @@ except ImportError:
     import config_epochs
     import binding_state
     import task_evidence
+    import recovery_store, fleet_evidence
 ROOT=Path(__file__).resolve().parents[1]
 TOKEN=re.compile(r'^[A-Za-z0-9._:-]{1,256}$')
 DEC=re.compile(r'^(0|[1-9][0-9]{0,19})$')
@@ -59,6 +61,7 @@ WEB_ROUTES={
     '/simulation.html':('simulation.html','text/html; charset=utf-8'),
     '/assets/sentinel-elements.js':('assets/sentinel-elements.js','text/javascript; charset=utf-8'),
     '/assets/live-adapter.js':('assets/live-adapter.js','text/javascript; charset=utf-8'),
+    '/assets/fleet-view.js':('assets/fleet-view.js','text/javascript; charset=utf-8'),
     '/assets/task-view.js':('assets/task-view.js','text/javascript; charset=utf-8'),
     '/assets/simulation-adapter.js':('assets/simulation-adapter.js','text/javascript; charset=utf-8'),
     '/assets/simulation-model.js':('assets/simulation-model.js','text/javascript; charset=utf-8'),
@@ -193,7 +196,7 @@ def validate_config(c):
 def load_config(path): return validate_config(json.loads(path.read_text()))
 
 class Store:
-    def __init__(self,path,config,evidence_config=None,task_config=None,metric_details=False):
+    def __init__(self,path,config,evidence_config=None,task_config=None,metric_details=False,*,recovery_config=None,recovery_interval=30,fleet_config=None):
         self.path=path; self.config=validate_config(json.loads(canon(config))); self.seats=roster_index(self.config['roster'])
         with self.db(_initialize=True) as c:
             c.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)'); c.execute('CREATE TABLE IF NOT EXISTS records (seq INTEGER PRIMARY KEY AUTOINCREMENT, identity TEXT UNIQUE NOT NULL,received_ns TEXT NOT NULL, record TEXT NOT NULL, kind TEXT NOT NULL, node TEXT, name TEXT NOT NULL,label TEXT NOT NULL, observed_ns TEXT NOT NULL)'); c.execute('CREATE INDEX IF NOT EXISTS record_series ON records(kind,node,name,label,seq)')
@@ -209,6 +212,8 @@ class Store:
             self._prepare_admission(c)
         self.evidence=evidence_sources.EvidenceStore(path,evidence_config,self.config['project_id'],config_generation=self.config_generation)
         self.tasks=None
+        self.recovery=None
+        self.fleet=None
         if type(metric_details) is not bool:raise ValueError('invalid metric detail selection')
         self.capture_metric_details=metric_details
         if task_config is not None:
@@ -216,6 +221,13 @@ class Store:
             if task_config['project_id']!=self.config['project_id'] or task_config['namespace']!=self.config['namespace']:
                 raise ValueError('task scope differs from receiver')
             self.tasks=task_evidence.TaskStore(path,task_config)
+        if recovery_config is not None:
+            recovery_config=recovery_store.source.validate_config(recovery_config,self.config['project_id'])
+            self.recovery=recovery_store.RecoveryStore(path,recovery_config,namespace=self.config['namespace'],interval_seconds=recovery_interval)
+        if fleet_config is not None:
+            fleet_config=fleet_evidence.validate_config(fleet_config,self.config['project_id'])
+            if fleet_config['namespace']!=self.config['namespace']:raise ValueError('fleet scope differs from receiver')
+            self.fleet=fleet_evidence.FleetStore(path,fleet_config)
         with self.db(write=True) as c:
             c.execute('CREATE TABLE IF NOT EXISTS metric_detail_samples (seq INTEGER PRIMARY KEY AUTOINCREMENT, identity TEXT UNIQUE NOT NULL, received_ns TEXT NOT NULL, record TEXT NOT NULL)')
 
@@ -367,21 +379,33 @@ class Store:
         """Refuse cached metadata after an offline transition; never hot-reload it."""
         with self.db(): pass
 
+    def collection_jobs(self):
+        if self.recovery is None:return {}
+        def collect():
+            self.check_generation()
+            return self.recovery.collect_once()
+        return {'recovery':{'interval_seconds':self.recovery.interval_seconds,'collect':collect}}
+
     def roster(self):
         with self.db(): return json.loads(canon(self.config['roster']))
 
     def ingest_payload(self,signal,payload):
         tasks=[]
+        fleet=[]
         if signal=='logs' and self.tasks is not None:
             payload,tasks=task_evidence.split_task_logs(payload,self.tasks.config)
+        if signal=='logs' and self.fleet is not None:
+            payload,fleet=fleet_evidence.split_fleet_logs(payload,self.fleet.config)
         rows=norm(signal,payload,self.config['namespace'])
         details=task_evidence.metric_details(signal,payload,self.config['namespace'],rows[0]['instance']) if self.capture_metric_details and rows and signal=='metrics' else []
-        self.ingest(rows,tasks=tasks,details=details)
-        return bool(rows or tasks)
+        self.ingest(rows,tasks=tasks,details=details,fleet=fleet)
+        return bool(rows or tasks or fleet)
 
-    def ingest(self,rows,*,tasks=(),details=()):
+    def ingest(self,rows,*,tasks=(),details=(),fleet=()):
         if tasks and self.tasks is None:raise ValueError('tasks not configured')
         for task in tasks:task_evidence.validate_payload(task,self.tasks.config)
+        if fleet and self.fleet is None:raise ValueError('fleet not configured')
+        for sample in fleet:fleet_evidence.validate_payload(sample,self.fleet.config)
         received=str(time.time_ns())
         with self.db(write=True) as c:
             for row in rows:
@@ -398,6 +422,12 @@ class Store:
                 if prior and prior[0]!=instance:raise native_evidence.Reject('instance_changed','commit')
                 c.execute("INSERT OR IGNORE INTO meta VALUES('instance',?)",(instance,))
                 self.tasks.ingest(task,_connection=c,_received_ns=received)
+            for sample in fleet:
+                instance=self.fleet.config['instance_id']
+                prior=c.execute("SELECT value FROM meta WHERE key='instance'").fetchone()
+                if prior and prior[0]!=instance:raise native_evidence.Reject('instance_changed','commit')
+                c.execute("INSERT OR IGNORE INTO meta VALUES('instance',?)",(instance,))
+                self.fleet.ingest(sample,_connection=c,_received_ns=received)
             for detail in details:
                 c.execute('INSERT OR IGNORE INTO metric_detail_samples(identity,received_ns,record) VALUES(?,?,?)',(digest(detail),received,canon(detail)))
 
@@ -409,7 +439,7 @@ class Store:
     def status(self):
         with self.db() as c:
             n,high,latest=c.execute('SELECT record_count,cursor,last_received_ns FROM sentinel_state WHERE id=1').fetchone()
-        return {'module':'sentinel-openrig','version':'0.8.0a0','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
+        return {'module':'sentinel-openrig','version':'0.8.1a0','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
     def counters(self,v3=False):
         """Committed change counters. One statement, so both come from the same journal state."""
         if v3:
@@ -615,6 +645,16 @@ class Store:
             native=native_evidence.snapshot(c,observation,at is None)
         return {'schema_version':'2.0.0','observation':observation,'native':native}
 
+def make_store(path,config,evidence_config=None,*,archive_directory=None,archive_interval=None,**options):
+    if archive_directory is None:
+        if archive_interval is not None:raise ValueError('archive maintenance requires an explicit migrated archive store')
+        return Store(path,config,evidence_config,**options)
+    try:from .tiered_archive import ArchiveStore
+    except ImportError:from tiered_archive import ArchiveStore
+    directory=Path(archive_directory).absolute()
+    if Path(path).absolute()!=directory/'journal.sqlite3':raise ValueError('archive journal path differs from explicit store')
+    return ArchiveStore(directory,config,evidence_config,archive_interval=archive_interval,**options)
+
 def local_public_origin(value):
     """An explicit loopback HTTP publication origin, never a wildcard/proxy header."""
     match=re.fullmatch(r'http://(127\.0\.0\.1|localhost|\[::1\]):([0-9]{1,5})/?',value)
@@ -705,18 +745,26 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None,evide
                     if body is None: return self.send(503,{'error':'packaged UI unavailable'})
                     return self.send(200,body,ctype,mock_connections=p.path=='/simulation.html')
                 if p.path=='/api/v2/events': return self.events()
-                if p.path in {'/api/v4/tasks','/api/v4/task-history','/api/v4/metric-details'}:
+                if p.path in {'/api/v4/tasks','/api/v4/task-history','/api/v4/metric-details','/api/v4/recovery','/api/v4/recovery-history','/api/v4/fleet','/api/v4/fleet-history'}:
                     store.check_generation()
-                    if (p.path=='/api/v4/metric-details' and not store.capture_metric_details) or (p.path!='/api/v4/metric-details' and store.tasks is None):
+                    recovery=p.path in {'/api/v4/recovery','/api/v4/recovery-history'}
+                    selected=store.recovery if recovery else store.fleet if p.path.startswith('/api/v4/fleet') else store.tasks
+                    if (p.path=='/api/v4/metric-details' and not store.capture_metric_details) or (p.path!='/api/v4/metric-details' and selected is None):
                         return self.send(404,{'error':'not configured'})
                     q=parse_qs(p.query,keep_blank_values=True,strict_parsing=True,max_num_fields=2)
-                    allowed={'at'} if p.path=='/api/v4/tasks' else {'after','limit'}
+                    snapshot=p.path in {'/api/v4/tasks','/api/v4/recovery','/api/v4/fleet'}
+                    allowed={'at'} if snapshot else {'after','limit'}
                     if set(q)-allowed or any(len(v)!=1 or not re.fullmatch(r'0|[1-9][0-9]{0,15}',v[0]) for v in q.values()):raise ValueError()
-                    if p.path=='/api/v4/tasks':value=store.tasks.snapshot(int(q['at'][0]) if 'at' in q else None)
+                    if snapshot:value=selected.snapshot(int(q['at'][0]) if 'at' in q else None)
                     else:
-                        reader=store.metric_details if p.path=='/api/v4/metric-details' else store.tasks.history
+                        reader=store.metric_details if p.path=='/api/v4/metric-details' else selected.history
                         value=reader(int(q.get('after',['0'])[0]),int(q.get('limit',['100'])[0]))
                     return self.send(200,value)
+                if p.path=='/api/v4/archive':
+                    if p.query:raise ValueError()
+                    if not hasattr(store,'archive_status'):return self.send(404,{'error':'not configured'})
+                    store.check_generation()
+                    return self.send(200,store.archive_status())
                 if p.path=='/api/v3/coverage':
                     if p.query:raise ValueError()
                     return self.send(200,store.coverage(epoch,module_version))
@@ -775,7 +823,7 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None,evide
             except sqlite3.Error: return self.refuse(503,'journal unavailable','journal_unavailable','commit')
     httpd=ThreadingHTTPServer(('127.0.0.1',port),Handler); print(f'Sentinel http://127.0.0.1:{port}/',flush=True)
     print('Sentinel entry '+canon({'source':live_entry.source,'path':str(live_entry.path),'sha256':live_entry.sha256}),flush=True)
-    coordinator=evidence_coordinator or evidence_sources.Coordinator(store.evidence)
+    coordinator=evidence_coordinator or evidence_sources.Coordinator(store.evidence,extra_jobs=store.collection_jobs())
     coordinator.start()
     try:httpd.serve_forever()
     finally:
@@ -786,8 +834,13 @@ def main():
     i=sub.add_parser('init'); i.add_argument('--config',type=Path,required=True); i.add_argument('--namespace',required=True); i.add_argument('--ttl',type=int,default=90); i.add_argument('--project-id',required=True); i.add_argument('--title',required=True); i.add_argument('--roster',type=Path,required=True)
     b=sub.add_parser('bind'); b.add_argument('--config',type=Path,required=True); b.add_argument('--node',required=True); b.add_argument('--seat',required=True)
     s=sub.add_parser('serve'); s.add_argument('--config',type=Path,required=True); s.add_argument('--db',type=Path,required=True); s.add_argument('--port',type=int,default=8766); s.add_argument('--unh-overlay',action='store_true',help='Opt in to the shared loopback UNH overlay (4788) for this configured project; off by default')
+    s.add_argument('--fleet-config',type=Path,help='Explicit rig topology and admitted resource catalogs; off by default')
+    s.add_argument('--archive-directory',type=Path,help='Existing explicitly migrated archive store; --db must be its journal.sqlite3')
+    s.add_argument('--archive-interval',type=int,help='Opt-in archive maintenance through the existing coordinator;5–600 seconds')
     s.add_argument('--task-config',type=Path,help='Explicit reviewed project task roots and source identity; off by default')
     s.add_argument('--metric-details',action='store_true',help='Retain pinned histogram and failure dimensions; daemon-wide metadata')
+    s.add_argument('--recovery-config',type=Path,help='Explicit project-bound UNH receipts to retain; no service controls')
+    s.add_argument('--recovery-interval',type=int,default=30,help='Recovery collection interval,5–600 seconds; effective only with --recovery-config')
     s.add_argument('--public-origin',type=local_public_origin,help='Explicit loopback HTTP origin for local port forwarding, e.g. http://127.0.0.1:8772; never trusts forwarded headers')
     s.add_argument('--web-entry',type=Path,help='Explicit project-owned HTML entry created by materialize-entry; assets remain packaged')
     s.add_argument('--evidence-config',type=Path,help='Explicit optional project-bound source configuration; absent means no source collection or v3 evidence/events (coverage remains available)')
@@ -881,5 +934,7 @@ def main():
         try:validate_hook_directory(a.hook_dir,config)
         except (OSError,ValueError,TypeError):p.error('invalid project-bound hook directory')
         task_config=task_evidence.validate_config(json.loads(a.task_config.read_text(),object_pairs_hook=native_evidence.strict_object)) if a.task_config else None
-        a.db.parent.mkdir(parents=True,exist_ok=True); server(Store(a.db,config,evidence_config,task_config,a.metric_details),a.port,unh_overlay=a.unh_overlay,public_origin=a.public_origin,live_entry=live_entry,hook_directory=a.hook_dir)
+        recovery_config=recovery_store.source.load_config(a.recovery_config,config['project_id']) if a.recovery_config else None
+        fleet_config=fleet_evidence.validate_config(json.loads(a.fleet_config.read_text(),object_pairs_hook=native_evidence.strict_object),config['project_id']) if a.fleet_config else None
+        a.db.parent.mkdir(parents=True,exist_ok=True); server(make_store(a.db,config,evidence_config,task_config=task_config,metric_details=a.metric_details,recovery_config=recovery_config,recovery_interval=a.recovery_interval,fleet_config=fleet_config,archive_directory=a.archive_directory,archive_interval=a.archive_interval),a.port,unh_overlay=a.unh_overlay,public_origin=a.public_origin,live_entry=live_entry,hook_directory=a.hook_dir)
 if __name__=='__main__': main()

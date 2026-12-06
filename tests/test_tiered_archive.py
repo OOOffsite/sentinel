@@ -64,7 +64,7 @@ class TieredArchive(unittest.TestCase):
         expected = [self.store.snapshot_v2(i) for i in range(high + 1)]
         with patch.object(sentinel.time, "time_ns", return_value=NOW):
             current = self.store.snapshot_v2()
-            binding = self.store.binding_state("epoch", "0.8.0a0")
+            binding = self.store.binding_state("epoch", "0.8.1a0")
         migrated = self.migrate()
         self.assertEqual(self.source.read_bytes(), original)
         self.assertEqual(self.hot_count(migrated), 9)
@@ -73,7 +73,7 @@ class TieredArchive(unittest.TestCase):
         self.assertEqual([migrated.snapshot_v2(i) for i in range(high + 1)], expected)
         with patch.object(sentinel.time, "time_ns", return_value=NOW):
             self.assertEqual(migrated.snapshot_v2(), current)
-            self.assertEqual(migrated.binding_state("epoch", "0.8.0a0"), binding)
+            self.assertEqual(migrated.binding_state("epoch", "0.8.1a0"), binding)
         self.assertEqual(migrated.status(), self.store.status())
         with self.assertRaisesRegex(ValueError, "projection version"):
             sentinel.Store(migrated.path, CFG)
@@ -126,6 +126,27 @@ class TieredArchive(unittest.TestCase):
                 recovered = archive.migrate(self.source, target, CFG, offline=True, now_ns=NOW)
                 self.assertEqual(recovered.history(0, 500), self.store.history(0, 500))
                 self.assertEqual(recovered.archive_status(NOW)["archived_rows"], 18)
+
+    def test_interrupted_archive_resumes_after_intervening_ingest(self):
+        migrated=self.migrate()
+        old=sentinel.norm('metrics',sample(NOW-8*DAY-2),CFG['namespace'])
+        with patch.object(sentinel.time,'time_ns',return_value=NOW-8*DAY):
+            self.store.ingest(old);migrated.ingest(old)
+        def fail(stage):
+            if stage=='after_object_publication':raise RuntimeError('fixture interruption')
+        with patch.object(archive,'_checkpoint',side_effect=fail),self.assertRaises(RuntimeError):migrated.archive_once(NOW)
+        recent=sentinel.norm('metrics',sample(NOW-1),CFG['namespace'])
+        with patch.object(sentinel.time,'time_ns',return_value=NOW):
+            self.store.ingest(recent);migrated.ingest(recent)
+        migrated.archive_once(NOW+1)
+        self.assertEqual(migrated.history(0,500),self.store.history(0,500))
+
+    def test_atomic_directory_publication_preserves_an_existing_empty_destination(self):
+        source=self.folder/'stage';target=self.folder/'foreign';source.mkdir();target.mkdir()
+        identity=target.stat().st_ino
+        with self.assertRaises(archive.ArchiveUnavailable):archive._publish_directory(source,target)
+        self.assertEqual(target.stat().st_ino,identity);self.assertTrue(source.exists())
+        target.rmdir();archive._publish_directory(source,target);self.assertTrue(target.is_dir());self.assertFalse(source.exists())
 
     def test_interrupted_destination_publication_resumes_and_never_overwrites(self):
         def fail(actual):
@@ -265,19 +286,19 @@ class TieredArchive(unittest.TestCase):
         for cursor in (0, 1, 27, 28, 36):
             self.assertEqual(migrated.snapshot_v2(cursor), source.snapshot_v2(cursor))
         with patch.object(sentinel.time, "time_ns", return_value=NOW):
-            self.assertEqual(migrated.binding_state("epoch", "0.8.0a0"), source.binding_state("epoch", "0.8.0a0"))
-        next_plan = config_epochs.preview(migrated.path, Path(receipt["config_path"]), CFG["bindings"], self.folder / "unsupported-next-migration")
-        with self.assertRaises((config_epochs.MigrationError, sqlite3.OperationalError, sqlite3.IntegrityError)):
-            config_epochs.commit(next_plan, offline=True)
+            self.assertEqual(migrated.binding_state("epoch", "0.8.1a0"), source.binding_state("epoch", "0.8.1a0"))
+        with self.assertRaisesRegex(config_epochs.MigrationError,"archive-aware"):
+            config_epochs.preview(migrated.path, Path(receipt["config_path"]), CFG["bindings"], self.folder / "unsupported-next-migration")
         self.assertEqual(migrated.snapshot_v2(1), source.snapshot_v2(1))
 
     def test_legacy_binding_migration_cannot_commit_after_hot_eviction(self):
         migrated = self.migrate()
         path = self.folder / "config.json"
         path.write_text(json.dumps(CFG))
-        plan = config_epochs.preview(migrated.path, path, {}, self.folder / "unsupported-binding-change")
-        with self.assertRaises((config_epochs.MigrationError, sqlite3.OperationalError, sqlite3.IntegrityError)):
-            config_epochs.commit(plan, offline=True)
+        with self.assertRaisesRegex(config_epochs.MigrationError,"archive-aware"):
+            config_epochs.preview(migrated.path, path, {}, self.folder / "unsupported-binding-change")
+        with closing(sqlite3.connect(migrated.path)) as c:
+            with self.assertRaises(sqlite3.IntegrityError):c.execute("UPDATE meta SET value=? WHERE key='config'",("foreign",))
         self.assertEqual(migrated.snapshot_v2(1), self.store.snapshot_v2(1))
 
     @unittest.skipUnless("task_config" in inspect.signature(sentinel.Store).parameters, "requires integrated task Store")

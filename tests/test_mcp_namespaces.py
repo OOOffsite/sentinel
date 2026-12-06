@@ -152,17 +152,17 @@ class NamespaceMCPTests(unittest.TestCase):
         expected = {"sentinel_status": "v1/status", "sentinel_roster": "v1/roster",
                     "sentinel_snapshot": "v2/snapshot", "sentinel_history": "v1/history",
                     "sentinel_intake": "v2/intake", "sentinel_coverage": "v3/coverage",
-                    "sentinel_evidence": "v3/evidence", "sentinel_hooks": "v3/hooks", "sentinel_tasks": "v4/tasks"}
+                    "sentinel_evidence": "v3/evidence", "sentinel_hooks": "v3/hooks", "sentinel_tasks": "v4/tasks", "sentinel_recovery":"v4/recovery", "sentinel_fleet":"v4/fleet"}
         with contract_peer(self.response) as (url, paths):
             receiver = self.bound(url)
             for name, suffix in expected.items():
                 version, resource = suffix.split("/")
                 path = f"/api/{version}/namespaces/alpha/{resource}"
                 self.assertEqual(adapter.TOOLS[name].receiver_path(receiver), path)
-                if name in {"sentinel_evidence", "sentinel_hooks", "sentinel_tasks"}:
-                    arguments = {"at": 7} if name in {"sentinel_evidence","sentinel_tasks"} else {"limit": 7}
+                if name in {"sentinel_evidence", "sentinel_hooks", "sentinel_tasks", "sentinel_recovery", "sentinel_fleet"}:
+                    arguments = {"at": 7} if name in {"sentinel_evidence","sentinel_tasks","sentinel_recovery","sentinel_fleet"} else {"limit": 7}
                     self.assert_code("endpoint_unavailable", receiver, name, arguments)
-                    self.assertEqual(paths[-1], path + ("?at=7" if name in {"sentinel_evidence","sentinel_tasks"} else "?limit=7"))
+                    self.assertEqual(paths[-1], path + ("?at=7" if name in {"sentinel_evidence","sentinel_tasks","sentinel_recovery","sentinel_fleet"} else "?limit=7"))
                 else:
                     result = adapter.read_tool(receiver, name, {"at": 0} if name == "sentinel_snapshot" else {})
                     self.assertEqual(result["receiver"], {"project_id": "project-alpha", "namespace": "alpha",

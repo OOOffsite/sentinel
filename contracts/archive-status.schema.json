@@ -77,6 +77,7 @@
         "tasks",
         "metric_details",
         "recovery",
+        "fleet",
         "config_epochs",
         "replay_anchors",
         "dedupe"

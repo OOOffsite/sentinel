@@ -30,7 +30,7 @@ import test_native_evidence as native
 SECOND = 10**9
 T = 1_800_000_000 * SECOND
 EPOCH = "1" * 32
-VERSION = "0.8.0a0"
+VERSION = "0.8.1a0"
 FIELDS = ("presence", "activity", "needs_input")
 CONFIG = {
     "version": "1.1.0", "project_id": "binding-fixture", "title": "Binding fixture",

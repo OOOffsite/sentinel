@@ -38,7 +38,7 @@ export function coverageLabel(entry, payload) {
 
 function text(node, value) { if (node.textContent !== value) node.textContent = value; }
 export async function mount(documentRef = document, fetchImpl = fetch) {
-  const {mountTasks}=await import('./task-view.js');
+  const {mountTasks,mountRecovery,mountFleet}=await import('./task-view.js');
   const {mountLiveAdapter} = await import('./live-adapter.js');
   const {components} = await import('./sentinel-elements.js');
   const shell = documentRef.querySelector('sentinel-shell'), state = documentRef.querySelector("#namespace-state");
@@ -46,7 +46,7 @@ export async function mount(documentRef = document, fetchImpl = fetch) {
   heading.className = 'namespace-heading'; word.replaceWith(heading); heading.append(word, documentRef.querySelector('#namespace-controls').content.cloneNode(true));
   shell.querySelector('.top').after(state);
   const select = documentRef.querySelector("#namespace-select");
-  let entries = new Map(), revision = 0, adapter = null, tasks=null, coverageRequest = null, current = null;
+  let entries = new Map(), revision = 0, adapter = null, tasks=null, recovery=null, fleet=null, coverageRequest = null, current = null;
   const message = (value, error = false) => { text(state, value); state.classList.toggle("error", error); };
   async function coverage() {
     if (!current || coverageRequest || documentRef.hidden) return;
@@ -65,11 +65,13 @@ export async function mount(documentRef = document, fetchImpl = fetch) {
   }
   function choose(id) {
     const entry = entries.get(id); if (!entry || current?.id === id) return;
-    revision++; adapter?.destroy(); tasks?.destroy(); coverageRequest?.abort(); coverageRequest = null; current = entry;
+    revision++; adapter?.destroy(); tasks?.destroy();recovery?.destroy();fleet?.destroy(); coverageRequest?.abort(); coverageRequest = null; current = entry;
     shell.dataset.namespaceState = 'selected';
     message(`Loading ${id}… Previous namespace data is cleared.`);
     adapter = mountLiveAdapter({...namespaceContext(entry), ui: components(documentRef)});
     tasks=mountTasks({root:documentRef.querySelector('#task-root'),route:`/api/v4/namespaces/${entry.id}/tasks`,identity:{id:entry.id,project_id:entry.project_id},fetchImpl});
+    fleet=mountFleet({root:documentRef.querySelector('#task-root'),route:`/api/v4/namespaces/${entry.id}/fleet`,identity:{id:entry.id,project_id:entry.project_id},fetchImpl});
+    recovery=mountRecovery({root:documentRef.querySelector('#task-root'),route:`/api/v4/namespaces/${entry.id}/recovery`,identity:{id:entry.id,project_id:entry.project_id},fetchImpl});
     coverage();
   }
   async function start() {
@@ -87,7 +89,7 @@ export async function mount(documentRef = document, fetchImpl = fetch) {
   select.addEventListener("change", () => choose(select.value));
   start();
   const timer = setInterval(coverage, 10000);
-  return {choose, destroy() {revision++; clearInterval(timer); coverageRequest?.abort(); adapter?.destroy();tasks?.destroy();}};
+  return {choose, destroy() {revision++; clearInterval(timer); coverageRequest?.abort(); adapter?.destroy();tasks?.destroy();recovery?.destroy();fleet?.destroy();}};
 }
 
 if (typeof document !== "undefined") mount();

@@ -42,7 +42,7 @@ class BindingStateTests(unittest.TestCase):
             (ROOT / 'contracts/binding-state.schema.json').read_text()))
 
     def read(self):
-        frame = self.store.binding_state('receiver-fixture', '0.8.0a0')
+        frame = self.store.binding_state('receiver-fixture', '0.8.1a0')
         self.validator.validate(frame)
         return frame
 
