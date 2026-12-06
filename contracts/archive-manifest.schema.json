@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "archive-manifest",
+  "description": "Verified local archive object. Cursor/range, namespace, object hash and exact row content checks are additionally enforced by the runtime. Objects require their containing journal for config and replay anchors.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "format": {
+      "const": "parquet-zstd"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "dataset_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "object": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}\\.parquet$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "rows": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "first_seq": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "last_seq": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "received_min_ns": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "received_max_ns": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "cutoff_ns": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "created_ns": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "high_watermark": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "verification": {
+      "const": "full_rows_and_replay"
+    },
+    "duckdb_version": {
+      "const": "2.0.1"
+    }
+  },
+  "required": [
+    "schema_version",
+    "format",
+    "project_id",
+    "namespace",
+    "dataset_id",
+    "generation",
+    "object",
+    "sha256",
+    "bytes",
+    "rows",
+    "first_seq",
+    "last_seq",
+    "content_sha256",
+    "received_min_ns",
+    "received_max_ns",
+    "cutoff_ns",
+    "created_ns",
+    "high_watermark",
+    "verification",
+    "duckdb_version"
+  ]
+}

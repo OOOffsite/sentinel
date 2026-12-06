@@ -1,0 +1,240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "archive-history",
+  "description": "Typed scoped history across verified hot and cold rows. The high_watermark may be reused as through for stable paging; upstream historical completeness remains unknown. Failures return no successful partial projection.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "catalog_generation": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "high_watermark": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "received_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,19})$"
+          },
+          "kind": {
+            "enum": [
+              "log",
+              "metric"
+            ]
+          },
+          "namespace": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+          },
+          "instance": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+          },
+          "observed_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,19})$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "node_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              "runtime": {
+                "enum": [
+                  "claude-code",
+                  "codex",
+                  "omp",
+                  "pi",
+                  "stub",
+                  "terminal"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "departure_state": {
+                "enum": [
+                  "blocked",
+                  "canceled",
+                  "denied",
+                  "done",
+                  "failed",
+                  "handed-off",
+                  "in-progress",
+                  "pending"
+                ]
+              },
+              "closure_reason": {
+                "enum": [
+                  "blocked_on",
+                  "canceled",
+                  "denied",
+                  "escalation",
+                  "handed_off_to",
+                  "no-follow-on",
+                  "superseded"
+                ]
+              },
+              "start_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              "boot_epoch": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              "transition_id": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              "coverage": {
+                "enum": [
+                  "partial",
+                  "retained_window",
+                  "unavailable"
+                ]
+              },
+              "prior_generation": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              "new_generation": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              "continuity": {
+                "const": "intermediate_changes_unknown"
+              },
+              "occurred_ns": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              "gap_id": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              "gap_from": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              "gap_through": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              "identity_provenance": {
+                "enum": [
+                  "claimed:v1",
+                  "origin-unknown:v1",
+                  "principal:v1",
+                  "relay:v1",
+                  "transport:v1"
+                ]
+              }
+            },
+            "required": []
+          }
+        },
+        "required": [
+          "seq",
+          "received_ns",
+          "kind",
+          "namespace",
+          "instance",
+          "observed_ns",
+          "name",
+          "value",
+          "data"
+        ]
+      },
+      "maxItems": 500
+    },
+    "next_cursor": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "has_more": {
+      "type": "boolean"
+    },
+    "tiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hot": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "hot",
+        "cold"
+      ]
+    },
+    "coverage": {
+      "const": "complete_retained_range"
+    },
+    "history_completeness": {
+      "const": "unknown"
+    }
+  },
+  "required": [
+    "schema_version",
+    "project_id",
+    "namespace",
+    "catalog_generation",
+    "high_watermark",
+    "rows",
+    "next_cursor",
+    "has_more",
+    "tiers",
+    "coverage",
+    "history_completeness"
+  ]
+}
