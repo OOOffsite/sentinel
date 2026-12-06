@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oooffsite.github.io/sentinel/contracts/namespace-registry-v1.1.schema.json",
+  "title": "Sentinel namespace registry with explicit independent sources",
+  "description": "Explicit local registry 1.1.0: optional project-bound source configuration and hook directory. Old 1.0.0 registry remains supported unchanged. Private source configuration is never returned by discovery.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "1.1.0"
+    },
+    "namespaces": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}$",
+            "description": "Stable operator-selected namespace identifier; never inferred from a request."
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Mutable presentation label only; renaming it cannot change the stable id or journal."
+          },
+          "config": {
+            "$ref": "module-config.schema.json"
+          },
+          "evidence_config": {
+            "$ref": "evidence-sources-config.schema.json"
+          },
+          "hook_directory": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "pattern": "^/",
+            "description": "Absolute path to an already initialized project-owned .sentinel directory; validated before any receiver journal is opened."
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "config"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "namespaces"
+  ]
+}

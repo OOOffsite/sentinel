@@ -1,5 +1,5 @@
 const ROUTE = "/api/v1/namespaces";
-const RESOURCES = {v1: ["status", "roster", "snapshot", "history", "events"], v2: ["snapshot"], v3: ["coverage"]};
+const RESOURCES = {v1: ["status", "roster", "snapshot", "history", "events"], v2: ["snapshot", "intake", "events"], v3: ["coverage", "evidence", "hooks", "events"]};
 
 export function parseNamespaces(payload) {
   if (!payload || payload.schema_version !== "1.0.0" || !Array.isArray(payload.namespaces)) throw new TypeError("Invalid namespace registry response");
@@ -18,7 +18,7 @@ export function namespaceRoute(id, resource = "status", version = "v1") {
 export function namespaceContext(entry) {
   const identity = Object.freeze({id: entry.id, project_id: entry.project_id});
   namespaceRoute(identity.id);
-  return Object.freeze({identity, streamEnabled: false, pollMs: 5000, route(path) {
+  return Object.freeze({identity, streamEnabled: true, hooksEnabled: true, pollMs: 2000, route(path) {
     const match = /^\/api\/(v[123])\/([a-z]+)(\?at=(?:0|[1-9][0-9]*))?$/.exec(path);
     if (!match || !RESOURCES[match[1]]?.includes(match[2])) return null;
     return namespaceRoute(identity.id, match[2], match[1]) + (match[3] || "");
@@ -33,7 +33,7 @@ export function coverageLabel(entry, payload) {
     if (!row || !Object.hasOwn(names, row.id) || !Object.hasOwn(states, row.state) || seen.has(row.id)) throw new TypeError("Invalid source coverage");
     seen.add(row.id);
   }
-  return `${entry.id} · ${payload.domains.map(row => names[row.id] + ": " + states[row.state]).join(" · ")} · Source details and intake are not offered in shared mode.`;
+  return `${entry.id} · ${payload.domains.map(row => names[row.id] + ": " + states[row.state]).join(" · ")} · Sources retain independent freshness and history.`;
 }
 
 function text(node, value) { if (node.textContent !== value) node.textContent = value; }

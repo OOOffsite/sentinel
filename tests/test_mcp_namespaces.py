@@ -1,7 +1,7 @@
 """Startup-bound MCP routing and the shared receiver's current contract limits.
 
 Real shared-server checks cover five supported projections and fixed refusals
-for intake/evidence. A contract peer exercises restart and malformed responses.
+for unconfigured evidence/hooks. A contract peer exercises restart and malformed responses.
 """
 from contextlib import contextmanager
 from dataclasses import FrozenInstanceError
@@ -148,20 +148,21 @@ class NamespaceMCPTests(unittest.TestCase):
                         self.assert_code("invalid_arguments", receiver, name, {field: value})
             self.assertEqual(paths, [])
 
-    def test_shared_paths_keep_all_seven_contract_versions(self):
+    def test_shared_paths_keep_contract_versions(self):
         expected = {"sentinel_status": "v1/status", "sentinel_roster": "v1/roster",
                     "sentinel_snapshot": "v2/snapshot", "sentinel_history": "v1/history",
                     "sentinel_intake": "v2/intake", "sentinel_coverage": "v3/coverage",
-                    "sentinel_evidence": "v3/evidence"}
+                    "sentinel_evidence": "v3/evidence", "sentinel_hooks": "v3/hooks"}
         with contract_peer(self.response) as (url, paths):
             receiver = self.bound(url)
             for name, suffix in expected.items():
                 version, resource = suffix.split("/")
                 path = f"/api/{version}/namespaces/alpha/{resource}"
                 self.assertEqual(adapter.TOOLS[name].receiver_path(receiver), path)
-                if name == "sentinel_evidence":
-                    self.assert_code("endpoint_unavailable", receiver, name, {"at": 7})
-                    self.assertEqual(paths[-1], path + "?at=7")
+                if name in {"sentinel_evidence", "sentinel_hooks"}:
+                    arguments = {"at": 7} if name == "sentinel_evidence" else {"limit": 7}
+                    self.assert_code("endpoint_unavailable", receiver, name, arguments)
+                    self.assertEqual(paths[-1], path + ("?at=7" if name == "sentinel_evidence" else "?limit=7"))
                 else:
                     result = adapter.read_tool(receiver, name, {"at": 0} if name == "sentinel_snapshot" else {})
                     self.assertEqual(result["receiver"], {"project_id": "project-alpha", "namespace": "alpha",
@@ -253,7 +254,7 @@ class NamespaceMCPTests(unittest.TestCase):
                 self.assertEqual(coverage["receiver"], {
                     "project_id": f"project-{namespace}", "namespace": namespace,
                     "epoch": coverage["data"]["receiver_epoch"], "module_version": self.version})
-                for name in ("sentinel_status", "sentinel_roster", "sentinel_snapshot", "sentinel_history"):
+                for name in ("sentinel_status", "sentinel_roster", "sentinel_snapshot", "sentinel_history", "sentinel_intake"):
                     with self.subTest(namespace=namespace, name=name):
                         result = adapter.read_tool(receiver, name, {})
                         self.assertEqual(result["receiver"], coverage["receiver"])
@@ -284,7 +285,7 @@ class NamespaceMCPTests(unittest.TestCase):
         with shared_server(self.folder) as url:
             for namespace in ("alpha", "beta"):
                 receiver = self.bound(url, namespace)
-                for name, path in (("sentinel_intake", "v2/intake"), ("sentinel_evidence", "v3/evidence")):
+                for name, path in (("sentinel_hooks", "v3/hooks"), ("sentinel_evidence", "v3/evidence")):
                     with self.subTest(namespace=namespace, name=name), patch.object(
                             adapter, "get_json", wraps=adapter.get_json) as get:
                         self.assert_code("endpoint_unavailable", receiver, name)

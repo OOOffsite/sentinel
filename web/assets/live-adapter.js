@@ -2,7 +2,7 @@
 import {components} from './sentinel-elements.js';
 // One adapter owns one immutable API context. Shared views dispose the previous
 // session before mounting another, so neither late reads nor replay cross scope.
-export function mountLiveAdapter({ui=components(),route=path=>path,identity=null,streamEnabled=true,pollMs=2000}={}) {
+export function mountLiveAdapter({ui=components(),route=path=>path,identity=null,streamEnabled=true,hooksEnabled=false,pollMs=2000}={}) {
 const palette=['#47c5f4','#ab91ff','#49e7ad','#ff9b77','#ffc47b','#7f9fe8'],UNMAPPED='__unmapped__';
 let disposed=false;
 const listeners=[],requests=new Set(),intervals=[];
@@ -15,6 +15,7 @@ let stream=null,streamLive=false,lastSignal=0,lastNotice=null,lastRead=-Infinity
 let evidence=null,evidenceState='loading',evidenceReason='',evidenceBusy=false,evidenceDirty=false,streamPath='',v3Failed=false,evidenceGeneration=0,evidenceRevision=null;
 const EVIDENCE_REFRESH_MS=10000,EVIDENCE_TIMEOUT_MS=6000;
 let intake=null,intakeState='loading',intakeReason='',intakeBusy=false;
+let hooks=null,hooksState='loading',hooksBusy=false,hooksGeneration=0;
 const INTAKE_REFRESH_MS=10000,INTAKE_TIMEOUT_MS=5000;
 const titleCase=value=>String(value).replace(/(^|[-_ ])([a-z])/g,(_,gap,ch)=>(gap?' ':'')+ch.toUpperCase());
 const timeMs=value=>{try{return value&&value!=='0'?Number(BigInt(value)/1000000n):null;}catch{return null;}};
@@ -119,6 +120,8 @@ function render(){
  const nativeEmptyNote=domainExplanation(filteredDomain);
  ui.events.data={filters:[{label:'Observed logs',value:'all'},{label:'Coverage logs',value:'coverage'},{label:'Queue metadata',value:'queue'},{label:'Seat metadata',value:'seat'},{label:'Native transport',value:'transport'},{label:'Native health',value:'health'},{label:'Mission index',value:'missions'},{label:'Native provenance',value:'provenance'},...evidenceFilters()],filter:eventFilter,rows:nativeFilter?nativeFeedRows(eventFilter,details):entries.map(row=>({id:row.seq,time:timeLabel(row.observed_ns)+' #'+row.seq,type:row.name.replace('openrig.','').toUpperCase(),description:[row.data?.label,row.data?.departure_state,row.data?.continuity].filter(Boolean).join(' · ')||'Recorded metadata'})),selected:selectedEvent?.nativeKey||selectedEvent?.seq,emptyTitle:nativeFilter?filteredDomain?.usable?'No retained '+eventFilter+' rows.':'Native '+eventFilter+' '+(filteredDomain?.state||'waiting')+'.':snapshot?.recent?.length?'No logs match this filter.':'No retained log observations.',emptyNote:nativeFilter?nativeEmptyNote:all.length?'Seat samples may be available without new log events.':'The declared roster remains visible while Sentinel waits for real telemetry.',note:nativeFilter?((status?.project_id||'project')+' · '+(native?.payload?'Native sample #'+native.sample_id+' · '+native.state+' · retained metadata':'Native evidence '+(!nativeSupported?'unsupported':'waiting'))):entries.length+' retained logs in this view · receipt order'};
  if(Object.hasOwn(EVIDENCE_FILTERS,eventFilter))ui.events.data={...ui.events.data,rows:[...evidenceEntries().values()].filter(entry=>entry.name===eventFilter).map(entry=>entry.row),selected:selectedEvent?.evidenceKey,emptyTitle:'No '+EVIDENCE_FILTERS[eventFilter].toLowerCase()+' reported.',emptyNote:'Coverage unknown.',note:evidenceLabel()};
+ if(hooksEnabled)ui.events.data={...ui.events.data,filters:[...ui.events.data.filters,{label:'Project hook receipts',value:'hooks'}]};
+ if(eventFilter==='hooks'&&hooksEnabled)ui.events.data={...ui.events.data,rows:(hooks?.events||[]).map(row=>({id:'hook:'+row.sequence,time:timeLabel(row.captured_ns),type:'HOOK · '+row.hook_event,description:row.tool_category+' · invocation receipt; acceptance unverified'})),selected:selectedEvent?.hookKey,emptyTitle:hooksState==='absent'?'Project hooks not configured.':'No project hook receipts.',emptyNote:'Hook receipt does not establish agent liveness, OpenRig identity or task acceptance.',note:hookLabel()};
  ui.incidents.data={title:'04 / Rig health',tag:health.tag,available:health.usable,rows:health.rows.map(row=>({id:'native:health:'+row.id,time:timeLabel(row.last_ns),title:row.category+' / '+row.severity,description:row.detector+' · '+row.status+' · '+row.freshness,tone:row.severity==='critical'?'alert':row.severity==='warning'?'amber':'muted'})),emptyTitle:health.usable?(assessed?'No returned episodes':'No assessed episodes'):health.state==='waiting'?'Awaiting native health':'Health source '+health.state,emptyNote:'Source-global coverage; no fleet health verdict.',note:health.usable?healthNote:domainExplanation(health)};
  ui.timeline.data={position:'#'+(snapshot?.cursor||0)+' / '+(snapshot?.high_watermark||0),max:snapshot?.high_watermark||0,step:1,value:snapshot?.cursor||0,disabled:!hasRecords,previousDisabled:!snapshot||snapshot.cursor<=0,nextDisabled:!snapshot||snapshot.cursor>=snapshot.high_watermark,markDisabled:!snapshot,label:'Journal receipt cursor',previousLabel:'−1 record',nextLabel:'+1 record',ticks:['#0','Receipt order','#'+(snapshot?.high_watermark||0)],eventNote:'History completeness: '+(snapshot?.history_completeness||'unknown'),seed:follow?'FOLLOWING LIVE':'PAUSED / REPLAY',note:!follow?'Replay shows evidence anchored at this journal cursor; native evidence can be earlier than the sample seen live. Missing history stays unknown.':(streamLive?'Updates on change; ages can display up to 10s late, separate from source freshness. ':'')+'Replay uses the retained journal and the same freshness rules. Missing history stays unknown.'};
  ui.traffic.data={title:'05 / Retained transport',emptyTitle:transport.state==='waiting'?'Awaiting native transport':'Transport source '+transport.state,emptyLabel:'Retained native transport evidence unavailable',tag:transport.tag,available:transport.usable&&receipts.anchor!==null,bins:receipts.bins,startLabel:'−1h',endLabel:'sample',seriesLabels:['Recorded','Delivered'],ariaLabel:'Retained recorded and delivered receipts over one hour in five-minute bins; lower bounds, not traffic rates',summary:transport.usable?receipts.retained+' retained rows':'',note:transport.usable?'1h · 5m bins · lower bounds.':domainExplanation(transport)};
@@ -220,7 +223,7 @@ function clearSelectedEvent(){
  for(const selector of ['summary','pre'])detail.querySelector(selector).textContent='';
 }
 function reconcileSelectedEvent(nextSnapshot,nextNative){
- if(!selectedEvent||selectedEvent.evidenceKey)return;
+ if(!selectedEvent||selectedEvent.evidenceKey||selectedEvent.hookKey)return;
  const current=selectedEvent.nativeKey?nativeEntries(nextNative).get(selectedEvent.nativeKey):(nextSnapshot.recent||[]).find(row=>row.seq===selectedEvent.seq&&row.seq<=nextSnapshot.cursor);
  if(current?.nativeKey&&(current.record.provenance.config_digest!==selectedEvent.record.provenance.config_digest||current.record.provenance.source_boot!==selectedEvent.record.provenance.source_boot)){clearSelectedEvent();return;}
  if(!current){clearSelectedEvent();return;}
@@ -274,7 +277,7 @@ function validSource(source,validPayload,projectId){
  const bound=source.payload.binding?.project_id??source.payload.project_id;
  return bound===undefined||bound===projectId;
 }
-const validSources=value=>hasOnly(value,['schema_version','project_id','cursor','high_watermark','as_of_ns','mode','sources'])&&value.schema_version==='3.0.0'&&isSlug(value.project_id)&&(!status||value.project_id===status.project_id)&&
+const validSources=value=>hasOnly(value,['schema_version','project_id','cursor','high_watermark','as_of_ns','mode','sources'])&&value.schema_version==='3.0.0'&&isSlug(value.project_id)&&(!identity||value.project_id===identity.project_id)&&(!status||value.project_id===status.project_id)&&
  isSafe(value.cursor)&&isSafe(value.high_watermark)&&isStamp(value.as_of_ns)&&value.mode==='current'&&hasOnly(value.sources,['github','desktop'])&&
  validSource(value.sources.github,validBuild,value.project_id)&&validSource(value.sources.desktop,validDesktop,value.project_id);
 const sourceOf=name=>evidence&&(!status||evidence.project_id===status.project_id)?evidence.sources[name]:null;
@@ -358,13 +361,52 @@ async function readEvidence(){
  try{reconcileEvidenceSelection();render();}catch{}
  if(evidenceDirty)readEvidence();
 }
+// Hook receipts remain a separate current read. Neither their sequence nor their
+// anonymous session reference is a native agent identity or a replay cursor.
+const validHooks=shape({
+ schema:oneOf('sentinel.hook-evidence/1'),source:oneOf('claude-code.project-hooks'),
+ project_id:value=>isSlug(value)&&(!identity||value===identity.project_id)&&(!status||value===status.project_id),
+ namespace:value=>isToken(value)&&(!identity||value===identity.id)&&(!status||value===status.namespace),
+ read_ns:isStamp,state:oneOf('absent','current','stale','unknown','invalid'),
+ reason:oneOf(null,'not_initialized','hooks_disabled','no_events','stale','future_clock','unsafe_source','invalid_source','binding_changed'),
+ ttl_seconds:oneOf(90),retention_seconds:oneOf(604800),capacity:oneOf(2000),retained_count:within(0,2000),
+ last_sequence:orNull(within(1,Number.MAX_SAFE_INTEGER)),last_captured_ns:orNull(isStamp),
+ events:listOf(shape({sequence:within(1,Number.MAX_SAFE_INTEGER),captured_ns:isStamp,
+ hook_event:oneOf('SessionStart','PostToolUse','PostToolUseFailure','Stop','SessionEnd'),session_ref:isHash,
+ tool_category:oneOf('none','file_read','file_write','shell','search','network','other')}),250),
+ claims:shape({agent_liveness:oneOf('unverified'),task_completion:oneOf('unverified'),openrig_identity:oneOf('unverified'),history_completeness:oneOf('unknown')})});
+function hookLabel(){
+ const prefix=hooksState==='current'?'CURRENT':'LAST READ';
+ return prefix+' hook receipts'+(follow?'':' · not replay')+' · '+(hooks?.state||hooksState)+' · liveness and acceptance unverified';
+}
+function reconcileHookSelection(){
+ if(!selectedEvent?.hookKey)return;
+ const row=hooks?.events.find(row=>'hook:'+row.sequence===selectedEvent.hookKey);
+ if(!row||row.session_ref!==selectedEvent.session_ref||row.captured_ns!==selectedEvent.captured_ns){clearSelectedEvent();return;}
+ const detail=ui.events.querySelector('details'),wasOpen=detail.open;
+ ui.events.inspect({note:hookLabel(),claims:hooks.claims,row},'Project hook receipt #'+row.sequence);detail.open=wasOpen;
+}
+async function readHooks(){
+ if(!hooksEnabled||hooksBusy||hooksState==='absent'||hidden())return;
+ hooksBusy=true;
+ const mine=hooksGeneration,request=requestController();let timeoutId;
+ try{
+  const next=await Promise.race([getJSON('/api/v3/hooks',request.signal,validHooks),new Promise((_,reject)=>{timeoutId=setTimeout(()=>{request.abort();reject(new Error('timeout'));},5000);})]);
+  if(!disposed&&mine===hooksGeneration){hooks=next;hooksState='current';}
+ }catch(error){
+  if(!disposed&&mine===hooksGeneration){if(error.status===404||error.status===405){hooks=null;hooksState='absent';}else hooksState='failed';}
+ }finally{clearTimeout(timeoutId);requests.delete(request);hooksBusy=false;}
+ if(disposed)return;
+ try{reconcileHookSelection();render();}catch{}
+}
 // The event stream only says "something changed"; snapshot reads stay the data path.
 const now=()=>performance.now();
 const hidden=()=>disposed||unloaded||document.hidden===true;
 const RECONNECT_MS=[2000,4000,8000,30000],SILENCE_MS=20000,THROTTLE_MS=1000,AGE_REFRESH_MS=10000;
 // Each route has its own closed schema; anything else is a failed stream, not a change.
 const noticeShape={schema_version:oneOf('1.0.0'),epoch:isEpoch,observation_cursor:isSafe,native_sample_id:orNull(isSafe)};
-const noticeShapes={'/api/v2/events':shape(noticeShape),'/api/v3/events':shape({...noticeShape,schema_version:oneOf('3.0.0'),evidence_revision:isSafe})};
+const scopedNoticeShape=identity?{...noticeShape,namespace:oneOf(identity.id)}:noticeShape;
+const noticeShapes={'/api/v2/events':shape(scopedNoticeShape),'/api/v3/events':shape({...scopedNoticeShape,schema_version:oneOf('3.0.0'),evidence_revision:isSafe})};
 const validNotice=value=>noticeShapes[streamPath](value);
 function cancelRefresh(){clearTimeout(throttleTimer);throttleTimer=null;dirty=false;}
 // Leading read, at most one per second, one trailing read. It never aborts a read in flight.
@@ -471,31 +513,34 @@ listen(ui.shell,'sentinel-control',({detail:d})=>{if(d.action==='live'){
  clearTimeout(seekTimer);follow=true;retryAt=undefined;v2Absent=false;reconnectAt=0;failures=0;pull();
  if(intakeState==='absent')intakeState='loading';readIntake();
  if(evidenceState==='absent')evidenceState='loading';v3Failed=false;readEvidence();
+ if(hooksState==='absent')hooksState='loading';readHooks();
 }if(d.action==='pause'){follow=false;leaveLive();generation++;controller?.abort();loading=false;pull(snapshot?snapshot.cursor:null);}if(d.action==='visibility')visibility=d.value;if(d.action==='motion')motion=!motion;if(d.action==='export')exportSnapshot();render();});
 listen(ui.shell,'scope-change',({detail:d})=>{if(d.field==='search')query=d.value.toLowerCase().trim();if(d.field==='state')activityFilter=d.value;if(d.field==='runtime')runtimeFilter=d.value;render();});
 listen(ui.shell,'team-select',({detail:d})=>{teamFilter=teamFilter===d.id?'all':d.id;render();});
 listen(ui.shell,'seat-select',({detail:d})=>{if(itemMap.has(d.id))selected=d.id;render();});
 listen(ui.shell,'event-filter',({detail:d})=>{eventFilter=d.value;render();});
-listen(ui.shell,'event-select',({detail:d})=>{const sourced=evidenceEntries().get(String(d.id));if(sourced){showEvidenceDetail(sourced);render();return;}selectedEvent=nativeEntries().get(String(d.id))||(snapshot?.recent||[]).find(row=>row.seq===Number(d.id)&&row.seq<=snapshot.cursor);if(selectedEvent)ui.events.inspect(selectedEvent.nativeKey?selectedEvent.record:selectedEvent,selectedEvent.nativeKey?selectedEvent.label:'Observation #'+selectedEvent.seq);else clearSelectedEvent();render();});
+listen(ui.shell,'event-select',({detail:d})=>{const hook=hooks?.events.find(row=>'hook:'+row.sequence===String(d.id));if(hook){selectedEvent={hookKey:'hook:'+hook.sequence,session_ref:hook.session_ref,captured_ns:hook.captured_ns};ui.events.inspect({note:hookLabel(),claims:hooks.claims,row:hook},'Project hook receipt #'+hook.sequence);render();return;}const sourced=evidenceEntries().get(String(d.id));if(sourced){showEvidenceDetail(sourced);render();return;}selectedEvent=nativeEntries().get(String(d.id))||(snapshot?.recent||[]).find(row=>row.seq===Number(d.id)&&row.seq<=snapshot.cursor);if(selectedEvent)ui.events.inspect(selectedEvent.nativeKey?selectedEvent.record:selectedEvent,selectedEvent.nativeKey?selectedEvent.label:'Observation #'+selectedEvent.seq);else clearSelectedEvent();render();});
 listen(ui.shell,'time-control',({detail:d})=>{if(d.action==='mark'){if(snapshot){const c=counts(items);marks.push({cursor:snapshot.cursor,asOf:snapshot.as_of_ns,observed:c.observations.length,working:c.working,idle:c.idle,unknown:c.unknown});marks=marks.slice(-12);render();}return;}follow=false;leaveLive();if(d.action==='seek'){clearTimeout(seekTimer);seekTimer=setTimeout(()=>seek(d.value),100);}else seek((snapshot?.cursor||0)+(d.action==='previous'?-1:1));});
 listen(ui.shell,'comparison-control',({detail:d})=>{if(d.action==='compare')compare();else seek(d.value);});
 listen(motionPreference,'change',event=>{motion=!event.matches;render();});
 // Withdraw confidence on leaving, so neither a restored paint nor an earlier read shows current success.
 function withdrawEvidence(){
  evidenceGeneration++;
+ hooksGeneration++;if(hooks&&hooksState==='current'){hooksState='resuming';try{reconcileHookSelection();render();}catch{}}
  if(evidence&&evidenceState==='current'){evidenceState='resuming';try{reconcileEvidenceSelection();render();}catch{}}
 }
 function resume(){
- reconnectAt=0;readIntake();readEvidence();if(!follow)return;if(loading)dirty=true;else pull();}
+ reconnectAt=0;readIntake();readEvidence();readHooks();if(!follow)return;if(loading)dirty=true;else pull();}
 listen(document,'visibilitychange',()=>{if(hidden()){leaveLive();withdrawEvidence();}else resume();});
 listen(globalThis,'pagehide',()=>{unloaded=true;leaveLive();withdrawEvidence();});
 listen(globalThis,'pageshow',event=>{if(!unloaded&&!event?.persisted)return;unloaded=false;resume();});
 clearSelectedEvent();
 for(const [selector,value] of [['#search',''],['#stateFilter','all'],['#runtime','all'],['#visibility','all']]){const control=ui.shell.querySelector?.(selector);if(control)control.value=value;}
 render();pull();intervals.push(setInterval(tick,pollMs));readIntake();intervals.push(setInterval(readIntake,INTAKE_REFRESH_MS));readEvidence();intervals.push(setInterval(readEvidence,EVIDENCE_REFRESH_MS));
+if(hooksEnabled){readHooks();intervals.push(setInterval(readHooks,10000));}
 return {destroy(){
  if(disposed)return;
- disposed=true;generation++;evidenceGeneration++;controller?.abort();for(const request of requests)request.abort();
+ disposed=true;generation++;evidenceGeneration++;hooksGeneration++;controller?.abort();for(const request of requests)request.abort();
  leaveLive();clearTimeout(seekTimer);for(const timer of intervals)clearInterval(timer);for(const remove of listeners)remove();
 }};
 }

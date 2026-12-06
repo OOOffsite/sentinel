@@ -90,6 +90,7 @@ class ReadTool:
     contract: str
     description: str
     parameters: tuple[str, ...] = ()
+    max_limit: int = 500
 
     def receiver_path(self, receiver: Receiver) -> str:
         """Route a fixed tool contract; API versions never downgrade by mode."""
@@ -101,7 +102,7 @@ class ReadTool:
     def input_schema(self) -> dict[str, Any]:
         properties = {
             name: {"type": "integer", "minimum": 1 if name == "limit" else 0,
-                   "maximum": 500 if name == "limit" else MAX_INTEGER}
+                   "maximum": self.max_limit if name == "limit" else MAX_INTEGER}
             for name in self.parameters
         }
         return {"type": "object", "properties": properties, "additionalProperties": False}
@@ -115,6 +116,7 @@ TOOLS = {
     "sentinel_intake": ReadTool("/api/v2/intake", "intake.schema.json", "Read receiver intake diagnostics; counters are not retained observations."),
     "sentinel_coverage": ReadTool("/api/v3/coverage", "coverage-v3.schema.json", "Read project-bound source coverage. Current wrapper state does not prove source freshness or agent progress."),
     "sentinel_evidence": ReadTool("/api/v3/evidence", "evidence-v3.schema.json", "Read optional GitHub/Desktop evidence. Optional at is its independent evidence revision. Unconfigured sources stay unavailable.", ("at",)),
+    "sentinel_hooks": ReadTool("/api/v3/hooks", "hook-evidence.schema.json", "Read current project hook receipts. Invocations are not agent liveness, native identity or task acceptance; these are not replay-anchored. Defaults: limit=100, maximum=250.", ("limit",), 250),
 }
 
 

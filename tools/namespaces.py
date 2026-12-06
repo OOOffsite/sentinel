@@ -1,6 +1,6 @@
 """Explicit, local-only multi-namespace Sentinel receiver.
 
-This is the 0.8.0a0 vertical slice.  A registry is supplied by the operator;
+The registry is supplied by the operator;
 there is no discovery, default namespace, or project selection inferred from a
 request.  Each registered namespace owns a separate Sentinel journal.
 """
@@ -10,6 +10,7 @@ import hashlib
 import json
 import re
 import secrets
+import selectors
 import sqlite3
 import threading
 import time
@@ -18,18 +19,23 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 try:
-    from . import native_evidence, sentinel
+    from . import evidence_sources, hook_capture, native_evidence, sentinel
 except ImportError:  # pragma: no cover - direct script execution
-    import native_evidence, sentinel
+    import evidence_sources, hook_capture, native_evidence, sentinel
 
 ROOT = Path(__file__).resolve().parents[1]
 
 REGISTRY_VERSION = "1.0.0"
+SOURCE_REGISTRY_VERSION = "1.1.0"
+MAX_REQUESTS = 32
+MAX_NAMESPACE_STREAMS = 8
+MAX_STREAMS = 16
+REQUEST_TIMEOUT = 10
 IDENTIFIER = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
 READ_RESOURCES = {
     "v1": {name: name for name in ("status", "roster", "snapshot", "history", "events")},
-    "v2": {"snapshot": "snapshot-v2"},
-    "v3": {"coverage": "coverage", "binding-state": "binding-state"},
+    "v2": {"snapshot": "snapshot-v2", "intake": "intake", "events": "events-v2"},
+    "v3": {"coverage": "coverage", "binding-state": "binding-state", "evidence": "evidence", "hooks": "hooks", "events": "events-v3"},
 }
 
 
@@ -45,14 +51,16 @@ def validate_registry(value):
     """Validate a closed registry before opening any journals or socket."""
     if not isinstance(value, dict) or set(value) != {"version", "namespaces"}:
         raise ValueError("invalid namespace registry")
-    if value["version"] != REGISTRY_VERSION or not isinstance(value["namespaces"], list):
+    if value["version"] not in {REGISTRY_VERSION, SOURCE_REGISTRY_VERSION} or not isinstance(value["namespaces"], list):
         raise ValueError("unsupported namespace registry")
     if not 2 <= len(value["namespaces"]) <= 8:
         raise ValueError("registry requires 2–8 explicit namespaces")
     seen_ids, seen_projects = set(), set()
     result = []
     for item in value["namespaces"]:
-        if not isinstance(item, dict) or set(item) != {"id", "display_name", "config"}:
+        required = {"id", "display_name", "config"}
+        optional = {"evidence_config", "hook_directory"} if value["version"] == SOURCE_REGISTRY_VERSION else set()
+        if not isinstance(item, dict) or not required <= set(item) or set(item) - required - optional:
             raise ValueError("invalid namespace entry")
         namespace = item["id"]
         if not isinstance(namespace, str) or not IDENTIFIER.fullmatch(namespace):
@@ -67,8 +75,18 @@ def validate_registry(value):
             raise ValueError("duplicate namespace or project binding")
         seen_ids.add(namespace)
         seen_projects.add(config["project_id"])
-        result.append({"id": namespace, "display_name": display.strip(), "config": config})
-    return {"version": REGISTRY_VERSION, "namespaces": result}
+        normalized = {"id": namespace, "display_name": display.strip(), "config": config}
+        if "evidence_config" in item:
+            if item["evidence_config"] is None:
+                raise ValueError("evidence_config must be explicit or omitted")
+            normalized["evidence_config"] = evidence_sources.validate_config(item["evidence_config"], config["project_id"])
+        if "hook_directory" in item:
+            path = item["hook_directory"]
+            if not isinstance(path, str) or not path.startswith("/") or len(path) > 4096 or "\x00" in path or ".." in path.split("/"):
+                raise ValueError("hook_directory must be an explicit absolute path")
+            normalized["hook_directory"] = path
+        result.append(normalized)
+    return {"version": value["version"], "namespaces": result}
 
 
 def load_registry(path: Path):
@@ -80,14 +98,21 @@ class Registry:
     def __init__(self, directory: Path, registry):
         self.directory = directory
         self.registry = validate_registry(registry)
+        # Validate every private source binding before creating any journal.
+        # Reads neither install hooks nor capture new events.
+        for entry in self.registry["namespaces"]:
+            sentinel.validate_hook_directory(Path(entry["hook_directory"]) if "hook_directory" in entry else None, entry["config"])
         directory.mkdir(parents=True, exist_ok=True)
         self.stores = {}
         self.entries = {}
+        self.hook_directories = {}
+        self.coordinators = {}
         for entry in self.registry["namespaces"]:
             namespace = entry["id"]
             journal = directory / "journals" / f"{namespace}.sqlite"
             journal.parent.mkdir(parents=True, exist_ok=True)
-            self.stores[namespace] = sentinel.Store(journal, entry["config"])
+            self.stores[namespace] = sentinel.Store(journal, entry["config"], entry.get("evidence_config"))
+            self.hook_directories[namespace] = Path(entry["hook_directory"]) if "hook_directory" in entry else None
             self.entries[namespace] = {
                 "id": namespace,
                 "display_name": entry["display_name"],
@@ -105,10 +130,62 @@ class Registry:
             raise KeyError("unknown namespace")
         return self.stores[namespace]
 
+    def start(self, coordinator_factory=evidence_sources.Coordinator):
+        """One existing serial coordinator per explicitly configured store."""
+        for namespace, store in self.stores.items():
+            if store.evidence.enabled and namespace not in self.coordinators:
+                coordinator = coordinator_factory(store.evidence)
+                self.coordinators[namespace] = coordinator
+                coordinator.start()
+
+    def close(self):
+        for coordinator in self.coordinators.values():
+            coordinator.close()
+        self.coordinators.clear()
+
+
+class NamespaceHTTPServer(ThreadingHTTPServer):
+    request_queue_size = 64
+    """Bound connections before starting threads; slow peers cannot grow a fleet."""
+    daemon_threads = True
+    block_on_close = False
+
+    def __init__(self, address, handler, *, max_requests=MAX_REQUESTS):
+        self.requests = threading.BoundedSemaphore(max_requests)
+        self.stop_event = threading.Event()
+        super().__init__(address, handler)
+
+    def process_request(self, request, client_address):
+        if not self.requests.acquire(blocking=False):
+            try:
+                request.settimeout(0.1)
+                request.sendall(b"HTTP/1.0 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\nRetry-After: 1\r\n\r\n")
+            except OSError:
+                pass
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.requests.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.requests.release()
+
+    def server_close(self):
+        self.stop_event.set()
+        super().server_close()
+
 
 def _route(path):
     """Return (namespace, resource), rejecting encoded separators and extra paths."""
     parsed = urlsplit(path)
+    if parsed.fragment:
+        return None
     raw = parsed.path.split("/")
     if (len(raw) != 6 or raw[:2] != ["", "api"] or raw[3] != "namespaces"
             or raw[2] not in READ_RESOURCES):
@@ -151,13 +228,25 @@ def _int_query(query, key, default, minimum, maximum):
     return value
 
 
-def serve(registry: Registry, port: int):
-    """Serve only loopback namespace-specific routes and one bounded SSE snapshot."""
-    if not isinstance(port, int) or not 1 <= port <= 65535:
+def make_server(registry: Registry, port: int, *, max_requests=MAX_REQUESTS,
+                max_streams=MAX_STREAMS, namespace_streams=MAX_NAMESPACE_STREAMS,
+                stream_seconds=sentinel.STREAM_SECONDS, ping_seconds=sentinel.PING_SECONDS):
+    """Construct an explicit loopback server. Port zero is useful for isolated tests.
+
+    Construction never starts collection or serving; the caller owns both lifecycles.
+    SSE is bounded invalidation, not a retained event-delivery protocol.
+    """
+    if type(port) is not int or not 0 <= port <= 65535:
         raise ValueError("invalid port")
+    if any(type(n) is not int or n < 1 for n in (max_requests, max_streams, namespace_streams)):
+        raise ValueError("invalid request capacity")
+    if not 0 < stream_seconds <= sentinel.STREAM_SECONDS or not 0 < ping_seconds <= sentinel.PING_SECONDS:
+        raise ValueError("invalid stream duration")
     epoch = secrets.token_hex(8)
     module_version = json.loads((ROOT / "module.json").read_text())["version"]
-    hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+    tallies = {namespace: sentinel.IntakeCounts() for namespace in registry.stores}
+    streams = threading.BoundedSemaphore(max_streams)
+    stream_slots = {namespace: threading.BoundedSemaphore(namespace_streams) for namespace in registry.stores}
     web = {
         "/": (ROOT / "web/namespaces.html", "text/html; charset=utf-8"),
         "/assets/namespaces.js": (ROOT / "web/assets/namespaces.js", "text/javascript; charset=utf-8"),
@@ -169,12 +258,73 @@ def serve(registry: Registry, port: int):
     assets = {route: (path.read_bytes(), ctype) for route, (path, ctype) in web.items()}
 
     class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(REQUEST_TIMEOUT)
+
         def log_message(self, *_):
             pass
 
         def local(self):
-            return (self.headers.get("Host") in hosts and self.headers.get("Origin") in {None, f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
+            port = self.server.server_port
+            hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+            return (len(self.headers.get_all("Host", [])) == 1 and self.headers.get("Host") in hosts and self.headers.get("Origin") in {None, f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
                     and self.headers.get("Sec-Fetch-Site") not in {"cross-site", "same-site"})
+
+        def events(self, namespace, store, v3=False):
+            slot = stream_slots[namespace]
+            if not slot.acquire(blocking=False):
+                return self.send_json(503, {"error": "stream capacity reached", "code": "stream_capacity"})
+            acquired = streams.acquire(blocking=False)
+            if not acquired:
+                slot.release()
+                return self.send_json(503, {"error": "stream capacity reached", "code": "stream_capacity"})
+            closed = None
+            headers_sent = False
+            try:
+                current = store.counters(v3)
+                self.send_response(200)
+                for name, value in (("Content-Type", "text/event-stream"), ("Cache-Control", "no-store"),
+                                    ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"),
+                                    ("X-Accel-Buffering", "no")):
+                    self.send_header(name, value)
+                self.end_headers()
+                headers_sent = True
+                closed = selectors.DefaultSelector()
+                closed.register(self.connection, selectors.EVENT_READ)
+                sent = None
+                deadline = time.monotonic() + stream_seconds
+                ping_at = time.monotonic() + ping_seconds
+                while not self.server.stop_event.is_set() and time.monotonic() < deadline:
+                    if current != sent:
+                        payload = {"schema_version": "3.0.0" if v3 else "1.0.0", "epoch": epoch,
+                                   "namespace": namespace, **current}
+                        event_id = f"{epoch}.{namespace}.{current['observation_cursor']}.{current['native_sample_id']}"
+                        if v3:
+                            event_id += f".{current['evidence_revision']}"
+                        self.wfile.write(f"event: snapshot\nid: {event_id}\ndata: {canonical(payload)}\n\n".encode())
+                        self.wfile.flush()
+                        sent = current
+                    if time.monotonic() >= ping_at:
+                        self.wfile.write(b"event: ping\ndata: {}\n\n")
+                        self.wfile.flush()
+                        ping_at = time.monotonic() + ping_seconds
+                    # There is no inbound stream protocol. Readability means the
+                    # peer closed or sent unexpected bytes; terminate in either case.
+                    wait = max(0, min(1, deadline - time.monotonic(), ping_at - time.monotonic()))
+                    if closed.select(wait):
+                        return
+                    current = store.counters(v3)
+            except (OSError, sqlite3.Error):
+                # Once headers are sent, closing makes clients re-read safely.
+                if not headers_sent:
+                    return self.send_json(503, {"error": "journal unavailable"})
+                return
+            finally:
+                if closed is not None:
+                    closed.close()
+                streams.release()
+                slot.release()
 
         def send_json(self, status, value):
             body = canonical(value).encode()
@@ -234,6 +384,30 @@ def serve(registry: Registry, port: int):
                 if resource == "coverage":
                     if query: raise ValueError()
                     return self.send_json(200, store.coverage(epoch, module_version))
+                if resource == "intake":
+                    if query: raise ValueError()
+                    tally = tallies[namespace]
+                    return self.send_json(200, {"schema_version": "1.0.0", "epoch": epoch,
+                                               "since_ns": tally.since, "outcomes": tally.view()})
+                if resource == "evidence":
+                    if not store.evidence.enabled:
+                        return self.send_json(404, {"error": "not found"})
+                    if set(query) - {"at"}: raise ValueError()
+                    at = _int_query(query, "at", 0, 0, sentinel.MAX_SAFE) if "at" in query else None
+                    return self.send_json(200, store.evidence.snapshot(at))
+                if resource == "hooks":
+                    directory = registry.hook_directories[namespace]
+                    if directory is None:
+                        return self.send_json(404, {"error": "not found"})
+                    if set(query) - {"limit"}: raise ValueError()
+                    value = hook_capture.snapshot(directory, store.config["project_id"], namespace,
+                                                  limit=_int_query(query, "limit", 100, 1, 250))
+                    return self.send_json(503 if value["state"] == "invalid" or value["reason"] == "not_initialized" else 200, value)
+                if resource in {"events-v2", "events-v3"}:
+                    if query: raise ValueError()
+                    if resource == "events-v3" and not store.evidence.enabled:
+                        return self.send_json(404, {"error": "not found"})
+                    return self.events(namespace, store, resource == "events-v3")
                 if resource == "binding-state":
                     if '?' in self.path: raise ValueError()
                     return self.send_json(200, store.binding_state(epoch, module_version))
@@ -264,28 +438,60 @@ def serve(registry: Registry, port: int):
             if routed is None:
                 return self.send_json(404, {"error": "not found"})
             namespace, signal = routed
+            tally = tallies.get(namespace)
+
+            def refuse(status, error, code, stage):
+                self.send_json(status, {"error": error, "code": code, "stage": stage,
+                                        "status": status, "retryable": status in sentinel.RETRYABLE})
+                if tally is not None:
+                    tally.add(code, stage, status)
+
             try:
                 store = registry.store(namespace)
                 if self.headers.get_content_type() != "application/json" or self.headers.get("Content-Encoding", "identity") != "identity" or self.headers.get("Transfer-Encoding"):
-                    return self.send_json(415, {"error": "OTLP JSON only"})
-                size = int(self.headers.get("Content-Length", "0"))
-                if not 0 < size <= sentinel.MAX_BODY:
-                    return self.send_json(413, {"error": "invalid batch length"})
+                    return refuse(415, "OTLP JSON only", "unsupported_media", "headers")
+                lengths = self.headers.get_all("Content-Length", [])
+                if len(lengths) != 1 or not re.fullmatch(r"[1-9][0-9]{0,8}", lengths[0]):
+                    return refuse(413, "invalid batch length", "invalid_length", "headers")
+                size = int(lengths[0])
+                if size > sentinel.MAX_BODY:
+                    return refuse(413, "invalid batch length", "invalid_length", "headers")
                 try:
-                    payload = json.loads(self.rfile.read(size))
+                    raw = self.rfile.read(size)
+                    if len(raw) != size:
+                        raise ValueError("incomplete batch")
+                    payload = json.loads(raw, object_pairs_hook=native_evidence.strict_object,
+                                         parse_constant=lambda _: (_ for _ in ()).throw(ValueError("nonfinite JSON")))
                 except (ValueError, RecursionError):
-                    return self.send_json(400, {"error": "malformed telemetry batch"})
-                store.ingest(sentinel.norm(signal, payload, namespace))
+                    return refuse(400, "malformed telemetry batch", "malformed_json", "parse")
+                rows = sentinel.norm(signal, payload, namespace)
+                store.ingest(rows)
                 self.send_json(200, {})
+                tally.add(*(("records_received", "commit") if rows else ("no_record", "validate")), 200)
             except KeyError:
                 self.send_json(404, {"error": "unknown namespace"})
             except native_evidence.Reject as error:
-                self.send_json(400, {"error": "unsupported or malformed telemetry batch", "code": error.code})
+                refuse(400, "unsupported or malformed telemetry batch", error.code, error.stage)
             except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
-                self.send_json(400, {"error": "unsupported or malformed telemetry batch"})
+                refuse(400, "unsupported or malformed telemetry batch", "invalid_batch", "validate")
             except sqlite3.Error:
-                self.send_json(503, {"error": "journal unavailable"})
+                refuse(503, "journal unavailable", "journal_unavailable", "commit")
+            except OSError:
+                # A timed-out/closed peer has no completed response to count.
+                return
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    return NamespaceHTTPServer(("127.0.0.1", port), Handler, max_requests=max_requests)
+
+
+def serve(registry: Registry, port: int):
+    """Run the explicitly configured receiver and its existing source coordinators."""
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError("invalid port")
+    server = make_server(registry, port)
     print(f"Sentinel namespace receiver http://127.0.0.1:{port}/", flush=True)
-    server.serve_forever()
+    try:
+        registry.start()
+        server.serve_forever()
+    finally:
+        registry.close()
+        server.server_close()

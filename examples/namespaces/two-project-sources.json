@@ -1,0 +1,89 @@
+{
+  "version": "1.1.0",
+  "namespaces": [
+    {
+      "id": "aurora",
+      "display_name": "Aurora Fixture",
+      "config": {
+        "version": "1.1.0",
+        "project_id": "aurora-fixture",
+        "title": "Aurora fixture project",
+        "namespace": "aurora",
+        "ttl_seconds": 90,
+        "bindings": {
+          "shared-node": "platform.lead"
+        },
+        "roster": [
+          {
+            "seat": "platform.lead",
+            "team": "platform",
+            "runtime": "codex"
+          }
+        ]
+      },
+      "hook_directory": "/example/aurora/.sentinel",
+      "evidence_config": {
+        "schema_version": "1.0.0",
+        "project_id": "aurora-fixture",
+        "sources": {
+          "desktop": {
+            "interval_seconds": 5,
+            "ttl_seconds": 90,
+            "config": {
+              "project_id": "aurora-fixture",
+              "host_id": "local",
+              "epoch_id": "fixture-epoch",
+              "policy_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "thread_ids": [
+                "00000000-0000-0000-0000-000000000001"
+              ],
+              "snapshot_path": "/example/aurora/desktop.json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "borealis",
+      "display_name": "Borealis Fixture",
+      "config": {
+        "version": "1.1.0",
+        "project_id": "borealis-fixture",
+        "title": "Borealis fixture project",
+        "namespace": "borealis",
+        "ttl_seconds": 90,
+        "bindings": {
+          "shared-node": "platform.lead"
+        },
+        "roster": [
+          {
+            "seat": "platform.lead",
+            "team": "platform",
+            "runtime": "codex"
+          }
+        ]
+      },
+      "hook_directory": "/example/borealis/.sentinel",
+      "evidence_config": {
+        "schema_version": "1.0.0",
+        "project_id": "borealis-fixture",
+        "sources": {
+          "desktop": {
+            "interval_seconds": 5,
+            "ttl_seconds": 90,
+            "config": {
+              "project_id": "borealis-fixture",
+              "host_id": "local",
+              "epoch_id": "fixture-epoch",
+              "policy_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "thread_ids": [
+                "00000000-0000-0000-0000-000000000001"
+              ],
+              "snapshot_path": "/example/borealis/desktop.json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -161,3 +161,12 @@ preserves the OpenRig observation and evidence-v3 contracts. Hook receipts do no
 create native node identity, liveness, work acceptance, replay or SSE claims.
 Browse and execute synthetic examples in the [API explorer](../../site/api/index.html),
 or follow [guided setup](../guides/guided-setup.md) for the real local workflow.
+
+## Unreleased shared source registry
+
+[`namespace-registry-v1.1.schema.json`](../../contracts/namespace-registry-v1.1.schema.json)
+adds optional per-namespace source configuration and project hook directory. The
+original [`1.0.0` registry](../../contracts/namespace-registry.schema.json) is
+preserved unchanged. Cross-project bindings and hook directory identity are
+validated before journals open; public namespace discovery never includes these
+private paths/configurations. See [shared source parity](../design/namespace-vertical-slice.md#unreleased-source-parity-increment).

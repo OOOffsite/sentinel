@@ -62,15 +62,33 @@ from one namespace is not a cursor into another. The existing v1 namespaced
 snapshot and notification routes remain available as described in the
 [vertical slice](../design/namespace-vertical-slice.md).
 
-Namespaced intake, independent source evidence and project-hook endpoints are
-not provided by this slice. Coverage therefore describes only configured and
-retained evidence actually available in its store. A successful coverage read
-does not establish source health, remote authorization or full fleet capacity.
+The unreleased source-parity increment adds the following routes. They are not
+part of the published `0.8.0a0` artifact.
 
-The [MCP adapter](mcp.md#receiver-modes) selects these five projections only with
+| Method | Route | Projection |
+| --- | --- | --- |
+| GET | `/api/v2/namespaces/{namespace}/intake` | Completed POST outcomes attributed to this namespace; current process only. |
+| GET | `/api/v3/namespaces/{namespace}/evidence?at=N` | Configured independent sources at their own evidence revision; omit `at` for current. |
+| GET | `/api/v3/namespaces/{namespace}/hooks?limit=100` | Current project hook metadata; limit 1–250, no replay. |
+| GET | `/api/v2/namespaces/{namespace}/events` | Sustained observation/native invalidation stream. |
+| GET | `/api/v3/namespaces/{namespace}/events` | Sustained source-aware invalidation stream. |
+
+Registry `1.1.0` explicitly binds each optional source configuration and hook
+directory; registry `1.0.0` stays supported unchanged. Evidence/v3 events and hooks
+return 404 when their source is unconfigured. Namespace streams include the
+exact `namespace`, rotate within 300 seconds and ping every five seconds. They
+have no event replay queue: reconnect and read the current snapshot. The server
+allows 32 concurrent requests, 16 streams overall and eight streams per namespace,
+with ten-second socket deadlines. Saturation returns 503. Intake counts cover
+completed responses after a valid namespace/signal route is selected; requests
+rejected before routing and disconnected peers have no attributed outcome.
+
+The [MCP adapter](mcp.md#receiver-modes) selects these projections only with
 explicit `--mode shared`; its project, namespace and receiver origin stay fixed
-at startup. The interactive reference uses separate fictional namespace journals
-to demonstrate the same paths without contacting a live receiver.
+at startup. Coverage describes retained/configured evidence, not source health,
+remote authorization or fleet capacity. In particular, a namespace may contain
+daemon-wide upstream queue or native evidence; namespace registration does not
+establish that every retained record belongs exclusively to that project.
 
 ## Receiver binding state — unreleased source
 

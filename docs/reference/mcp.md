@@ -15,6 +15,7 @@ The existing v1/v2/v3 HTTP contracts are unchanged.
 | `sentinel_intake` | [intake](../../contracts/intake.schema.json), `/api/v2/intake` | `{}` |
 | `sentinel_coverage` | [coverage](../../contracts/coverage-v3.schema.json), `/api/v3/coverage` | `{}` |
 | `sentinel_evidence` | [independent evidence](../../contracts/evidence-v3.schema.json), `/api/v3/evidence` | Optional `at`: independent evidence revision. |
+| `sentinel_hooks` (unreleased) | [hook receipts](../../contracts/hook-evidence.schema.json), `/api/v3/hooks` | Optional `limit`: 1–250, default 100; current metadata only. |
 
 All inputs are closed objects: unknown fields are rejected. Cursors must be JSON
 integers between 0 and 9007199254740991; strings, booleans, integral floats and
@@ -30,7 +31,8 @@ change with time and source updates.
 ## Receiver modes
 
 Mode is selected once using `--mode legacy` (default) or `--mode shared`. The
-seven tool names, arguments and success/error envelopes stay unchanged. Shared
+original seven tool names, arguments and success/error envelopes stay unchanged;
+unreleased source adds `sentinel_hooks`. Shared
 mode adds `/namespaces/<id>` after the API version; it never changes namespace
 per call or falls back to a legacy route. Both modes retain coverage identity,
 nested identity, schema, deadline and receiver-epoch checks.
@@ -42,12 +44,16 @@ nested identity, schema, deadline and receiver-epoch checks.
 | `sentinel_history` | `/api/v1/namespaces/<id>/history` | Independent namespace journal/cursor. |
 | `sentinel_snapshot` | `/api/v2/namespaces/<id>/snapshot` | Existing v2 wrapper; unchanged v1 observation plus native waiting/retained state. |
 | `sentinel_coverage` | `/api/v3/namespaces/<id>/coverage` | Namespace-bound identity, counters and process epoch. |
-| `sentinel_intake` | `/api/v2/namespaces/<id>/intake` | Unavailable in this shared slice (404). |
-| `sentinel_evidence` | `/api/v3/namespaces/<id>/evidence` | Unavailable in this shared slice (404). |
+| `sentinel_intake` | `/api/v2/namespaces/<id>/intake` | Unreleased: namespace-attributed completed request outcomes. |
+| `sentinel_evidence` | `/api/v3/namespaces/<id>/evidence` | Unreleased: configured independent sources; 404 when disabled. |
+| `sentinel_hooks` | `/api/v3/namespaces/<id>/hooks` | Unreleased: configured project-local metadata; 404 without an explicit hook directory. |
 
 The original `/api/v1/namespaces/<id>/snapshot` remains v1 for existing consumers;
-MCP never presents that body as v2. The shared server's one-frame event endpoint
-is not an MCP stream. Routing and identity checks are not tenant authentication.
+MCP never presents that body as v2. Neither the preserved one-frame v1 event
+endpoint nor the new sustained v2/v3 streams is forwarded over MCP. Routing and
+identity checks are not tenant authentication. Source-parity routes require a
+receiver built from the unreleased source increment; an older receiver fails
+closed with `endpoint_unavailable`.
 
 ## Results and identity
 
