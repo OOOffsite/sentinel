@@ -28,8 +28,8 @@ COMMANDS = {
 }
 OPTIONAL_COMMANDS = {
     "sentinel-mcp": "atlas_sentinel.tools.mcp_server:main",
-    "sentinel-gateway": "atlas_sentinel.tools.remote_gateway:main",
-    "sentinel-remote-mcp": "atlas_sentinel.tools.remote_mcp:main",
+    "sentinel-gateway": "atlas_sentinel.tools.remote_cli:gateway_main",
+    "sentinel-remote-mcp": "atlas_sentinel.tools.remote_cli:remote_mcp_main",
     "sentinel-archive": "atlas_sentinel.tools.archive_cli:main",
 }
 PRIVATE_PARTS = {"AGENTS.md", "CLAUDE.md", "validation.txt", ".env", ".git", ".agents", ".uharness", ".claude-flow", ".venv", "runtime", "__pycache__", "checkpoint.json"}
@@ -184,7 +184,7 @@ def check(directory: Path, require_publishable: bool) -> dict:
             output = location / name
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_bytes(content)
-        for target in COMMANDS.values():
+        for target in {**COMMANDS, **OPTIONAL_COMMANDS}.values():
             module, function = target.split(":")
             program = (
                 "import importlib, pathlib, sys; "

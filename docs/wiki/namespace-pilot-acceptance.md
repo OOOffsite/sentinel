@@ -130,6 +130,10 @@ released scope and route/storage limits. Consumer configuration, lifecycle and
 source-to-screen observation require their owners' separate adoption evidence;
 no release command activates them.
 
+## Candidate implementation after the published checkpoint
+
+The [0.8.1a0 candidate](../guides/release-0.8.1a0.md) now implements shared source/stream parity, scoped tasks, fleet/resources, retained recovery, optional protected gateway/MCP and local seven-day archive operations. The preceding “published local slice” describes0.8.0a0 only. Candidate code does not qualify actual identity-provider deployment, two consumer adoptions or the sustained full pilot. The [gap delivery ledger](../planning/openrig-gap-delivery-ledger.md) maps each addition and remaining gate to its source and target.
+
 ## Proposed version checkpoints
 
 The local checkpoint is released. Later rows remain proposed qualification

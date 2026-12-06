@@ -35,8 +35,8 @@ Changelog = "https://github.com/OOOffsite/sentinel/blob/main/CHANGELOG.md"
 sentinel-openrig = "atlas_sentinel.tools.sentinel:main"
 sentinel-project = "atlas_sentinel.tools.bootstrap:main"
 sentinel-mcp = "atlas_sentinel.tools.mcp_server:main"
-sentinel-gateway = "atlas_sentinel.tools.remote_gateway:main"
-sentinel-remote-mcp = "atlas_sentinel.tools.remote_mcp:main"
+sentinel-gateway = "atlas_sentinel.tools.remote_cli:gateway_main"
+sentinel-remote-mcp = "atlas_sentinel.tools.remote_cli:remote_mcp_main"
 sentinel-archive = "atlas_sentinel.tools.archive_cli:main"
 
 [project.optional-dependencies]

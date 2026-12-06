@@ -1,11 +1,10 @@
 # OpenRig analysis: gap-to-delivery ledger
 
 Reviewed **2026-12-05** against the integration branch
-`codex/complete-openrig-gaps`, through commit `d23d6e1`. This is a delivery
+`codex/complete-openrig-gaps`, integrated in commit `77ba401` and [PR #6](https://github.com/OOOffsite/sentinel/pull/6). This is a delivery
 snapshot, not a declaration that every pilot gate is complete. The latest
 verified published package remains **0.8.0a0**. Additional implementation is
-being integrated for a proposed **0.8.1a0** candidate; it has not yet been
-qualified or published as that version.
+integrated in the **0.8.1a0** candidate; final package and hosted checks are recorded in its [release guide](../guides/release-0.8.1a0.md). It has not yet been published as that version.
 
 The ledger answers two different questions: which source change addresses each
 finding, and which release or qualification checkpoint carries its remaining
@@ -19,7 +18,7 @@ release without its own evidence.
 | --- | --- |
 | Published | The named release has distribution and artifact readback evidence. |
 | Committed candidate | The implementation exists in the named Git commit. Publication, installation and live adoption are separate. |
-| Integration underway | A component exists, but final receiver/exporter/UI/CLI wiring or combined verification is still being completed. No release claim follows. |
+| Integrated candidate | Receiver/exporter/UI/CLI wiring is committed; final artifact and hosted qualification are recorded separately. No release claim follows. |
 | Prepared | A design, configuration template or operator procedure exists; its deployment has not been established. |
 | Open source or acceptance gate | The required authority, supported source contract or live qualification evidence is absent. A nearby implementation does not close it. |
 
@@ -29,8 +28,7 @@ The underlying requirements are the [Gate 3 source analysis](../research/openrig
 [shared-server pilot acceptance matrix](../wiki/namespace-pilot-acceptance.md).
 `G3-*` labels below identify this ledger's ten original findings. `SU-*`, `OI-*`
 and `SA-*` are existing local planning/acceptance keys, **not external PM issue
-IDs**. No new implementation PR or external issue identifier is asserted by
-this snapshot.
+IDs**. The implementation is [PR #6](https://github.com/OOOffsite/sentinel/pull/6); no external issue identifiers are invented.
 
 The exact compatibility basis is:
 
@@ -163,3 +161,23 @@ ledger to **published**, add the final integration commit, review/PR, exact tag,
 installed-artifact verification, GitHub/PyPI asset readback and wiki deployment
 receipt. Consumer application, any required migration and actual observation
 must then be recorded independently by the owning project.
+
+
+## Integration receipt: 0.8.1a0 candidate
+
+`77ba4011406c7f938f9ab2f85f03a4c7252548a3` connects recovery/fleet/archive
+configuration, atomic intake, v4 reads, local/remote MCP boundaries and the
+dashboard, and contains the reviewed session/deadline/credential/archive fixes.
+`cb14079` adds the explicit offline archive CLI; `4657345` and `b877883`
+exercise combined ingestion, legacy compatibility, migration custody and replay.
+[PR #6](https://github.com/OOOffsite/sentinel/pull/6) carries final qualification
+fixes and package/publication receipts. All ten findings have a concrete source
+response; the first shipped in0.8.0a0 and the remaining scoped implementations
+are integrated for0.8.1a0. Real provider/consumer/mission-owner and larger storage
+acceptance retain the separately named0.8.2–0.8.5 gates.
+
+The local canonical `main` also contains an independent topology-preview track
+(`1d7b9a9`, `5672b0a`, `ba5b0c8`) beyond published remote `main` at the time of
+this review. Those source changes are not silently included in this package
+release. Their owner and checkout remain intact; they have their own delivery
+and live-input verification responsibility.

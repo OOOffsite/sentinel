@@ -1,0 +1,37 @@
+{
+  "version": "0.8.1a0",
+  "date": "2026-12-05",
+  "scope": "isolated_synthetic_browser_fixture",
+  "input": "test_optional_domain_integration combined fixture; intentionally old source timestamps; no live OpenRig/UNH calls",
+  "checks": [
+    "shared startup",
+    "project task state separate from proof",
+    "stale fleet disables native links",
+    "resources separate from installation/application",
+    "recovery replay historical freshness label",
+    "390x844 readable resource/recovery controls",
+    "namespace switch clears old domains",
+    "no new console errors after asset repair"
+  ],
+  "served_assets": {
+    "namespaces.js": {
+      "sha256": "cab163381f679c2ce03846dda087c5ccfa2158163a19afedee65b81beb426bf5",
+      "matches_source": true
+    },
+    "task-view.js": {
+      "sha256": "c89acee6b6d1896a6bd831d8be4ec4bbcbfdaa3f18de59f6d78d7f70be40a64f",
+      "matches_source": true
+    },
+    "fleet-view.js": {
+      "sha256": "5d09c5e73103841a8f57425c9f342e0842ea128724551f30b7bec0037d32e4df",
+      "matches_source": true
+    },
+    "sentinel.css": {
+      "sha256": "142568c69d96c2b3d2d6e8c19d4798d83823b6112f96310d1c5900c9e61f70c2",
+      "matches_source": true
+    }
+  },
+  "independent_live_adoption": false,
+  "fixture_stopped": true,
+  "directive": "USER-LIVE-MONITOR-PARITY-20261205-v1"
+}

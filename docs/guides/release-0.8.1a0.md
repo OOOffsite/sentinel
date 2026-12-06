@@ -95,17 +95,19 @@ fixtures and earlier releases do not qualify a later combined artifact.
 
 | Evidence | Current receipt |
 | --- | --- |
-| Final integration commit and implementation PR | Pending final integration review |
-| Full source Python and Node suites | Pending final combined run |
-| Exact pinned exporter and checkpoint preservation | Component regression coverage exists; final combined receipt pending |
-| Independent security/storage review and fixes | In progress; final reviewed commit pending |
-| Rendered desktop/mobile/keyboard and namespace isolation | Pending final candidate browser receipt; isolated synthetic fixtures do not establish live monitor adoption |
+| Final integration commit and implementation PR | `77ba401` integration; [PR #6](https://github.com/OOOffsite/sentinel/pull/6) carries final fixes |
+| Full source Python and Node suites | 601 Python tests passed; 244 Node tests passed,3 optional source-only Pages browser checks skipped; final installed qualification pending |
+| Exact pinned exporter and checkpoint preservation | Actual pinned exporter exercised in combined suites; credential/task/fleet tests preserve upstream checkpoint boundaries |
+| Independent security/storage review and fixes | Independent security/storage review completed; routing overrides, logout/expiry races, request deadlines, crash-resume, no-overwrite publication and fleet migration custody addressed |
+| Rendered desktop/mobile/keyboard and namespace isolation | Synthetic shared dashboard verified at desktop and390×844: scoped tasks/fleet/resources, stale-link refusal, historical recovery label and namespace clearing; served asset hashes matched generated inputs. No live adoption claimed |
 | Capacity workload | Isolated 60-second metric/snapshot fixture passed at 8 projects, 256 declared / 64 active agents and 8 viewers; optional-domain and full pilot qualification remain open |
 | Wheel/sdist source-resource parity and installed tests | Pending candidate artifacts |
 | Supported Python 3.11–3.14 matrix | Pending candidate matrix |
 | Tag, GitHub release/assets and PyPI readback | **Unpublished** |
 | Wiki/site deployment and public readback | Pending publication receipt |
 | Consumer application/migration/live observation | No new adoption or live qualification claimed |
+
+The [capacity receipt](../research/qualification-0.8.1a0-capacity.json) and [synthetic browser receipt](../research/qualification-0.8.1a0-browser.json) retain the workload, input hashes and boundaries.
 
 The bounded capacity run committed **7,680/7,680 unique observations** despite
 duplicate retries, completed **936 reads / 96 writes**, and reported no request

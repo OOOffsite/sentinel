@@ -71,6 +71,11 @@ def reply(handler, data, *, status=200, headers=None):
 
 @unittest.skipUnless(HAS_MCP, "Install the optional [mcp] extra to run MCP protocol tests")
 class MCPTests(unittest.TestCase):
+    def test_each_advertised_tool_contract_is_shipped_and_valid(self):
+        from jsonschema import Draft202012Validator
+        for name,tool in adapter.TOOLS.items():
+            with self.subTest(tool=name):Draft202012Validator.check_schema(adapter.contract_schema(tool.contract))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.folder = Path(self.temp.name)

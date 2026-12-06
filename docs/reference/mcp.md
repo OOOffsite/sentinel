@@ -18,7 +18,7 @@ The existing v1/v2/v3 HTTP contracts are unchanged.
 | `sentinel_hooks` (0.8.1a0 candidate) | [hook receipts](../../contracts/hook-evidence.schema.json), `/api/v3/hooks` | Optional `limit`: 1–250, default 100; current metadata only. |
 | `sentinel_tasks` | [task snapshot](../../contracts/task-evidence-snapshot.schema.json), `/api/v4/tasks` | Optional `at`: independent task revision. |
 | `sentinel_fleet` | [fleet snapshot](../../contracts/fleet-snapshot.schema.json), `/api/v4/fleet` | Optional `at`: independent rig/resource revision. |
-| `sentinel_recovery` | [recovery snapshot](../../contracts/recovery-snapshot.schema.json), `/api/v4/recovery` | Optional `at`: independent manager receipt revision. |
+| `sentinel_recovery` | [recovery snapshot](../../contracts/recovery-history-snapshot.schema.json), `/api/v4/recovery` | Optional `at`: independent manager receipt revision. |
 
 All inputs are closed objects: unknown fields are rejected. Cursors must be JSON
 integers between 0 and 9007199254740991; strings, booleans, integral floats and

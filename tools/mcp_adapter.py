@@ -118,7 +118,7 @@ TOOLS = {
     "sentinel_evidence": ReadTool("/api/v3/evidence", "evidence-v3.schema.json", "Read optional GitHub/Desktop evidence. Optional at is its independent evidence revision. Unconfigured sources stay unavailable.", ("at",)),
     "sentinel_hooks": ReadTool("/api/v3/hooks", "hook-evidence.schema.json", "Read current project hook receipts. Invocations are not agent liveness, native identity or task acceptance; these are not replay-anchored. Defaults: limit=100, maximum=250.", ("limit",), 250),
     "sentinel_fleet": ReadTool("/api/v4/fleet", "fleet-snapshot.schema.json", "Read explicitly configured rig topology and admitted resource metadata. Rig scope is not project attribution or native control.", ("at",)),
-    "sentinel_recovery": ReadTool("/api/v4/recovery", "recovery-snapshot.schema.json", "Read retained manager receipts with independent revisions. These do not establish process liveness, health or task success.", ("at",)),
+    "sentinel_recovery": ReadTool("/api/v4/recovery", "recovery-history-snapshot.schema.json", "Read retained manager receipts with independent revisions. These do not establish process liveness, health or task success.", ("at",)),
     "sentinel_tasks": ReadTool("/api/v4/tasks", "task-evidence-snapshot.schema.json", "Read explicit task-root evidence with its independent revision. Queue done is not accepted proof. Finite events/tenures remain rig-scoped; this local adapter trusts the local OS account.", ("at",)),
 }
 

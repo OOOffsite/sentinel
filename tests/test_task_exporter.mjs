@@ -3,9 +3,9 @@ import test from 'node:test';
 import {createHash} from 'node:crypto';
 import {mkdtempSync,chmodSync,readFileSync,realpathSync,writeFileSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join,resolve} from 'node:path';
+import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {pathToFileURL} from 'node:url';
+import {pathToFileURL,fileURLToPath} from 'node:url';
 import {createServer} from 'node:http';
 import {taskConfig,projectTasks,collectTasks,exportTasksOnce,cursorState,digest} from '../exporter/task-evidence.mjs';
 
@@ -65,8 +65,8 @@ test('collector reads only approved routes and preserves finite rows',async()=>{
  assert(seen.filter(x=>x.pathname.includes('queue-transitions')).every(x=>['qitem-root','qitem-child'].includes(x.searchParams.get('qitemId'))));
  assert(!seen.some(x=>x.pathname==='/api/queue/qitem-root'));
  assert.equal(r.next_state.events,'YWJj');
- const py=process.env.SENTINEL_PYTHON??resolve('.venv/bin/python');
- const result=spawnSync(py,['-c',"import json,sys;sys.path.insert(0,'tools');import task_evidence as t;v=json.load(sys.stdin);t.validate_payload(v['payload'],v['config']);print(t.digest(t.validate_config(v['config'])))"],{input:JSON.stringify({payload:r.payload,config:cfg}),encoding:'utf8'});
+ const py=process.env.SENTINEL_PYTHON??'python3';
+ const result=spawnSync(py,['-c',"import json,sys;sys.path.insert(0,'tools');import task_evidence as t;v=json.load(sys.stdin);t.validate_payload(v['payload'],v['config']);print(t.digest(t.validate_config(v['config'])))"],{cwd:fileURLToPath(new URL('../',import.meta.url)),input:JSON.stringify({payload:r.payload,config:cfg}),encoding:'utf8'});
  assert.equal(result.status,0,result.stderr);assert.equal(result.stdout.trim(),declared.digest);
 });
 test('changed source boot withdraws every collected row',async()=>{
