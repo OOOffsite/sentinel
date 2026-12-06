@@ -65,25 +65,26 @@ Zero third-party core Python dependencies does not mean zero system requirements
 
 Optional extras keep their dependencies separate: `tui` provides Textual setup,
 `project` provides full fleet-manifest schema checks, and `mcp` provides the read
-adapter. The **0.8.1a0 candidate** adds `remote` for the HTTPS/OIDC gateway and
+adapter. **0.8.1a0** adds `remote` for the HTTPS/OIDC gateway and
 `archive` for DuckDB/Parquet history; remote MCP uses `remote,mcp` together.
 The core receiver and local setup engine remain standard-library only.
 
 ## Quick start
 
-The latest verified published package is **0.8.0a0 alpha**. It adds [guided project initialization](docs/guides/guided-setup.md),
-an optional terminal interface, project-local instruction resources, explicit
-local namespaces and [offline binding migrations](docs/design/configuration-epochs.md).
-See the [release guide](docs/guides/release-0.8.0a0.md) for upgrade boundaries
+The latest verified published package is **0.8.1a0 alpha**. It adds shared
+source/stream parity, task/fleet/recovery evidence, optional authenticated remote
+reads and an opt-in local archive. It preserves the
+[guided setup and namespace foundation](docs/guides/release-0.8.0a0.md).
+See the [release guide](docs/guides/release-0.8.1a0.md) for upgrade boundaries
 and [publication status](docs/STATUS.md) for verified distribution receipts.
 
 **Requires Python 3.11+.** Git is needed for project preparation. Actual telemetry also requires separately installed OpenRig and Node.js 22/24 for the upstream exporter.
 
-Install the `0.8.0a0` prerelease in a project-local virtual environment:
+Install the `0.8.1a0` prerelease in a project-local virtual environment:
 
 Existing GitHub job and desktop turn sources remain opt-in and separate from
-fleet activity. Published 0.8.0a0 shared mode has a narrower source surface than
-a single-project receiver. Back up retained journals and review
+fleet activity. Shared and single-project receivers expose explicitly configured
+evidence domains. Back up retained journals and review
 [migration costs](docs/reference/async-performance.md) before upgrading.
 The latest release without a prerelease suffix remains
 [0.6.0](https://github.com/OOOffsite/sentinel/releases/tag/v0.6.0).
@@ -91,27 +92,27 @@ The latest release without a prerelease suffix remains
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install sentinel-openrig==0.8.0a0
+python -m pip install sentinel-openrig==0.8.1a0
 sentinel-openrig --help
 sentinel-project --help
 ```
 
 This is a **Python package**. OpenRig and its Node.js exporter are installed separately. To install from a source checkout, run `python -m pip install .` at the repository root; build isolation may download setuptools. Reviewed wheel assets also support an offline install with `--no-deps --no-index`.
 
-The current **0.8.1a0 source candidate is not yet published**. It adds shared
-source and sustained-stream parity, explicit task/fleet views, retained recovery
-receipts, credential/checkpoint helpers, scoped remote access and an opt-in local
-archive. See [candidate release and upgrade boundaries](docs/guides/release-0.8.1a0.md),
+The **0.8.1a0 GitHub and PyPI downloads match the checked release artifacts**.
+A fresh official-index, core-only installation passed all six CLI help commands
+and `pip check`; all 305 packaged files match the wheel. See
+[release and upgrade boundaries](docs/guides/release-0.8.1a0.md),
 [operations](docs/guides/openrig-gap-operations.md) and the
 [gap-to-commit/worktree/version ledger](docs/planning/openrig-gap-delivery-ledger.md).
-These additions do not establish live identity-provider configuration, consumer
+Publication does not establish live identity-provider configuration, consumer
 adoption, native proof acceptance or production capacity.
 
 Next, follow [getting started](docs/guides/getting-started.md) to declare a small roster, initialize a local configuration, and understand the empty dashboard before connecting verified telemetry. For project worktrees and AgentSpecs, use [project preparation](docs/guides/project-setup.md).
 
 ## Designed around evidence
 
-- **Explicit access boundaries.** The receiver binds to loopback and trusts the local OS account. The candidate's optional HTTPS gateway and OAuth MCP server enforce separate admitted principals and namespace grants.
+- **Explicit access boundaries.** The receiver binds to loopback and trusts the local OS account. The optional HTTPS gateway and OAuth MCP server enforce separate admitted principals and namespace grants.
 - **Explicit identity.** Bind an immutable exported node ID to a declared seat only with authoritative host evidence.
 - **Freshness matters.** A recent receipt, a running process, and advancing source telemetry are different facts.
 - **Replay has limits.** Journal order is receipt order, not proof of source causality or complete history.
@@ -127,14 +128,14 @@ Read the [observation model](docs/wiki/observation-model.md) and [security bound
 | [Operations and exporter setup](docs/guides/operations.md) | [CLI reference](docs/reference/cli.md) |
 | [Project preparation](docs/guides/project-setup.md) | [HTTP API](docs/reference/api.md) |
 | [MCP setup (optional)](docs/guides/mcp.md) | [MCP tools and resources](docs/reference/mcp.md) |
-| [Candidate gap operations](docs/guides/openrig-gap-operations.md) | [Authenticated gateway](docs/guides/authenticated-gateway.md) / [remote MCP](docs/guides/remote-mcp.md) |
-| [0.8.1a0 candidate guide](docs/guides/release-0.8.1a0.md) | [Gap delivery ledger](docs/planning/openrig-gap-delivery-ledger.md) |
+| [OpenRig gap operations](docs/guides/openrig-gap-operations.md) | [Authenticated gateway](docs/guides/authenticated-gateway.md) / [remote MCP](docs/guides/remote-mcp.md) |
+| [0.8.1a0 release guide](docs/guides/release-0.8.1a0.md) | [Gap delivery ledger](docs/planning/openrig-gap-delivery-ledger.md) |
 | [Specialist skills and prompts](docs/guides/specialist-suite.md) | [Suite and MCP verification](docs/reference/mcp-verification.md) |
 | [API explorer guide](docs/guides/api-explorer.md) | [Interactive OpenAPI explorer](https://oooffsite.github.io/sentinel/api/) |
 | [Wiki and FAQ](docs/wiki/index.md) | [Schemas, types, and specifications](docs/reference/contracts.md) |
 | [GitHub Pages publishing](docs/guides/github-pages.md) | [Integration decision / ADR-S01](docs/INTEGRATION.md) |
 
-The marketing site and documentation share one static GitHub Pages build. The wiki lives in this repository so the same content is reviewable on GitHub and readable on the site. See [site source](site/index.html) and the [publishing guide](docs/guides/github-pages.md). Explore the [published site and interactive application preview](https://oooffsite.github.io/sentinel/). Release artifacts are available on [GitHub](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.0a0) and [PyPI](https://pypi.org/project/sentinel-openrig/0.8.0a0/).
+The marketing site and documentation share one static GitHub Pages build. The wiki lives in this repository so the same content is reviewable on GitHub and readable on the site. See [site source](site/index.html) and the [publishing guide](docs/guides/github-pages.md). Explore the [published site and interactive application preview](https://oooffsite.github.io/sentinel/). Release artifacts are available on [GitHub](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.1a0) and [PyPI](https://pypi.org/project/sentinel-openrig/0.8.1a0/). [Pages delivery](docs/STATUS.md) is tracked separately from package publication.
 
 ## Development
 
@@ -152,15 +153,15 @@ The module suite covers schemas, ingestion, replay, freshness, identity/configur
 
 | Component | Current baseline |
 | :--- | :--- |
-| Source candidate | `0.8.1a0` — unpublished; [candidate guide](docs/guides/release-0.8.1a0.md) |
-| Verified published package | `0.8.0a0` — alpha prerelease; [publication evidence](docs/STATUS.md) |
+| Verified published package | `0.8.1a0` — alpha prerelease; [release guide](docs/guides/release-0.8.1a0.md) and [publication evidence](docs/STATUS.md) |
+| Previous prerelease | `0.8.0a0` — [historical release record](docs/guides/release-0.8.0a0.md) |
 | Observation contract | `1.1.0` |
 | Preserved simulation contract | `1.0.0` |
 | OpenRig documentation reviewed | `0.7.21`; verify the installed CLI separately |
 | Exporter pin | [`1beecce…`](https://github.com/smota/openrig-telemetry/tree/1beecce96befec880a93f60b11d83b44d7347620) |
 
 Before production, test the exact pinned exporter and installed OpenRig version.
-The candidate provides bounded local archive and remote-access implementations;
+The release provides bounded local archive and remote-access implementations;
 full retention/capacity and live remote deployment remain separate qualification
 gates. The 128-seat ceiling is an implementation limit, not a performance claim.
 Static badges describe declared metadata; CI results are not a production-readiness

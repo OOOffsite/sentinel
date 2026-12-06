@@ -1,10 +1,17 @@
 # OpenRig analysis: gap-to-delivery ledger
 
-Reviewed **2026-12-05** against the integration branch
-`codex/complete-openrig-gaps`, integrated in commit `77ba401` and [PR #6](https://github.com/OOOffsite/sentinel/pull/6). This is a delivery
-snapshot, not a declaration that every pilot gate is complete. The latest
-verified published package remains **0.8.0a0**. Additional implementation is
-integrated in the **0.8.1a0** candidate; final package and hosted checks are recorded in its [release guide](../guides/release-0.8.1a0.md). It has not yet been published as that version.
+Reviewed **2026-12-05**. **0.8.1a0 is published on GitHub and PyPI**, with actual
+download hashes and a fresh official-index installation verified. The first
+original gap shipped in 0.8.0a0; the other nine scoped implementations ship in
+0.8.1a0. The wider pilot still has the explicit source-authority and live
+qualification gates listed below.
+
+The implementation came from `codex/complete-openrig-gaps`, finalized at
+`f0deacd` and merged through [PR #6](https://github.com/OOOffsite/sentinel/pull/6)
+as `a1de49f`. [PR #7](https://github.com/OOOffsite/sentinel/pull/7) changed only
+the PyPI README before publication. The release tag **v0.8.1a0** identifies
+`1a303810af2bf379afb586fe4fd0e48e778a742d`. Exact qualification and publication
+evidence is recorded below and in the [release guide](../guides/release-0.8.1a0.md).
 
 The ledger answers two different questions: which source change addresses each
 finding, and which release or qualification checkpoint carries its remaining
@@ -37,15 +44,19 @@ The exact compatibility basis is:
 - `openrig-telemetry` commit
   `1beecce96befec880a93f60b11d83b44d7347620`, module SHA-256
   `c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7`.
-- Published Sentinel **0.8.0a0**, source
+- Previous published Sentinel **0.8.0a0**, source
   `ec4994b57e029694dcae4b89d01e0ba115764332`.
+- Published Sentinel **0.8.1a0**, source
+  `1a303810af2bf379afb586fe4fd0e48e778a742d`, tree
+  `019db91e0abab5a47757b08905226414a54e1862`.
 - This integration branch's base is
   `3c919c84cbe577af624d41c942ec97bafbe877f7`, the UI incorporation planning
   change in [PR #5](https://github.com/OOOffsite/sentinel/pull/5).
   That base is not a claim about the current tip of `main`.
 
 The published package's receipts are in [status](../STATUS.md) and the
-[0.8.0a0 release guide](../guides/release-0.8.0a0.md). Reading source, passing a
+[0.8.1a0 release guide](../guides/release-0.8.1a0.md); the
+[0.8.0a0 record](../guides/release-0.8.0a0.md) remains historical. Reading source, passing a
 fixture, publishing a wheel, receiving an upgrade notice and observing a live
 consumer are independent evidence steps.
 
@@ -54,15 +65,15 @@ consumer are independent evidence steps.
 | Finding | Implemented response and source commit | Delivery state and version target | Remaining qualification or limit |
 | --- | --- | --- | --- |
 | **G3-01 Exporter destination suffix** — shared ingest paths did not end in `/v1/logs` as the pinned exporter requires | `6455f29` added exporter-compatible namespace ingest aliases, preserving the existing receiver routes. | **Published in 0.8.0a0.** SU-02; bounded evidence toward SA-01/03/08. | Exact pinned sender tests used isolated journals. Existing producers still need the explicit checkpoint transition when their endpoint changes. |
-| **G3-02 Exporter credentials** — source/destination calls had no configurable authorization headers | `c5ea446` adds a process-local credential transport adapter around the byte-pinned exporter; `8885103` hardens private-file/custody checks. Separate source and destination credentials are bound to exact permitted origins, methods and paths. [Transition guide](../guides/exporter-transitions.md). | **Committed candidate**, proposed 0.8.1a0 source delivery; remote deployment acceptance remains the **0.8.3a0** gate. SU-07/13. | Combined security review fixes and package qualification must be recorded before publication. The adapter does not create credentials, configure a real provider or authorize arbitrary upstream routes. |
-| **G3-03 Checkpoint identity transition** — a changed endpoint or filter can invalidate an existing exporter checkpoint | `c5ea446` adds explicit offline prepare/commit to a new checkpoint; `8885103` adds stronger custody and epoch-reset validation. Endpoint-only transitions retain identity/salt/cursors; changed scope requires a new epoch. Original files remain recoverable. | **Committed candidate**, proposed 0.8.1a0. SU-03; SA-13. | Pending batches are refused. This is separate from released binding-only journal migration, and it does not authorize changes to a live writer. Each real transition needs exact source/destination configuration and owner custody. |
-| **G3-04 Daemon-wide queue exposure** — `--rig` does not establish project-confidential queue data | `44e0c73` withholds raw queue/native/history projections from project-only access; `154330b` rechecks grants around asynchronous reads. `c39238a` and `b5ed793` add explicit admitted task roots and handoff-successor scope; `eb079db` supplies restricted remote task projections. | **Committed candidate**, proposed 0.8.1a0 source delivery; scoped-work acceptance **0.8.2a0**, remote isolation **0.8.3a0**. SU-05/07; OI-02. | Raw aggregates and rig-scoped finite events/tenures remain source-global or rig-scoped and require the separate daemon-wide grant remotely. A namespace name or rig ID is not proof of project exclusivity. |
-| **G3-05 Registry enumeration and principal grants** — every client could enumerate all registered namespaces | `44e0c73` adds an explicit access policy, admitted provider/subject identities, direct and team grants, filtered namespace enumeration, hashed producer tokens, revocation and a policy administration surface. `154330b` adds post-await revalidation. | **Committed candidate**, proposed 0.8.1a0 source delivery; multi-user qualification **0.8.3a0**. SU-07; SA-07. | Policy changes, invitation/admission and provider account ownership remain explicit operations. No collaborator account or actual access grant is created by publishing this package. |
-| **G3-06 Protected LAN transport and browser sessions** — the released server had only local account/Host/Origin trust | `44e0c73` adds a distinct HTTPS gateway with Authlib OIDC, PKCE/state/nonce/issuer/audience checks, opaque server sessions, CSRF protection, exact loopback backend and bounded requests/streams. `154330b` qualifies combined optional dependencies. [Gateway guide](../guides/authenticated-gateway.md). | **Committed candidate**, proposed 0.8.1a0 source delivery; authenticated LAN/live-provider qualification **0.8.3a0**. SU-07/13. | Actual DNS/TLS, organization realm, clients, Google sign-in/recovery and cross-device sessions have not been established by these fixtures. Prepared Keycloak artifacts are not a running identity service. |
-| **G3-07 Shared source parity** — shared mode omitted independent-source collection, hooks and intake detail | `26623e8` adds registry 1.1 source/hook configuration, per-namespace coordinators, v2 intake and v3 evidence/hooks reads, sustained source-aware notifications and corresponding local MCP/UI behavior. Registry 1.0 remains preserved. | **Committed candidate**, proposed 0.8.1a0; full selected-integration journeys **0.8.2a0**. SU-06/08; OI-05; SA-05/06. | Optional sources stay explicitly configured. Real source-to-screen paths for all selected integrations and consumer adoption still require their own receipts. |
-| **G3-08 Sustained shared dashboard updates** — the earlier shared SSE endpoint sent a single event | The rich shared shell already shipped in **0.8.0a0**. `26623e8` adds bounded sustained v2/v3 invalidation streams, refresh/reconciliation, scoped readers and disposal; legacy one-shot behavior is preserved. `b5ed793` adds independent task revisions and work views. | **0.8.0a0 published shell; committed candidate sustained/source parity**, proposed 0.8.1a0. Cohesive full UI acceptance **0.8.2a0**. SU-04/06; OI-04. | Notifications are invalidations, not durable event delivery. Final combined browser, keyboard and narrow-screen verification must cover every newly mounted domain. |
-| **G3-09 Remote MCP** — the released adapter was a loopback stdio reader | `eb079db` adds a distinct standards-based HTTP MCP resource server using the official MCP SDK, protected-resource metadata/challenges and externally issued OAuth token introspection. Every read checks exact issuer/audience/scope, expiry, admitted identity and current namespace grants. [Remote MCP guide](../guides/remote-mcp.md). | **Committed candidate**, proposed 0.8.1a0 source delivery; real provider/client and remote-mode qualification **0.8.3a0**. SU-07/13. | It does not issue tokens, register accounts or expose OpenRig control. Its tools use restricted project projections; SDK request/deadline and revocation regression checks must remain in combined release qualification. |
-| **G3-10 Doctor target mismatch** — the inspected native `doctor` and `status` could choose different source targets | `c5ea446` adds Sentinel's read-only explicit-target diagnostics in `tools/openrig_diagnostics.py`; `--source` or `OPENRIG_URL` selects the source and version/health/finite-queue checks report their own outcomes. | **Committed candidate**, proposed 0.8.1a0. SU-01; OI-07. | This avoids relying on ambiguous aggregate native `healthy` output. It does **not** patch upstream OpenRig or make WARN/SKIP mean live conformance. |
+| **G3-02 Exporter credentials** — source/destination calls had no configurable authorization headers | `c5ea446` adds a process-local credential transport adapter around the byte-pinned exporter; `8885103` hardens private-file/custody checks; `77ba401` carries reviewed routing/private-read fixes. Separate source and destination credentials are bound to exact permitted origins, methods and paths. [Transition guide](../guides/exporter-transitions.md). | **Published in 0.8.1a0**; remote deployment acceptance remains the **0.8.3a0** gate. SU-07/13. | The completed hosted package qualification is recorded below. The adapter does not create credentials, configure a real provider or authorize arbitrary upstream routes. |
+| **G3-03 Checkpoint identity transition** — a changed endpoint or filter can invalidate an existing exporter checkpoint | `c5ea446` adds explicit offline prepare/commit to a new checkpoint; `8885103` adds stronger custody and epoch-reset validation. Endpoint-only transitions retain identity/salt/cursors; changed scope requires a new epoch. Original files remain recoverable. | **Published in 0.8.1a0**. SU-03; SA-13. | Pending batches are refused. This is separate from released binding-only journal migration, and it does not authorize changes to a live writer. Each real transition needs exact source/destination configuration and owner custody. |
+| **G3-04 Daemon-wide queue exposure** — `--rig` does not establish project-confidential queue data | `44e0c73` withholds raw queue/native/history projections from project-only access; `154330b` rechecks grants around asynchronous reads. `c39238a` and `b5ed793` add explicit admitted task roots and handoff-successor scope; `eb079db` supplies restricted remote task projections. | **Published in 0.8.1a0**; scoped-work acceptance **0.8.2a0**, remote isolation **0.8.3a0**. SU-05/07; OI-02. | Raw aggregates and rig-scoped finite events/tenures remain source-global or rig-scoped and require the separate daemon-wide grant remotely. A namespace name or rig ID is not proof of project exclusivity. |
+| **G3-05 Registry enumeration and principal grants** — every client could enumerate all registered namespaces | `44e0c73` adds an explicit access policy, admitted provider/subject identities, direct and team grants, filtered namespace enumeration, hashed producer tokens, revocation and a policy administration surface. `154330b` adds post-await revalidation. | **Published in 0.8.1a0**; multi-user qualification **0.8.3a0**. SU-07; SA-07. | Policy changes, invitation/admission and provider account ownership remain explicit operations. No collaborator account or actual access grant is created by publishing this package. |
+| **G3-06 Protected LAN transport and browser sessions** — the released server had only local account/Host/Origin trust | `44e0c73` adds a distinct HTTPS gateway with Authlib OIDC, PKCE/state/nonce/issuer/audience checks, opaque server sessions, CSRF protection, exact loopback backend and bounded requests/streams. `154330b` qualifies combined optional dependencies. [Gateway guide](../guides/authenticated-gateway.md). | **Published in 0.8.1a0**; authenticated LAN/live-provider qualification **0.8.3a0**. SU-07/13. | Actual DNS/TLS, organization realm, clients, Google sign-in/recovery and cross-device sessions have not been established by these fixtures. Prepared Keycloak artifacts are not a running identity service. |
+| **G3-07 Shared source parity** — shared mode omitted independent-source collection, hooks and intake detail | `26623e8` adds registry 1.1 source/hook configuration, per-namespace coordinators, v2 intake and v3 evidence/hooks reads, sustained source-aware notifications and corresponding local MCP/UI behavior. Registry 1.0 remains preserved. | **Published in 0.8.1a0**; full selected-integration journeys **0.8.2a0**. SU-06/08; OI-05; SA-05/06. | Optional sources stay explicitly configured. Real source-to-screen paths for all selected integrations and consumer adoption still require their own receipts. |
+| **G3-08 Sustained shared dashboard updates** — the earlier shared SSE endpoint sent a single event | The rich shared shell already shipped in **0.8.0a0**. `26623e8` adds bounded sustained v2/v3 invalidation streams, refresh/reconciliation, scoped readers and disposal; legacy one-shot behavior is preserved. `b5ed793` adds independent task revisions and work views; `77ba401` mounts the remaining optional domains. | **0.8.0a0 published shell; sustained/source parity published in 0.8.1a0.** Cohesive full UI acceptance **0.8.2a0**. SU-04/06; OI-04. | Notifications are invalidations, not durable event delivery. The [synthetic browser receipt](../research/qualification-0.8.1a0-browser.json) records desktop/narrow rendering and namespace clearing; full keyboard/operator journeys and live adoption remain separately qualified. |
+| **G3-09 Remote MCP** — the released adapter was a loopback stdio reader | `eb079db` adds a distinct standards-based HTTP MCP resource server using the official MCP SDK, protected-resource metadata/challenges and externally issued OAuth token introspection. Every read checks exact issuer/audience/scope, expiry, admitted identity and current namespace grants. [Remote MCP guide](../guides/remote-mcp.md). | **Published in 0.8.1a0**; real provider/client and remote-mode qualification **0.8.3a0**. SU-07/13. | It does not issue tokens, register accounts or expose OpenRig control. Its tools use restricted project projections; SDK request/deadline and revocation regression checks must remain in combined release qualification. |
+| **G3-10 Doctor target mismatch** — the inspected native `doctor` and `status` could choose different source targets | `c5ea446` adds Sentinel's read-only explicit-target diagnostics in `tools/openrig_diagnostics.py`; `--source` or `OPENRIG_URL` selects the source and version/health/finite-queue checks report their own outcomes. | **Published in 0.8.1a0**. SU-01; OI-07. | This avoids relying on ambiguous aggregate native `healthy` output. It does **not** patch upstream OpenRig or make WARN/SKIP mean live conformance. |
 
 ## Broader gaps revealed by the source and UI review
 
@@ -71,18 +82,18 @@ entire OpenRig incorporation plan.
 
 | Domain and planning keys | Concrete source delivery | Status, version gate and unfinished portion |
 | --- | --- | --- |
-| **Binding identity and native owner lineage** — SU-01/03, OI-01 | `64d1d61` adds an atomic current receiver binding read with per-field provenance. `b5f7ccc` proposes an owner-acquisition witness; `086d4ad` validates witness content and bounded single-use comparison contexts. [Binding](../design/receiver-binding-state.md), [proposal](../design/owner-witness-proposal.md), [validation](../design/owner-witness-validation.md). | **Committed candidate** foundations for proposed 0.8.1a0. The native owner protocol remains unaccepted and no qualified acquisition witness is available. Validation deliberately does not promote imported candidates into native ownership. OI-01/SA-14 stay open. |
-| **Task identity, custody and finite source history** — SU-05, OI-02/05 | `c39238a` adds separate task/finite-history contracts, explicit root membership and authoritative `handedOffFrom` successor traversal. `b5ed793` integrates atomic ingestion, private cursor state, v4 reads, local MCP and a scoped work UI. [Task design](../design/task-evidence.md). | **Committed candidate**, proposed 0.8.1a0; full work-domain acceptance **0.8.2a0**. This is handoff succession, not arbitrary subtask ancestry. Bounded newest-source windows may omit roots; missing/partial/stale/boot changes remain visible. |
-| **Histogram and failure dimensions** — OI-05, SA-09/10 | `b5ed793` integrates explicit metric-detail retention for counts, sums, bucket counts/bounds, units, intervals and failure categories without changing legacy normalized rows. | **Committed candidate**, proposed 0.8.1a0. Optional details remain `source_global`; no project-only percentile or queue ownership claim follows. Full workload/storage qualification remains **0.8.4a0**. |
+| **Binding identity and native owner lineage** — SU-01/03, OI-01 | `64d1d61` adds an atomic current receiver binding read with per-field provenance. `b5f7ccc` proposes an owner-acquisition witness; `086d4ad` validates witness content and bounded single-use comparison contexts. [Binding](../design/receiver-binding-state.md), [proposal](../design/owner-witness-proposal.md), [validation](../design/owner-witness-validation.md). | **Foundations published in 0.8.1a0.** The native owner protocol remains unaccepted and no qualified acquisition witness is available. Validation deliberately does not promote imported candidates into native ownership. OI-01/SA-14 stay open. |
+| **Task identity, custody and finite source history** — SU-05, OI-02/05 | `c39238a` adds separate task/finite-history contracts, explicit root membership and authoritative `handedOffFrom` successor traversal. `b5ed793` integrates atomic ingestion, private cursor state, v4 reads, local MCP and a scoped work UI. [Task design](../design/task-evidence.md). | **Published in 0.8.1a0**; full work-domain acceptance **0.8.2a0**. This is handoff succession, not arbitrary subtask ancestry. Bounded newest-source windows may omit roots; missing/partial/stale/boot changes remain visible. |
+| **Histogram and failure dimensions** — OI-05, SA-09/10 | `b5ed793` integrates explicit metric-detail retention for counts, sums, bucket counts/bounds, units, intervals and failure categories without changing legacy normalized rows. | **Published in 0.8.1a0**. Optional details remain `source_global`; no project-only percentile or queue ownership claim follows. Full workload/storage qualification remains **0.8.4a0**. |
 | **Mission/slice hierarchy, artifacts, proof and acceptance** — OI-02 | Task views preserve queue state and custody separately from proof. Compact queue evidence reports `unsupported_by_compact_source`; no acceptance is fabricated. | **Open source/authority gate**, no completed release assigned. The pinned compact source omits proof references; full queue bodies are private. Mission reads lack a proved project binding, and the inspected proof GET has a preparation side effect. A passive, project-bound metadata/proof contract and independent acceptance are prerequisites for the planned **0.8.2a0 / 0.8.5a0** exits. |
-| **Fleet hierarchy, runtime/context and declared topology** — OI-03 | `d23d6e1` adds the passive graph collector, strict fleet contracts, independent journal/replay and safe-text graph/table data. Source and boot/rig/checkpoint identity are bracketed; private bindings, resume tokens, body excerpts and paths are excluded. [Fleet design](../design/fleet-evidence.md). | **Committed component; integration underway**, proposed 0.8.1a0 source delivery and **0.8.2a0** end-to-end gate. Edges mean declared topology, not observed traffic. Context has no source timestamp at this pin, so its age stays unknown. Raw rig evidence is daemon-wide remotely. |
-| **Resources and effective configuration** — OI-03 | `d23d6e1` collects only explicitly admitted skill/plugin catalog IDs and safe metadata. | **Committed component; integration underway.** Catalog presence, version and manifest mtime do not prove seat installation, effective configuration or use. Workflow/spec-library GET is not passive at this pin; the full specification/import/service-dependency browser remains outside the completed component. **0.8.2a0** remains the qualification target. |
-| **Native action paths** — OI-06 | `d23d6e1` constructs fixed rig/pod/seat/specs routes only from the configured origin and current qualified graph identity; replay, expiry, missing or ambiguous targets disable links. | **Committed navigation component; integration underway.** A native link is a handoff, not command execution or readback of a completed action. A command adapter needs its own authorization/result contract; no source change here claims such control or a release date. |
+| **Fleet hierarchy, runtime/context and declared topology** — OI-03 | `d23d6e1` adds the passive graph collector, strict fleet contracts, independent journal/replay and safe-text graph/table data; `77ba401` integrates receiver/exporter/API/MCP/UI wiring. Source and boot/rig/checkpoint identity are bracketed; private bindings, resume tokens, body excerpts and paths are excluded. [Fleet design](../design/fleet-evidence.md). | **Published in 0.8.1a0**; broader **0.8.2a0** end-to-end gate remains. Edges mean declared topology, not observed traffic. Context has no source timestamp at this pin, so its age stays unknown. Raw rig evidence is daemon-wide remotely. |
+| **Resources and effective configuration** — OI-03 | `d23d6e1` collects only explicitly admitted skill/plugin catalog IDs and safe metadata; `77ba401` mounts the corresponding scoped reads and UI. | **Published in 0.8.1a0.** Catalog presence, version and manifest mtime do not prove seat installation, effective configuration or use. Workflow/spec-library GET is not passive at this pin; the full specification/import/service-dependency browser remains outside the completed component. **0.8.2a0** remains the broader qualification target. |
+| **Native action paths** — OI-06 | `d23d6e1` constructs fixed rig/pod/seat/specs routes only from the configured origin and current qualified graph identity; replay, expiry, missing or ambiguous targets disable links. `77ba401` mounts the navigation in the fleet UI. | **Navigation published in 0.8.1a0.** A native link is a handoff, not command execution or readback of a completed action. A command adapter needs its own authorization/result contract; no source change here claims such control or a release date. |
 | **Attention, audit and unified navigation** — OI-04/05 | Existing needs-input/native incident evidence plus the new task/fleet components provide bounded data. Shared source revisions and scoped readers are integrated in `26623e8` and `b5ed793`. | **Partial**, with further UI qualification planned for **0.8.2a0**. The complete typed obligation inbox, independent acceptance, native action audit/search and every mission/resource detail journey are not equivalent to these components. Unknown source values and disabled/empty/partial/unavailable states must remain distinct. |
-| **Recovery continuity** — SU-08, OI-05 | Released 0.8.0a0 has a one-shot inspector. `8a205dc` adds a persistent recovery journal, independent history, original-receipt freshness, boot/manager/sequence/rotation guards and bounded jobs in the existing coordinator. [Recovery retention](../design/recovery-retention.md). | **Committed store/coordinator component; receiver/UI integration underway**, proposed 0.8.1a0. Recovery receipt observation does not establish process liveness, advancing telemetry or authorization to restart a service. Actual UNH source-contract and consumer ownership verification remain open. |
-| **Seven-day hot data and queryable cold archive** — SU-10, OI-05, SA-16 | `0b9a049` adds optional DuckDB/Parquet archive objects, hashes/manifests, verified parity before hot eviction, durable dedupe identities, bounded cold reconstruction and offline migration to a new directory. [Archive guide](../guides/tiered-archive.md). | **Committed engine; CLI/receiver integration and review fixes underway**, proposed 0.8.1a0 source delivery. Raw ordinary observations move tiers; optional evidence domains and configuration anchors remain hot. No automatic cold deletion. Full retention/failure/capacity acceptance stays **0.8.4a0**. The bounded local engine is not a qualified shared PostgreSQL/cache deployment or proof of a seven-day production-scale workload. |
-| **Capacity, backpressure and resource limits** — SU-11, OI-07, SA-09 | `8885103` adds an isolated repeatable capacity qualifier; `26623e8` adds bounded request/stream admission and slow-client limits; `b5ed793` updates the shared workload. | **Committed fixture**, with final measurements pending the integrated candidate. A short synthetic run is not the complete 8-project/256-declared/64-active/8-viewer sustained pilot. Record duration, payload mix, loss/dedupe, latency, CPU/RSS and storage together before **0.8.4a0** acceptance. |
-| **Real integrations, consumer adoption and release parity** — SU-08/09/12, OI-07/08, SA-04/05/11/12/13/15 | Released setup, resources-only projection, hook installation/removal, identity receipts and bindings-only epochs provide foundations. This branch assembles the missing source/access domains and this ledger. | **Partial; full pilot open.** Two owner-approved real projects, all four selected integration journeys, exact deployed source/config/process receipts, installed artifacts, supported Python matrix, public wiki parity and actual release readback remain the **0.8.5a0** exit. Publication never implies adoption. |
+| **Recovery continuity** — SU-08, OI-05 | Released 0.8.0a0 has a one-shot inspector. `8a205dc` adds a persistent recovery journal, independent history, original-receipt freshness, boot/manager/sequence/rotation guards and bounded jobs in the existing coordinator. `77ba401` integrates receiver/UI/local and remote MCP reads. [Recovery retention](../design/recovery-retention.md). | **Published in 0.8.1a0.** Recovery receipt observation does not establish process liveness, advancing telemetry or authorization to restart a service. Actual UNH source-contract and consumer ownership verification remain open. |
+| **Seven-day hot data and queryable cold archive** — SU-10, OI-05, SA-16 | `0b9a049` adds optional DuckDB/Parquet archive objects, hashes/manifests, verified parity before hot eviction, durable dedupe identities, bounded cold reconstruction and offline migration to a new directory. `cb14079` adds the explicit offline CLI; `77ba401` integrates the receiver/coordinator and review fixes. [Archive guide](../guides/tiered-archive.md). | **Published in 0.8.1a0.** Raw ordinary observations move tiers; optional evidence domains and configuration anchors remain hot. No automatic cold deletion. Full retention/failure/capacity acceptance stays **0.8.4a0**. The bounded local engine is not a qualified shared PostgreSQL/cache deployment or proof of a seven-day production-scale workload. |
+| **Capacity, backpressure and resource limits** — SU-11, OI-07, SA-09 | `8885103` adds an isolated repeatable capacity qualifier; `26623e8` adds bounded request/stream admission and slow-client limits; `b5ed793` updates the shared workload. | **Bounded fixture measured:** the [60-second capacity receipt](../research/qualification-0.8.1a0-capacity.json) records 8 projects, 256 declared / 64 active agents, 8 viewers, latency, loss/dedupe, CPU/RSS and storage. Its ordinary metric/snapshot payload excludes new optional-domain workloads and seven-day sustained operation; full **0.8.4a0** acceptance remains open. |
+| **Real integrations, consumer adoption and release parity** — SU-08/09/12, OI-07/08, SA-04/05/11/12/13/15 | Released setup, resources-only projection, hook installation/removal, identity receipts and bindings-only epochs provide foundations. The 0.8.1a0 release assembles the scoped source/access domains and this ledger. | **0.8.1a0 artifact, hosted Python matrix and GitHub/PyPI readback completed.** Wiki/public readback is being recorded separately in the Pages receipt. **Full pilot remains open:** two owner-approved real projects, all four selected integration journeys and exact deployed source/config/process receipts remain the **0.8.5a0** exit. That later release must also qualify its own artifacts. Publication never implies adoption. |
 
 ## Version checkpoints and dependencies
 
@@ -93,7 +104,7 @@ Independent source, security, storage and UI work has proceeded concurrently.
 | Version | What is established or intended | What must not be inferred |
 | --- | --- | --- |
 | **0.8.0a0** | Published local namespace/setup/MCP/identity/binding checkpoint; compatible exporter routes and shared shell have release evidence. | Authenticated remote deployment, new task/fleet/archive domains and full pilot completion are not in this release. |
-| **0.8.1a0 — proposed next candidate** | Intended delivery vehicle for the validated source slice on `codex/complete-openrig-gaps`, including applicable new foundations once integrated. The original onboarding qualification gate remains. | This ledger does not assert a version bump, reviewed tag, artifact build, publication or all later gates passed. |
+| **0.8.1a0 — published alpha** | Scoped gap implementations from PR #6 plus PR #7's PyPI README correction. Final source CI, hosted installed-wheel matrix, GitHub/PyPI download hashes and fresh official-index installation passed. | Publication does not close the original onboarding qualification, native authority or broader live-provider/consumer/storage gates. |
 | **0.8.2a0 — planned qualification** | Selected real integrations, scoped work/fleet/resources and cohesive accessible evidence UI. | Passive catalog or queue fixtures alone do not satisfy proof, effective resource use or complete operator journeys. |
 | **0.8.3a0 — planned qualification** | Authenticated LAN/remote transport, real provider/client behavior, TLS, reconnection, revocation and bounded resource isolation. | Prepared identity configuration and mocked OIDC/introspection tests are not live identity/TLS qualification. |
 | **0.8.4a0 — planned qualification** | Retention/archive recovery/parity and the measured workload/resource envelope. | The local archive implementation and a short metric-only benchmark do not establish production capacity. |
@@ -109,7 +120,7 @@ or release contains it.
 
 | Checkout | Branch | Relevant source custody |
 | --- | --- | --- |
-| `sentinel-complete-openrig-gaps` | `codex/complete-openrig-gaps` | Integration owner; imports the component commits below. This ledger is based through `d23d6e1`. |
+| `sentinel-complete-openrig-gaps` | `codex/complete-openrig-gaps` | Integration owner; qualified runtime candidate `f0deacd`, merged by PR #6 as `a1de49f` with an identical Git tree. PR #7 changes only the PyPI README; release source is `1a30381`. Component commits below remain its provenance. |
 | `sentinel-gap-security` | `codex/gap-security` | Gateway/OAuth MCP and fleet component development. Fleet source `c0824af` is imported as `d23d6e1`. |
 | `sentinel-gap-source-parity` | `codex/gap-source-parity` | Shared source parity `2ac34a9` → integration `26623e8`; archive `cf85488` → `0b9a049`. |
 | `sentinel-gap-task-evidence` | `codex/gap-task-evidence` | Task domain `75f505e` → `c39238a`; recovery `8b27c2e` → `8a205dc`. |
@@ -155,29 +166,70 @@ The source contains focused regression suites for each new boundary:
 | Archive durability and bounded reads | `tests/test_tiered_archive.py`; verified object/catalog before eviction, crash/retry with intervening ingestion, no-overwrite publication and bounded query failure |
 | Package and capacity | `tests/test_module.py`, installed-wheel/source parity checks, supported Python matrix and `tools/qualify_capacity.py` with the final workload/configuration |
 
-These references identify the checks; their presence is not a statement that
-the final combined candidate has passed all of them. Before changing this
-ledger to **published**, add the final integration commit, review/PR, exact tag,
-installed-artifact verification, GitHub/PyPI asset readback and wiki deployment
-receipt. Consumer application, any required migration and actual observation
-must then be recorded independently by the owning project.
+These references identify the checks; the completed qualification/publication
+receipt below identifies which package was verified. Wiki/Pages publication is
+a separate receipt. Consumer application, any required migration and actual
+observation must still be recorded independently by the owning project.
 
 
-## Integration receipt: 0.8.1a0 candidate
+## Integration and publication receipt: 0.8.1a0
 
 `77ba4011406c7f938f9ab2f85f03a4c7252548a3` connects recovery/fleet/archive
 configuration, atomic intake, v4 reads, local/remote MCP boundaries and the
 dashboard, and contains the reviewed session/deadline/credential/archive fixes.
 `cb14079` adds the explicit offline archive CLI; `4657345` and `b877883`
 exercise combined ingestion, legacy compatibility, migration custody and replay.
-[PR #6](https://github.com/OOOffsite/sentinel/pull/6) carries final qualification
-fixes and package/publication receipts. All ten findings have a concrete source
-response; the first shipped in0.8.0a0 and the remaining scoped implementations
-are integrated for0.8.1a0. Real provider/consumer/mission-owner and larger storage
-acceptance retain the separately named0.8.2–0.8.5 gates.
+[PR #6](https://github.com/OOOffsite/sentinel/pull/6) carries the implementation
+and final qualification fixes. Its candidate
+`f0deacd947416742e81532fd1ace2d97798beb9c` was merged as
+`a1de49fabc1c103baa3d972df6c230714062fdee`; both have tree
+`5fe4c3bad404fe0a05a0285e1fbbcb35c121fc6d`.
 
-The local canonical `main` also contains an independent topology-preview track
-(`1d7b9a9`, `5672b0a`, `ba5b0c8`) beyond published remote `main` at the time of
-this review. Those source changes are not silently included in this package
-release. Their owner and checkout remain intact; they have their own delivery
+The runtime candidate's
+[source CI](https://github.com/OOOffsite/sentinel/actions/runs/47608680860) and
+[hosted build/installed matrix](https://github.com/OOOffsite/sentinel/actions/runs/47608764279)
+passed. [PR #7](https://github.com/OOOffsite/sentinel/pull/7), commit
+`b13de6d8c09dc310c76031b5e9eae47e97c0194b`, then corrected only
+`README.pypi.md`. Final release source
+`1a303810af2bf379afb586fe4fd0e48e778a742d` has tree
+`019db91e0abab5a47757b08905226414a54e1862`; it retains the PR #6 runtime changes.
+Its [final source CI](https://github.com/OOOffsite/sentinel/actions/runs/47609587795)
+and [final build/installed-wheel matrix](https://github.com/OOOffsite/sentinel/actions/runs/47609595571)
+passed. Each hosted installed Python 3.11, 3.12, 3.13 and 3.14 job passed
+**609 Python tests and 194 Node tests**, with zero failures and zero skips.
+Hosted results do not substitute for a separate local installed-run result or
+consumer adoption.
+
+All ten findings have a concrete source response; the first shipped in 0.8.0a0
+and the remaining scoped implementations are published in 0.8.1a0.
+Real provider/consumer/mission-owner and larger storage acceptance retain the
+separately named 0.8.2–0.8.5 gates.
+
+The [GitHub prerelease](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.1a0)
+was published **2026-12-05 at 23:52:08 America/New_York**
+(`2026-12-06T04:52:08Z`). All five initial GitHub assets were downloaded and
+matched their checked hashes. [PyPI](https://pypi.org/project/sentinel-openrig/0.8.1a0/)
+uploaded the wheel and source archive at `04:52:11.168813Z` and
+`04:52:12.413537Z` on December 6 UTC; actual package downloads matched:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `sentinel_openrig-0.8.1a0-py3-none-any.whl` | `4311f5e9404dc234fa0d839cef42daaf8ce838e4d788b70cc68c8ce6a1228b92` |
+| `sentinel_openrig-0.8.1a0.tar.gz` | `33201f68827abb06a6562e5340a303e5713834656bfa23e27e572d4d904a3b14` |
+
+Readback was verified at **23:52:34 America/New_York on December 5**. A fresh,
+no-cache, core-only official-index installation passed `pip check` and all six
+CLI help commands; all **305 installed package files** matched the checked
+wheel. Optional dependency execution is covered separately by the hosted
+matrix. The [provenance](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/PROVENANCE.json)
+and [verification](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/VERIFICATION.md)
+assets retain release qualification details; the
+[publication receipt](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/PUBLICATION.json)
+records actual registry downloads and fresh installation. Pages/wiki publication and consumer
+rollout remain separate; no consumer was installed, migrated or live-verified by
+this release qualification.
+
+The canonical checkout also retains an independent topology-preview track
+(`1d7b9a9`, `5672b0a`, `ba5b0c8`). Those changes are outside this release's source
+commit. Their owner and checkout remain intact; they have their own delivery
 and live-input verification responsibility.

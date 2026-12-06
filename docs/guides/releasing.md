@@ -2,6 +2,44 @@
 
 This guide covers releases from **OOOffsite/sentinel** to GitHub and the **sentinel-openrig** Python distribution on PyPI. A successful local build does not by itself publish an artifact or establish registry name ownership.
 
+## 0.8.1a0 publication record
+
+**Published on GitHub and PyPI on 2026-12-05 (America/New_York).** Tag
+`v0.8.1a0` identifies source `1a303810af2bf379afb586fe4fd0e48e778a742d`,
+integrating [PR #6](https://github.com/OOOffsite/sentinel/pull/6) and the
+[package-description follow-up #7](https://github.com/OOOffsite/sentinel/pull/7).
+[Source CI](https://github.com/OOOffsite/sentinel/actions/runs/47609587795)
+and the [final build and installed-wheel matrix](https://github.com/OOOffsite/sentinel/actions/runs/47609595571)
+passed. Every installed Python 3.11–3.14 job passed **609 Python and 194 runtime
+Node tests**, zero skips. All **305 packaged source/resource files** match both
+the tag and source archive.
+
+The [GitHub prerelease](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.1a0)
+and [PyPI distribution](https://pypi.org/project/sentinel-openrig/0.8.1a0/) serve
+identical checked package bytes. All five initial GitHub asset downloads and both
+actual PyPI package downloads match. A fresh official-index, no-cache, core-only
+installation passed all six CLI help paths and `pip check`; 305 installed files
+matched. Optional extras were qualified by the hosted matrix. The established
+scoped OpenBao publishing route supplied credentials only in memory to
+noninteractive Twine; no new Trusted Publisher setup or TestPyPI rehearsal is
+claimed.
+
+| Checked artifact | SHA-256 |
+| --- | --- |
+| `sentinel_openrig-0.8.1a0-py3-none-any.whl` | `4311f5e9404dc234fa0d839cef42daaf8ce838e4d788b70cc68c8ce6a1228b92` |
+| `sentinel_openrig-0.8.1a0.tar.gz` | `33201f68827abb06a6562e5340a303e5713834656bfa23e27e572d4d904a3b14` |
+
+Receipts: [provenance](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/PROVENANCE.json),
+[verification](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/VERIFICATION.md),
+[checksums](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/SHA256SUMS),
+[publication/download/install record](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/PUBLICATION.json)
+and [separate Pages deployment/readback](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/PAGES.json).
+The [upgrade guide](release-0.8.1a0.md) and
+[gap ledger](../planning/openrig-gap-delivery-ledger.md) retain actual provider,
+native owner/proof, consumer-adoption and sustained-capacity qualification gates.
+Packaged docs retain their preparation-time state; subsequent wiki updates do
+not replace or retag the release artifacts.
+
 ## 0.8.0a0 release preparation
 
 **Published on GitHub and PyPI on 2026-12-03 as an alpha prerelease.**
@@ -191,8 +229,8 @@ For the 0.6.0 baseline, see [0.6.0 upgrade and acceptance](release-0.6.0.md).
 | --- | --- |
 | Package | `sentinel-openrig` |
 | Import package | `atlas_sentinel` (preserved for compatibility) |
-| Current package version | `0.8.0a0` (published alpha prerelease) |
-| Latest published prerelease | `0.8.0a0` |
+| Current package version | `0.8.1a0` (published alpha prerelease) |
+| Latest published prerelease | `0.8.1a0` |
 | Latest non-prerelease | `0.6.0` |
 | License | Apache-2.0, selected by the maintainer |
 | GitHub repository | `https://github.com/OOOffsite/sentinel` |

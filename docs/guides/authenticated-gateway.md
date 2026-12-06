@@ -6,7 +6,8 @@ namespace grants, separate producer and reader credentials, and revocation.
 It does not proxy OpenRig administration or terminal routes, launch either
 service, create identity-provider accounts, or send invitations.
 
-This is source implementation with isolated fake-IdP/backend qualification.
+This optional implementation ships in the **published 0.8.1a0 alpha**, with
+isolated fake-IdP/backend qualification. See the [release record](release-0.8.1a0.md).
 Real Keycloak/Google login, a reviewed certificate/host binding and consumer
 adoption require their own deployment evidence. The existing local receiver and
 its contracts are unchanged.

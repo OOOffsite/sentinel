@@ -1,10 +1,11 @@
 # Operating the optional OpenRig gap integrations
 
-This guide describes the **unpublished 0.8.1a0 candidate**. The commands are
+This guide describes the **published 0.8.1a0 alpha**. The commands are
 templates for a reviewed checkout and project-owned configuration; no example
 activates a service during package installation. Preserve the existing lifecycle
 owner, exact source identity, checkpoints and journals when adopting a domain.
-The [release guide](release-0.8.1a0.md) tracks final verification and publication.
+The [release guide](release-0.8.1a0.md) records package verification and publication;
+consumer configuration and live qualification remain separate.
 
 ## Select evidence explicitly
 

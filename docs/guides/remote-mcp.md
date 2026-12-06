@@ -1,7 +1,8 @@
 # OAuth remote MCP observations
 
-This listener is implemented in the **unpublished 0.8.1a0 candidate**. See the
-[candidate verification record](release-0.8.1a0.md) for combined release evidence.
+This optional listener ships in the **published 0.8.1a0 alpha**. See the
+[release verification record](release-0.8.1a0.md) for package evidence. Actual
+issuer, client and consumer deployment still require their own qualification.
 
 The optional remote server uses the official Python MCP 2.3 SDK as an OAuth
 resource server. The external approved issuer handles client authorization,

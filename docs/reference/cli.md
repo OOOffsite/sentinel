@@ -8,9 +8,9 @@ Use this page to look up a command after following [guided setup](../guides/guid
 | --- | --- | --- | --- |
 | `sentinel-openrig` | Configure and serve the local observation receiver | `python tools/sentinel.py` | Core; `--hook-dir` and `config-migration` added in 0.8.0a0 |
 | `sentinel-project` | Project setup and isolated fleet preparation | `python tools/bootstrap.py` | Guided commands added in 0.8.0a0; validation requires `project` extra |
-| `sentinel-gateway` | Explicit HTTPS/OIDC gateway | `python -m atlas_sentinel.tools.remote_gateway` | Candidate0.8.1a0; `remote` extra |
-| `sentinel-remote-mcp` | OAuth HTTP MCP resource server | `python -m atlas_sentinel.tools.remote_mcp` | Candidate0.8.1a0; `remote,mcp` extras |
-| `sentinel-archive` | Explicit offline archive operations | `python -m atlas_sentinel.tools.archive_cli` | Candidate0.8.1a0; `archive` extra |
+| `sentinel-gateway` | Explicit HTTPS/OIDC gateway | `python -m atlas_sentinel.tools.remote_gateway` | Since 0.8.1a0; `remote` extra |
+| `sentinel-remote-mcp` | OAuth HTTP MCP resource server | `python -m atlas_sentinel.tools.remote_mcp` | Since 0.8.1a0; `remote,mcp` extras |
+| `sentinel-archive` | Explicit offline archive operations | `python -m atlas_sentinel.tools.archive_cli` | Since 0.8.1a0; `archive` extra |
 | `sentinel-mcp` | Read an existing local receiver over MCP stdio | `python tools/mcp_server.py` | Since 0.8.0a0, optional `mcp` extra |
 
 Guided commands, binding migration, MCP and independent hooks require 0.8.0a0. See its [release record](../guides/release-0.8.0a0.md) for publication state. `COMMAND --help` describes the version in your active environment. Examples below do not execute until you run them.
@@ -191,7 +191,7 @@ binding with independently verified values before any intentional activation.
 }
 ```
 
-With the reviewed candidate installed in the active environment, validate that
+With the reviewed package installed in the active environment, validate that
 separate file using its existing Python function:
 
 ```bash
@@ -409,4 +409,4 @@ and [tool reference](mcp.md) for exact receiver/project/namespace arguments.
 Use `--help` on the installed version for exact syntax. See [getting started](../guides/getting-started.md), [project setup](../guides/project-setup.md), and [operations](../guides/operations.md).
 
 
-The [candidate operations guide](../guides/openrig-gap-operations.md) documents `serve --task-config`, `--fleet-config`, `--metric-details`, `--recovery-config`, `--recovery-interval`, `--archive-directory` and `--archive-interval`. All are explicit selections. The archive factory requires a separately migrated store and matching `--db`; it never converts a journal automatically.
+The [0.8.1a0 operations guide](../guides/openrig-gap-operations.md) documents `serve --task-config`, `--fleet-config`, `--metric-details`, `--recovery-config`, `--recovery-interval`, `--archive-directory` and `--archive-interval`. All are explicit selections. The archive factory requires a separately migrated store and matching `--db`; it never converts a journal automatically.

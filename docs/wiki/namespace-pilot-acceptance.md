@@ -1,15 +1,21 @@
 # Shared-server pilot: proposed acceptance
 
-**Status: the local `0.8.0a0` checkpoint is published; full pilot acceptance
-remains open.** The alpha prerelease was published on **2026-12-03** to
-[GitHub](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.0a0) and
-[PyPI](https://pypi.org/project/sentinel-openrig/0.8.0a0/), with matching package
-hashes and a verified fresh index installation. The
-[upgrade guide](../guides/release-0.8.0a0.md) defines released capabilities;
-the [release record](../guides/releasing.md#080a0-release-preparation) records
-qualification and publication evidence, including the separate Pages receipt.
-Package and documentation delivery do not establish consumer adoption, remote
-support, workload capacity or completion of this acceptance matrix.
+**Status: `0.8.1a0` is published; full pilot acceptance remains open.** The alpha
+prerelease was published on **2026-12-05 (America/New_York)** to
+[GitHub](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.1a0) and
+[PyPI](https://pypi.org/project/sentinel-openrig/0.8.1a0/) from source
+`1a303810af2bf379afb586fe4fd0e48e778a742d`. Both actual package downloads match
+the checked artifacts. A fresh official-index core installation passed six CLI
+help checks and `pip check`, with all 305 packaged files matching. The
+[upgrade and release guide](../guides/release-0.8.1a0.md) records qualification
+and remaining deployment limits. Package and documentation delivery do not
+establish consumer adoption, remote deployment, capacity or the complete
+acceptance matrix below.
+
+The original local `0.8.0a0` checkpoint was published on **2026-12-03**. Its
+[upgrade guide](../guides/release-0.8.0a0.md) and
+[release record](../guides/releasing.md#080a0-release-preparation) retain that
+checkpoint's qualification and separate Pages evidence.
 
 ## Product purpose
 
@@ -92,7 +98,7 @@ additional pilot blockers. None of these decisions establishes live support.
 
 ### Published local slice
 
-The released local slice provides an explicit two-to-eight namespace registry,
+The **0.8.0a0** local slice provides an explicit two-to-eight namespace registry,
 a separate SQLite journal per namespace, strict namespace paths and the rich
 live dashboard. Exporter-compatible endpoints pass exact pinned sender checks
 against synthetic journals. Tests cover stable identity after a display-name
@@ -115,13 +121,13 @@ inspection also ship in 0.8.0a0. The
 normal package upgrades from reviewed binding migration. Roster changes and
 exporter/checkpoint identity transitions remain outside that migration interface.
 
-Remaining pilot work includes full shared source parity, explicit task scope,
-two real project adoptions, authenticated remote access, storage/archive behavior
-and measured capacity. Shared mode has no intake diagnostics, independent
-evidence-v3 detail/collection or hook reads; it polls snapshots and coverage,
-and its event endpoint is not a sustained subscription. Authentication is
-required before direct-LAN use; Tailscale Serve remains excluded. Redis and the
-seven-day hot/cold archive are not implemented by this checkpoint.
+At the **0.8.0a0 checkpoint**, shared mode lacked intake diagnostics, independent
+evidence-v3 detail/collection, hook reads and sustained subscriptions; it polled
+snapshots and coverage. That checkpoint also lacked task scope, authenticated
+remote access and the seven-day hot/cold archive. The 0.8.1a0 implementation
+below addresses these source capabilities. Two real project adoptions,
+deployment-specific authentication and archive qualification, and measured
+capacity remain open. Tailscale Serve remains excluded; Redis is not implemented.
 
 The dated [integration upgrade plan](../design/integration-upgrade-plan.md)
 preserves development decisions and remaining work. Use the current release
@@ -132,18 +138,30 @@ no release command activates them.
 
 ## Candidate implementation after the published checkpoint
 
-The [0.8.1a0 candidate](../guides/release-0.8.1a0.md) now implements shared source/stream parity, scoped tasks, fleet/resources, retained recovery, optional protected gateway/MCP and local seven-day archive operations. The preceding “published local slice” describes0.8.0a0 only. Candidate code does not qualify actual identity-provider deployment, two consumer adoptions or the sustained full pilot. The [gap delivery ledger](../planning/openrig-gap-delivery-ledger.md) maps each addition and remaining gate to its source and target.
+This heading preserves the earlier development record's link anchor. The
+[0.8.1a0 alpha](../guides/release-0.8.1a0.md) is now **published** and implements
+shared source/stream parity, scoped tasks, fleet/resources, retained recovery,
+optional protected gateway/MCP and local seven-day archive operations. Its
+[hosted build and installed-wheel matrix](https://github.com/OOOffsite/sentinel/actions/runs/47609595571)
+passed 609 Python and 194 Node tests on each Python 3.11–3.14 job, with zero
+skips. The preceding “published local slice” describes 0.8.0a0 only.
+
+Package qualification does not qualify actual identity-provider deployment, two
+consumer adoptions or the sustained full pilot. The
+[gap delivery ledger](../planning/openrig-gap-delivery-ledger.md) maps each
+addition and remaining gate to its source and target.
 
 ## Proposed version checkpoints
 
-The local checkpoint is released. Later rows remain proposed qualification
-targets; setup and other foundations originally planned for later increments
-already ship in 0.8.0a0. Their presence does not satisfy all end-to-end pilot gates.
+The local checkpoint and 0.8.1a0 integration alpha are released. Later rows
+remain proposed qualification targets; several source capabilities originally
+planned for those increments now ship in 0.8.1a0. Their presence does not satisfy
+all end-to-end pilot gates or promise a release date.
 
 | Target | Deliverable | Exit evidence |
 | --- | --- | --- |
 | 0.8.0a0 | Published local checkpoint: stable registry, isolated journals, shared dashboard and bounded setup/integration/migration interfaces | Checked installed artifacts, isolated namespace/browser and compatibility fixtures, GitHub/PyPI readback; full pilot and real consumer adoption remain open |
-| 0.8.1a0 | Project/harness onboarding qualification beyond the released setup foundations | Idempotent application, verification and removal |
+| 0.8.1a0 | Published integration alpha: shared source/stream parity, scoped tasks, fleet/resources, retained recovery, optional gateway/OAuth MCP and local archive operations | Hosted installed-wheel matrix and verified GitHub/PyPI bytes; fresh core installation and 305-file parity; project adoption, real identity-provider deployment and full pilot remain open |
 | 0.8.2a0 | Selected integrations and cohesive evidence UI | Real supported paths, source limits and accessibility |
 | 0.8.3a0 | Transport and remote-mode qualification | Permissions, reconnection, revocation and bounded resources |
 | 0.8.4a0 | Retention/archive and capacity qualification | Corruption/recovery, query parity and measured workload |

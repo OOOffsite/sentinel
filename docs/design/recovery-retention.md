@@ -5,7 +5,7 @@ existing read-only `recovery_evidence.collect` parser. It does not change the
 one-shot `inspect-recovery` command, the version 1 source/config contracts, or
 the pinned state-v2 and UNH recovery-receipt shapes.
 
-The **unpublished 0.8.1a0 candidate** selects retained collection through
+The **published 0.8.1a0 alpha** selects retained collection through
 `serve --recovery-config PATH --recovery-interval 30`, or inline
 `recovery_config`/`recovery_interval` in registry 1.1. The receiver's existing
 coordinator runs the explicit job; constructing a store or reading a snapshot

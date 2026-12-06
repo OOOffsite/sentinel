@@ -1,13 +1,15 @@
 # Status and readiness
 
-Last reviewed: **2026-12-05**. **0.8.1a0 is an unpublished source candidate.**
-The latest verified published package remains **0.8.0a0**. New source capability,
-combined release qualification, publication, installation and live adoption are
-separate states.
+Publication verified **2026-12-05 (America/New_York)**. **0.8.1a0 is published
+as an alpha prerelease on GitHub and PyPI.** All five initial GitHub assets and
+both actual PyPI package downloads match the checked files. A fresh official-index,
+no-cache, core-only installation passed all six CLI help paths and `pip check`;
+all **305 installed package files** match the checked wheel. Consumer rollout
+and live operation remain separate.
 
-## 0.8.1a0 candidate
+## Published 0.8.1a0 gap integration
 
-The candidate integrates the scoped gaps identified by the OpenRig analysis:
+The release integrates the scoped gaps identified by the OpenRig analysis:
 
 | Source capability | Current boundary |
 | --- | --- |
@@ -19,13 +21,27 @@ The candidate integrates the scoped gaps identified by the OpenRig analysis:
 | Optional OIDC gateway and external OAuth MCP | Explicit provider/subject/grants, protected transport and bounded requests; live provider/TLS/client qualification pending |
 | Optional local archive and explicit offline CLI | New destination, verified cold publication before ordinary-row eviction; no automatic migration or cold deletion |
 
-See [candidate operations](guides/openrig-gap-operations.md), the
+See [operations](guides/openrig-gap-operations.md), the
 [0.8.1a0 guide](guides/release-0.8.1a0.md) and the
 [gap-to-commit/worktree/version ledger](planning/openrig-gap-delivery-ledger.md).
-Final combined source/installed-artifact checks, supported Python matrix,
-rendered UI and measured workload results are recorded in the candidate guide
-when complete. No new release tag, artifact hash, PR, PyPI publication or wiki
-deployment receipt is asserted by this status update.
+Tag `v0.8.1a0` identifies source `1a303810af2bf379afb586fe4fd0e48e778a742d`,
+merged through [PR #6](https://github.com/OOOffsite/sentinel/pull/6) and the
+[package-description follow-up #7](https://github.com/OOOffsite/sentinel/pull/7).
+[Source CI](https://github.com/OOOffsite/sentinel/actions/runs/47609587795)
+passed on Python 3.11–3.14. The
+[final release and installed-wheel matrix](https://github.com/OOOffsite/sentinel/actions/runs/47609595571)
+passed **609 Python and 194 runtime Node tests per Python version**, zero skips.
+The source Node suite passed 244 tests, with three optional Pages browser checks
+skipped. The guide retains separate synthetic browser and bounded capacity receipts.
+[Publication readback](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/PUBLICATION.json)
+records registry and fresh-install verification; the
+[Pages receipt](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/PAGES.json)
+tracks documentation delivery separately.
+
+The local macOS full installed run had one MCP startup timeout; three unchanged
+focused reruns passed. Its cause remains unproved, and it is not reported as a
+passing full local run. Complete installed qualification is supplied by the
+passing hosted matrix.
 
 The source delivery does not complete the wider pilot. Native qualified owner
 acquisition and project-bound mission/proof acceptance remain unavailable;
@@ -74,16 +90,16 @@ covered separately by the hosted matrix. Documentation deployment is tracked sep
 ownership, migration and live observation
 still require separate evidence.
 
-## Candidate receiver binding and witness boundary
+## Receiver binding and witness boundary
 
-The 0.8.1a0 candidate includes a [current binding-state read](design/receiver-binding-state.md)
+The 0.8.1a0 release includes a [current binding-state read](design/receiver-binding-state.md)
 that joins applied configuration and per-field observation provenance in one
 transaction. It is not in the published 0.8.0a0 package. Source checks, release
 qualification, publication, owner integration and live consumer verification
 remain separate. This projection cannot supply the missing qualified
 declaration/source-map/native-owner witness.
 
-Candidate [witness-content validation](design/owner-witness-validation.md) now
+Released [witness-content validation](design/owner-witness-validation.md) now
 checks independent byte/semantic joins and provides bounded single-use local
 comparison contexts. It does not qualify imported candidates, acquire an owner,
 or establish record-specific native lineage. The owner protocol remains an
@@ -99,6 +115,9 @@ The final installed-wheel executable headless Chrome run passed 18/18 checks: so
 
 ## Distribution and provenance
 
+- [GitHub 0.8.1a0 prerelease](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.1a0)
+- [PyPI 0.8.1a0 distribution](https://pypi.org/project/sentinel-openrig/0.8.1a0/)
+- [0.8.1a0 upgrade and verification guide](guides/release-0.8.1a0.md)
 - [GitHub 0.8.0a0 prerelease](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.0a0) — five asset hashes verified
 - [PyPI 0.8.0a0 distribution](https://pypi.org/project/sentinel-openrig/0.8.0a0/) — metadata, actual package downloads and fresh index installation verified
 - [0.8.0a0 upgrade guide](guides/release-0.8.0a0.md)
@@ -117,7 +136,7 @@ The 0.6.0 release adds bounded notifications, request diagnostics, browser recov
 
 ## Compatibility
 
-These rows cover the 0.8.1a0 candidate. Historical release evidence above
+These rows cover the 0.8.1a0 release. Historical release evidence above
 qualifies only its original source and artifacts.
 
 | Surface | Current baseline |

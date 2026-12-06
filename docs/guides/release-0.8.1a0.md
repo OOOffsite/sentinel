@@ -1,11 +1,14 @@
-# 0.8.1a0 candidate: OpenRig gap integration
+# 0.8.1a0: OpenRig gap integration
 
-Prepared **2026-12-05**. **This candidate is unpublished.** The latest verified
-GitHub/PyPI package remains [0.8.0a0](release-0.8.0a0.md). The source version
-identifies the work being qualified; it is not a registry pin or evidence that
-a consumer has upgraded.
+**Published on GitHub and PyPI on 2026-12-05 (America/New_York).**
+The [GitHub prerelease](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.1a0)
+and [PyPI distribution](https://pypi.org/project/sentinel-openrig/0.8.1a0/)
+serve the checked artifact bytes. The
+[publication receipt](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/PUBLICATION.json)
+records actual download parity and fresh official-index installation. This does
+not establish consumer rollout or live adoption.
 
-This candidate brings the scoped OpenRig gap implementations into one package:
+This release brings the scoped OpenRig gap implementations into one package:
 shared source/stream parity, explicit task/fleet/recovery evidence, credential
 and checkpoint helpers, separate protected observation listeners and an opt-in
 local archive. The [delivery ledger](../planning/openrig-gap-delivery-ledger.md)
@@ -13,7 +16,7 @@ maps the original findings and broader requirements to commits and worktrees.
 
 ## What changes
 
-| Area | Candidate behavior | Important boundary |
+| Area | Released behavior | Important boundary |
 | --- | --- | --- |
 | Exporter and diagnosis | Separate private source/destination credentials, exact-target checks and explicit offline checkpoint prepare/commit | Same byte-pinned upstream module; no upstream edit or automatic producer transition |
 | Shared sources | Registry 1.1 opt-ins for independent sources, hooks, task/fleet/recovery and archive; intake/detail reads and bounded sustained v2/v3 streams | Registry 1.0 and legacy one-shot reads stay supported; no automatic discovery |
@@ -50,20 +53,19 @@ a separate daemon-wide namespace grant for raw daemon-scoped projections.
    namespace grants, TLS and owned listener declaration. Package installation
    neither creates an account nor activates a gateway or remote MCP server.
 
-From a reviewed source checkout, select only required extras:
+For an isolated evaluation, select only required extras:
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install '.[mcp,remote,archive]'
+python -m pip install 'sentinel-openrig[mcp,remote,archive]==0.8.1a0'
 sentinel-openrig --help
 sentinel-gateway --help
 sentinel-remote-mcp --help
 sentinel-archive --help
 ```
 
-These are source-evaluation instructions. No `pip install ...==0.8.1a0` registry
-command is presented until publication is verified. `mcp`, `remote` and
+This selects the exact published version and activates no service. `mcp`, `remote` and
 `archive` are optional; the core stays standard-library only. Existing `tui`
 and `project` extras remain available. Node.js 22/24, OpenRig and the exporter
 are separate prerequisites.
@@ -88,24 +90,36 @@ silently. Ordinary rollback can retain a previous package and matching source
 configuration. Once a new store or source epoch accepts writes, rollback needs
 reconciliation of those writes; restoring an old backup over them is data loss.
 
-## Candidate verification record
+## Release verification record
 
-Populate this table only from the final candidate's actual evidence. Component
-fixtures and earlier releases do not qualify a later combined artifact.
+These receipts identify exact source and artifacts. Live adoption requires its
+own evidence; earlier releases and component fixtures cannot supply it.
 
 | Evidence | Current receipt |
 | --- | --- |
-| Final integration commit and implementation PR | `77ba401` integration; [PR #6](https://github.com/OOOffsite/sentinel/pull/6) carries final fixes |
-| Full source Python and Node suites | 601 Python tests passed; 244 Node tests passed,3 optional source-only Pages browser checks skipped; final installed qualification pending |
+| Final source and tag | `1a303810af2bf379afb586fe4fd0e48e778a742d`, `v0.8.1a0`; [PR #6](https://github.com/OOOffsite/sentinel/pull/6) implementation and [PR #7](https://github.com/OOOffsite/sentinel/pull/7) package description |
+| Full source Python and Node suites | [Source CI](https://github.com/OOOffsite/sentinel/actions/runs/47609587795) passed on Python 3.11–3.14: 609 Python tests, 244 Node passes and 3 optional source-only Pages browser checks skipped |
 | Exact pinned exporter and checkpoint preservation | Actual pinned exporter exercised in combined suites; credential/task/fleet tests preserve upstream checkpoint boundaries |
 | Independent security/storage review and fixes | Independent security/storage review completed; routing overrides, logout/expiry races, request deadlines, crash-resume, no-overwrite publication and fleet migration custody addressed |
 | Rendered desktop/mobile/keyboard and namespace isolation | Synthetic shared dashboard verified at desktop and390×844: scoped tasks/fleet/resources, stale-link refusal, historical recovery label and namespace clearing; served asset hashes matched generated inputs. No live adoption claimed |
 | Capacity workload | Isolated 60-second metric/snapshot fixture passed at 8 projects, 256 declared / 64 active agents and 8 viewers; optional-domain and full pilot qualification remain open |
-| Wheel/sdist source-resource parity and installed tests | Pending candidate artifacts |
-| Supported Python 3.11–3.14 matrix | Pending candidate matrix |
-| Tag, GitHub release/assets and PyPI readback | **Unpublished** |
-| Wiki/site deployment and public readback | Pending publication receipt |
+| Wheel/sdist source-resource parity and installed tests | All 305 packaged files match the tag and source archive; strict metadata, resource and six packaged CLI checks passed |
+| Supported Python 3.11–3.14 installed matrix | [Final release run](https://github.com/OOOffsite/sentinel/actions/runs/47609595571) passed 609 Python and 194 runtime Node tests per version, zero skips |
+| Tag, GitHub assets and PyPI readback | All five initial GitHub assets and both actual PyPI package downloads match; fresh official-index/no-cache/core install passed six CLI help paths, `pip check` and all 305 installed file comparisons |
+| Wiki/site deployment and public readback | [Separate Pages receipt](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/PAGES.json) |
 | Consumer application/migration/live observation | No new adoption or live qualification claimed |
+
+The [provenance](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/PROVENANCE.json),
+[verification](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/VERIFICATION.md)
+and [checksums](https://github.com/OOOffsite/sentinel/releases/download/v0.8.1a0/SHA256SUMS)
+identify the artifacts. Packaged documentation retains its preparation-time
+candidate wording; this current guide records subsequent publication without
+replacing the immutable package files.
+
+The local macOS full installed suite ran 609 tests with one MCP initialization
+timeout under heavy scheduling pressure. Three unchanged focused current/legacy
+negotiation reruns passed; the cause remains unproved. The full hosted matrix is
+the passing installed-artifact receipt.
 
 The [capacity receipt](../research/qualification-0.8.1a0-capacity.json) and [synthetic browser receipt](../research/qualification-0.8.1a0-browser.json) retain the workload, input hashes and boundaries.
 
@@ -128,7 +142,7 @@ The native owner protocol and project-bound passive mission/proof acceptance
 need supported source authority. No placeholder proof, queue `done`, catalog
 entry, receipt freshness or published wheel supplies that authority.
 
-See [candidate operations](openrig-gap-operations.md),
+See [operations](openrig-gap-operations.md),
 [authenticated gateway](authenticated-gateway.md),
 [remote MCP](remote-mcp.md), [archive](tiered-archive.md) and
 [status](../STATUS.md) for the current boundaries.
