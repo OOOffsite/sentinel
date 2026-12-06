@@ -35,6 +35,13 @@
           "evidence_config": {
             "$ref": "evidence-sources-config.schema.json"
           },
+          "task_config": {
+            "$ref": "task-evidence-config.schema.json"
+          },
+          "metric_details": {
+            "type": "boolean",
+            "description": "Opt in to pinned histogram and failure detail retention. These metrics remain daemon-wide."
+          },
           "hook_directory": {
             "type": "string",
             "minLength": 1,

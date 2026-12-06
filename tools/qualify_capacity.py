@@ -11,11 +11,9 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
-import os
 from pathlib import Path
 import platform
 import socket
-import statistics
 import subprocess
 import sys
 import threading
@@ -134,6 +132,11 @@ def qualify(directory, seconds=60):
         report["passed"] = bool(not errors and committed == expected and reads and writes and peaks and
                                  report["read_p95_seconds"] < 1 and report["ingest_p95_seconds"] < 2 and max(peaks) < 512*1024**2)
         return report
+    except Exception as error:
+        report.update(passed=False, failure_type=type(error).__name__, errors=errors,
+                      read_requests=len(reads), write_requests=len(writes),
+                      receiver_exit_before_cleanup=proc.poll())
+        raise
     finally:
         stop.set(); proc.terminate()
         try: proc.wait(timeout=5)

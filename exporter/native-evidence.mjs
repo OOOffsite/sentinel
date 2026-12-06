@@ -8,6 +8,7 @@ import {pathToFileURL,fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {IdentityReceiptError,INVENTORY_SOURCE,checkpointIdentity,createReceiptWriter,makeReceipt,mappingProjection,producerIdentity,readEstablishedCheckpoint,receiptBinding,receiptNow,unavailableMapping} from './identity-receipt.mjs';
+import {taskConfig,exportTasksOnce,cursorState} from './task-evidence.mjs';
 export const UPSTREAM_SHA256='c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7';
 export const SCOPE='sentinel.openrig.native';
 const token=/^[A-Za-z0-9._:-]{1,256}$/;
@@ -115,28 +116,36 @@ export async function exportNativeOnce(upstream,config,evidence,identityWriter=n
  // One immutable envelope per collection attempt; uncertain delivery is best effort.
  await upstream.sendOtlpSignalBatch(bounded,'logs',batch,1);return payload;
 }
-export async function run(upstream,options,evidence,identityWriter=null){
+export async function run(upstream,options,evidence,identityWriter=null,tasks=null,taskCursor=null){
  const config=upstream.normalizeConfig(options);
  if(config.rigs?.length!==1||config.rigs[0]!==evidence.value.rig_id||!config.signals.includes('logs'))throw Error('Native evidence must match the original single-rig logs scope');
+ if(tasks&&(!taskCursor||!config.sampleSeats||tasks.value.rig_id!==evidence.value.rig_id||tasks.value.rig_name!==evidence.value.rig_name||tasks.value.namespace!==config.namespace))throw Error('Task evidence requires matching source scope and existing sample cadence');
  let sampledAt=0;
  do{
   const now=Date.now(),sampleSeats=config.sampleSeats&&(sampledAt===0||now-sampledAt>=config.seatPollMs);
   const result=await upstream.exportQueueTransitionsOnce({...config,sampleSeats});
   if(sampleSeats&&!result.replayedPending){sampledAt=now;try{await exportNativeOnce(upstream,config,evidence,identityWriter);}catch(error){if(config.signal?.aborted||error instanceof IdentityReceiptError)throw error;process.stderr.write('[sentinel-native] projection export unavailable; original checkpoint preserved\n');}}
+  if(tasks&&sampleSeats&&!result.replayedPending&&!config.signal?.aborted){
+   try{const taskResult=await exportTasksOnce(upstream,config,tasks,taskCursor.read());taskCursor.commit(taskResult.next_state);}
+   catch(error){if(config.signal?.aborted)throw error;process.stderr.write('[sentinel-tasks] task sample unavailable; domain cursor preserved\n');}
+  }
   if(config.once||config.signal?.aborted)break;
   if(!result.hasMore&&!result.replayedPending)await sleep(Math.max(0,config.pollMs-(Date.now()-now)),undefined,{signal:config.signal??undefined});
  }while(!config.signal?.aborted);
 }
 export async function main(args=process.argv.slice(2)){
  const extra={},native=[];
- for(let i=0;i<args.length;i++){if(['--upstream','--evidence-config','--identity-receipt'].includes(args[i])){const key=args[i],value=args[++i];if(extra[key]||!value||value.startsWith('--'))throw Error('Invalid wrapper option');extra[key]=value;}else native.push(args[i]);}
+ for(let i=0;i<args.length;i++){if(['--upstream','--evidence-config','--identity-receipt','--task-config','--task-state'].includes(args[i])){const key=args[i],value=args[++i];if(extra[key]||!value||value.startsWith('--'))throw Error('Invalid wrapper option');extra[key]=value;}else native.push(args[i]);}
  if(!extra['--upstream']||!extra['--evidence-config'])throw Error('Require --upstream <pinned telemetry-otlp.mjs> and --evidence-config <reviewed JSON>; remaining arguments are the unchanged upstream flags');
  const path=realpathSync(extra['--upstream']);if(createHash('sha256').update(readFileSync(path)).digest('hex')!==UPSTREAM_SHA256)throw Error('Pinned upstream SHA256 mismatch');
  const upstream=await import(pathToFileURL(path).href),evidence=evidenceConfig(JSON.parse(readFileSync(extra['--evidence-config'],'utf8'))),controller=new AbortController();
  const stop=()=>controller.abort();process.once('SIGINT',stop);process.once('SIGTERM',stop);
  try{const options=upstream.parseExporterArgs(native);if(options.help){process.stdout.write(options.usage+'\n  --identity-receipt <absolute-file>  optional private mapping review artifact; not observed telemetry\n');return;}
   const identityWriter=extra['--identity-receipt']?createReceiptWriter(extra['--identity-receipt'],{producer:producerIdentity(fileURLToPath(import.meta.url),UPSTREAM_SHA256),config:upstream.normalizeConfig(options),evidence,forbiddenPaths:[path,realpathSync(extra['--evidence-config']),fileURLToPath(import.meta.url)]}):null;
-  await run(upstream,{...options,signal:controller.signal},evidence,identityWriter);
+  if(Boolean(extra['--task-config'])!==Boolean(extra['--task-state']))throw Error('Task config and private cursor state must be supplied together');
+  const tasks=extra['--task-config']?taskConfig(JSON.parse(readFileSync(extra['--task-config'],'utf8'))):null;
+  const taskCursor=tasks?cursorState(resolve(extra['--task-state']),tasks,upstream.normalizeConfig(options),readEstablishedCheckpoint(upstream,upstream.normalizeConfig(options))):null;
+  await run(upstream,{...options,signal:controller.signal},evidence,identityWriter,tasks,taskCursor);
  }
  catch(error){if(!controller.signal.aborted)throw error;}
  finally{process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}

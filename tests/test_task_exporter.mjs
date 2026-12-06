@@ -132,7 +132,7 @@ test('private cursor sidecar has binding, permissions, CAS and collision guards'
  assert.throws(()=>cursorState(path,declared,{...options,checkpointPath:path},checkpoint));
 });
 
-const exact=process.env.SENTINEL_UPSTREAM;
+const exact=process.env.SENTINEL_UPSTREAM_PATH;
 test('exact pinned exporter transport accepts new additive OTLP scope',{skip:!exact},async()=>{
  const bytes=readFileSync(exact);assert.equal(createHash('sha256').update(bytes).digest('hex'),'c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7');
  const pin=await import(pathToFileURL(exact).href);let received=null;

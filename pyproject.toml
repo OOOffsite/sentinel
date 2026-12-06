@@ -40,6 +40,8 @@ sentinel-mcp = "atlas_sentinel.tools.mcp_server:main"
 mcp = ["mcp==2.3.0", "jsonschema>=4.23,<5"]
 tui = ["textual==8.2.8"]
 project = ["jsonschema>=4.23,<5"]
+remote = ["Authlib==1.9.11", "starlette==0.52.1", "httpx2==2.18.0", "uvicorn==0.55.0"]
+archive = ["duckdb==2.0.1"]
 
 [tool.setuptools]
 packages = ["atlas_sentinel", "atlas_sentinel.tools"]

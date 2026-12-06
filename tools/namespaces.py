@@ -36,6 +36,7 @@ READ_RESOURCES = {
     "v1": {name: name for name in ("status", "roster", "snapshot", "history", "events")},
     "v2": {"snapshot": "snapshot-v2", "intake": "intake", "events": "events-v2"},
     "v3": {"coverage": "coverage", "binding-state": "binding-state", "evidence": "evidence", "hooks": "hooks", "events": "events-v3"},
+    "v4": {"tasks": "tasks", "task-history": "task-history", "metric-details": "metric-details"},
 }
 
 
@@ -59,7 +60,7 @@ def validate_registry(value):
     result = []
     for item in value["namespaces"]:
         required = {"id", "display_name", "config"}
-        optional = {"evidence_config", "hook_directory"} if value["version"] == SOURCE_REGISTRY_VERSION else set()
+        optional = {"evidence_config", "hook_directory", "task_config", "metric_details"} if value["version"] == SOURCE_REGISTRY_VERSION else set()
         if not isinstance(item, dict) or not required <= set(item) or set(item) - required - optional:
             raise ValueError("invalid namespace entry")
         namespace = item["id"]
@@ -85,6 +86,14 @@ def validate_registry(value):
             if not isinstance(path, str) or not path.startswith("/") or len(path) > 4096 or "\x00" in path or ".." in path.split("/"):
                 raise ValueError("hook_directory must be an explicit absolute path")
             normalized["hook_directory"] = path
+        if "task_config" in item:
+            task=sentinel.task_evidence.validate_config(item['task_config'])
+            if task['project_id']!=config['project_id'] or task['namespace']!=namespace:
+                raise ValueError('task namespace binding mismatch')
+            normalized['task_config']=task
+        if "metric_details" in item:
+            if type(item['metric_details']) is not bool:raise ValueError('invalid metric detail selection')
+            normalized['metric_details']=item['metric_details']
         result.append(normalized)
     return {"version": value["version"], "namespaces": result}
 
@@ -111,7 +120,7 @@ class Registry:
             namespace = entry["id"]
             journal = directory / "journals" / f"{namespace}.sqlite"
             journal.parent.mkdir(parents=True, exist_ok=True)
-            self.stores[namespace] = sentinel.Store(journal, entry["config"], entry.get("evidence_config"))
+            self.stores[namespace] = sentinel.Store(journal, entry["config"], entry.get("evidence_config"), entry.get("task_config"), entry.get("metric_details",False))
             self.hook_directories[namespace] = Path(entry["hook_directory"]) if "hook_directory" in entry else None
             self.entries[namespace] = {
                 "id": namespace,
@@ -254,6 +263,7 @@ def make_server(registry: Registry, port: int, *, max_requests=MAX_REQUESTS,
         "/assets/sentinel.css": (ROOT / "web/assets/sentinel.css", "text/css; charset=utf-8"),
         "/assets/sentinel-elements.js": (ROOT / "web/assets/sentinel-elements.js", "text/javascript; charset=utf-8"),
         "/assets/live-adapter.js": (ROOT / "web/assets/live-adapter.js", "text/javascript; charset=utf-8"),
+        "/assets/task-view.js": (ROOT / "web/assets/task-view.js", "text/javascript; charset=utf-8"),
     }
     assets = {route: (path.read_bytes(), ctype) for route, (path, ctype) in web.items()}
 
@@ -376,6 +386,16 @@ def make_server(registry: Registry, port: int, *, max_requests=MAX_REQUESTS,
                 if resource == "roster":
                     if query: raise ValueError()
                     return self.send_json(200, store.roster())
+                if resource in {'tasks','task-history','metric-details'}:
+                    store.check_generation()
+                    if (resource=='metric-details' and not store.capture_metric_details) or (resource!='metric-details' and store.tasks is None):
+                        return self.send_json(404,{'error':'not configured'})
+                    if resource=='tasks':
+                        if set(query)-{'at'}:raise ValueError()
+                        return self.send_json(200,store.tasks.snapshot(_int_query(query,'at',0,0,sentinel.MAX_SAFE) if 'at' in query else None))
+                    if set(query)-{'after','limit'}:raise ValueError()
+                    reader=store.metric_details if resource=='metric-details' else store.tasks.history
+                    return self.send_json(200,reader(_int_query(query,'after',0,0,sentinel.MAX_SAFE),_int_query(query,'limit',100,1,100)))
                 if resource in {"snapshot", "snapshot-v2"}:
                     if set(query) - {"at"}: raise ValueError()
                     at = _int_query(query, "at", 0, 0, 9007199254740991) if "at" in query else None
@@ -464,10 +484,9 @@ def make_server(registry: Registry, port: int, *, max_requests=MAX_REQUESTS,
                                          parse_constant=lambda _: (_ for _ in ()).throw(ValueError("nonfinite JSON")))
                 except (ValueError, RecursionError):
                     return refuse(400, "malformed telemetry batch", "malformed_json", "parse")
-                rows = sentinel.norm(signal, payload, namespace)
-                store.ingest(rows)
+                changed = store.ingest_payload(signal, payload)
                 self.send_json(200, {})
-                tally.add(*(("records_received", "commit") if rows else ("no_record", "validate")), 200)
+                tally.add(*(("records_received", "commit") if changed else ("no_record", "validate")), 200)
             except KeyError:
                 self.send_json(404, {"error": "unknown namespace"})
             except native_evidence.Reject as error:

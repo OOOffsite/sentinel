@@ -248,13 +248,17 @@ class SharedSources(unittest.TestCase):
 
     def test_slow_header_connections_have_bounded_threads_and_timeout(self):
         project = self.project(False)
-        with patch.object(namespaces, 'REQUEST_TIMEOUT', .15), running(project, max_requests=1) as base:
+        accepted=threading.Event()
+        original=namespaces.NamespaceHTTPServer.process_request_thread
+        def started(server,*args):
+            accepted.set()
+            return original(server,*args)
+        with patch.object(namespaces,'REQUEST_TIMEOUT',1), patch.object(namespaces.NamespaceHTTPServer,'process_request_thread',started), running(project,max_requests=1) as base:
             address = ('127.0.0.1', int(base.rsplit(':', 1)[1]))
-            with socket.create_connection(address, timeout=1) as slow:
+            with socket.create_connection(address, timeout=3) as slow:
                 slow.sendall(b'GET /api/v1/namespaces HTTP/1.0\r\n')
-                time.sleep(.03)
+                self.assertTrue(accepted.wait(2))
                 self.assertEqual(fetch(base + '/api/v1/namespaces')[0], 503)
-                time.sleep(.2)
                 self.assertEqual(slow.recv(1), b'')
                 self.assertEqual(fetch(base + '/api/v1/namespaces')[0], 200)
 

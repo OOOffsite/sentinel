@@ -12,6 +12,7 @@ try:
     from . import hook_capture
     from . import config_epochs
     from . import binding_state
+    from . import task_evidence
 except ImportError:
     import native_evidence
     import web_entry as entry_ui
@@ -19,6 +20,7 @@ except ImportError:
     import hook_capture
     import config_epochs
     import binding_state
+    import task_evidence
 ROOT=Path(__file__).resolve().parents[1]
 TOKEN=re.compile(r'^[A-Za-z0-9._:-]{1,256}$')
 DEC=re.compile(r'^(0|[1-9][0-9]{0,19})$')
@@ -57,6 +59,7 @@ WEB_ROUTES={
     '/simulation.html':('simulation.html','text/html; charset=utf-8'),
     '/assets/sentinel-elements.js':('assets/sentinel-elements.js','text/javascript; charset=utf-8'),
     '/assets/live-adapter.js':('assets/live-adapter.js','text/javascript; charset=utf-8'),
+    '/assets/task-view.js':('assets/task-view.js','text/javascript; charset=utf-8'),
     '/assets/simulation-adapter.js':('assets/simulation-adapter.js','text/javascript; charset=utf-8'),
     '/assets/simulation-model.js':('assets/simulation-model.js','text/javascript; charset=utf-8'),
     '/assets/unh-overlay.js':('assets/unh-overlay.js','text/javascript; charset=utf-8'),
@@ -190,7 +193,7 @@ def validate_config(c):
 def load_config(path): return validate_config(json.loads(path.read_text()))
 
 class Store:
-    def __init__(self,path,config,evidence_config=None):
+    def __init__(self,path,config,evidence_config=None,task_config=None,metric_details=False):
         self.path=path; self.config=validate_config(json.loads(canon(config))); self.seats=roster_index(self.config['roster'])
         with self.db(_initialize=True) as c:
             c.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)'); c.execute('CREATE TABLE IF NOT EXISTS records (seq INTEGER PRIMARY KEY AUTOINCREMENT, identity TEXT UNIQUE NOT NULL,received_ns TEXT NOT NULL, record TEXT NOT NULL, kind TEXT NOT NULL, node TEXT, name TEXT NOT NULL,label TEXT NOT NULL, observed_ns TEXT NOT NULL)'); c.execute('CREATE INDEX IF NOT EXISTS record_series ON records(kind,node,name,label,seq)')
@@ -205,6 +208,16 @@ class Store:
             self._prepare_projection(c)
             self._prepare_admission(c)
         self.evidence=evidence_sources.EvidenceStore(path,evidence_config,self.config['project_id'],config_generation=self.config_generation)
+        self.tasks=None
+        if type(metric_details) is not bool:raise ValueError('invalid metric detail selection')
+        self.capture_metric_details=metric_details
+        if task_config is not None:
+            task_config=task_evidence.validate_config(task_config)
+            if task_config['project_id']!=self.config['project_id'] or task_config['namespace']!=self.config['namespace']:
+                raise ValueError('task scope differs from receiver')
+            self.tasks=task_evidence.TaskStore(path,task_config)
+        with self.db(write=True) as c:
+            c.execute('CREATE TABLE IF NOT EXISTS metric_detail_samples (seq INTEGER PRIMARY KEY AUTOINCREMENT, identity TEXT UNIQUE NOT NULL, received_ns TEXT NOT NULL, record TEXT NOT NULL)')
 
     def _prepare_projection(self,c):
         """Build internal indexes once, atomically with the existing config binding.
@@ -357,7 +370,18 @@ class Store:
     def roster(self):
         with self.db(): return json.loads(canon(self.config['roster']))
 
-    def ingest(self,rows):
+    def ingest_payload(self,signal,payload):
+        tasks=[]
+        if signal=='logs' and self.tasks is not None:
+            payload,tasks=task_evidence.split_task_logs(payload,self.tasks.config)
+        rows=norm(signal,payload,self.config['namespace'])
+        details=task_evidence.metric_details(signal,payload,self.config['namespace'],rows[0]['instance']) if self.capture_metric_details and rows and signal=='metrics' else []
+        self.ingest(rows,tasks=tasks,details=details)
+        return bool(rows or tasks)
+
+    def ingest(self,rows,*,tasks=(),details=()):
+        if tasks and self.tasks is None:raise ValueError('tasks not configured')
+        for task in tasks:task_evidence.validate_payload(task,self.tasks.config)
         received=str(time.time_ns())
         with self.db(write=True) as c:
             for row in rows:
@@ -368,6 +392,20 @@ class Store:
                     native_evidence.ingest(c,row,received,digest,canon)
                     continue
                 d=row['data']; c.execute('INSERT OR IGNORE INTO records(identity,received_ns,record,kind,node,name,label,observed_ns) VALUES(?,?,?,?,?,?,?,?)',(digest(row),received,canon(row),row['kind'],d.get('node_id'),row['name'],d.get('label',''),row['observed_ns']))
+            for task in tasks:
+                instance=self.tasks.config['instance_id']
+                prior=c.execute("SELECT value FROM meta WHERE key='instance'").fetchone()
+                if prior and prior[0]!=instance:raise native_evidence.Reject('instance_changed','commit')
+                c.execute("INSERT OR IGNORE INTO meta VALUES('instance',?)",(instance,))
+                self.tasks.ingest(task,_connection=c,_received_ns=received)
+            for detail in details:
+                c.execute('INSERT OR IGNORE INTO metric_detail_samples(identity,received_ns,record) VALUES(?,?,?)',(digest(detail),received,canon(detail)))
+
+    def metric_details(self,after=0,limit=100):
+        if type(after) is not int or after<0 or type(limit) is not int or not 1<=limit<=100:raise ValueError('invalid detail page')
+        with self.db() as c:rows=c.execute('SELECT seq,received_ns,record FROM metric_detail_samples WHERE seq>? ORDER BY seq LIMIT ?',(after,limit+1)).fetchall()
+        result=[{'seq':seq,'received_ns':received,**json.loads(raw)} for seq,received,raw in rows[:limit]]
+        return {'schema_version':'sentinel.metric-details-history/1','namespace':self.config['namespace'],'scope':'source_global','rows':result,'next_after':result[-1]['seq'] if result else after,'has_more':len(rows)>limit}
     def status(self):
         with self.db() as c:
             n,high,latest=c.execute('SELECT record_count,cursor,last_received_ns FROM sentinel_state WHERE id=1').fetchone()
@@ -667,6 +705,18 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None,evide
                     if body is None: return self.send(503,{'error':'packaged UI unavailable'})
                     return self.send(200,body,ctype,mock_connections=p.path=='/simulation.html')
                 if p.path=='/api/v2/events': return self.events()
+                if p.path in {'/api/v4/tasks','/api/v4/task-history','/api/v4/metric-details'}:
+                    store.check_generation()
+                    if (p.path=='/api/v4/metric-details' and not store.capture_metric_details) or (p.path!='/api/v4/metric-details' and store.tasks is None):
+                        return self.send(404,{'error':'not configured'})
+                    q=parse_qs(p.query,keep_blank_values=True,strict_parsing=True,max_num_fields=2)
+                    allowed={'at'} if p.path=='/api/v4/tasks' else {'after','limit'}
+                    if set(q)-allowed or any(len(v)!=1 or not re.fullmatch(r'0|[1-9][0-9]{0,15}',v[0]) for v in q.values()):raise ValueError()
+                    if p.path=='/api/v4/tasks':value=store.tasks.snapshot(int(q['at'][0]) if 'at' in q else None)
+                    else:
+                        reader=store.metric_details if p.path=='/api/v4/metric-details' else store.tasks.history
+                        value=reader(int(q.get('after',['0'])[0]),int(q.get('limit',['100'])[0]))
+                    return self.send(200,value)
                 if p.path=='/api/v3/coverage':
                     if p.query:raise ValueError()
                     return self.send(200,store.coverage(epoch,module_version))
@@ -717,9 +767,9 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None,evide
                 raw=self.rfile.read(size)
                 try: payload=json.loads(raw)
                 except (ValueError,RecursionError): raise native_evidence.Reject('malformed_json','parse') from None
-                rows=norm(self.path.split('/')[-1],payload,store.config['namespace']); store.ingest(rows)
+                changed=store.ingest_payload(self.path.split('/')[-1],payload)
                 self.send(200,{})
-                return tally.add(*(('records_received','commit') if rows else ('no_record','validate')),200)
+                return tally.add(*(('records_received','commit') if changed else ('no_record','validate')),200)
             except native_evidence.Reject as reason: return self.refuse(400,invalid,reason.code,reason.stage)
             except (ValueError,KeyError,TypeError,AttributeError,OverflowError,RecursionError): return self.refuse(400,invalid,'invalid_batch','validate')
             except sqlite3.Error: return self.refuse(503,'journal unavailable','journal_unavailable','commit')
@@ -736,6 +786,8 @@ def main():
     i=sub.add_parser('init'); i.add_argument('--config',type=Path,required=True); i.add_argument('--namespace',required=True); i.add_argument('--ttl',type=int,default=90); i.add_argument('--project-id',required=True); i.add_argument('--title',required=True); i.add_argument('--roster',type=Path,required=True)
     b=sub.add_parser('bind'); b.add_argument('--config',type=Path,required=True); b.add_argument('--node',required=True); b.add_argument('--seat',required=True)
     s=sub.add_parser('serve'); s.add_argument('--config',type=Path,required=True); s.add_argument('--db',type=Path,required=True); s.add_argument('--port',type=int,default=8766); s.add_argument('--unh-overlay',action='store_true',help='Opt in to the shared loopback UNH overlay (4788) for this configured project; off by default')
+    s.add_argument('--task-config',type=Path,help='Explicit reviewed project task roots and source identity; off by default')
+    s.add_argument('--metric-details',action='store_true',help='Retain pinned histogram and failure dimensions; daemon-wide metadata')
     s.add_argument('--public-origin',type=local_public_origin,help='Explicit loopback HTTP origin for local port forwarding, e.g. http://127.0.0.1:8772; never trusts forwarded headers')
     s.add_argument('--web-entry',type=Path,help='Explicit project-owned HTML entry created by materialize-entry; assets remain packaged')
     s.add_argument('--evidence-config',type=Path,help='Explicit optional project-bound source configuration; absent means no source collection or v3 evidence/events (coverage remains available)')
@@ -828,5 +880,6 @@ def main():
         except (OSError,ValueError,TypeError):p.error('invalid project-bound evidence configuration')
         try:validate_hook_directory(a.hook_dir,config)
         except (OSError,ValueError,TypeError):p.error('invalid project-bound hook directory')
-        a.db.parent.mkdir(parents=True,exist_ok=True); server(Store(a.db,config,evidence_config),a.port,unh_overlay=a.unh_overlay,public_origin=a.public_origin,live_entry=live_entry,hook_directory=a.hook_dir)
+        task_config=task_evidence.validate_config(json.loads(a.task_config.read_text(),object_pairs_hook=native_evidence.strict_object)) if a.task_config else None
+        a.db.parent.mkdir(parents=True,exist_ok=True); server(Store(a.db,config,evidence_config,task_config,a.metric_details),a.port,unh_overlay=a.unh_overlay,public_origin=a.public_origin,live_entry=live_entry,hook_directory=a.hook_dir)
 if __name__=='__main__': main()

@@ -193,3 +193,5 @@ sentinel-shell .footer-controls .icon-link:focus-visible{outline:2px solid var(-
 @media(max-width:760px){
  .sentinel-unh-mounted sentinel-shell .control-footer{padding-right:10px;padding-bottom:76px}
 }
+
+.task-evidence{margin:12px 18px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:7px}.task-evidence h2{margin:0 0 12px;font:600 13px var(--mono)}.task-evidence p{color:var(--muted);line-height:1.6}.task-evidence form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.task-evidence input{width:10ch;padding:7px;background:var(--bg);border:1px solid var(--line)}.task-table{overflow-x:auto;margin-top:12px}.task-table table{border-collapse:collapse;width:100%;font:12px/1.6 var(--mono)}.task-table th,.task-table td{text-align:left;padding:10px;border-bottom:1px solid var(--line);max-width:36ch;overflow-wrap:anywhere}.task-table th{color:var(--muted)}@media(max-width:560px){.task-evidence{margin:10px;padding:12px}.task-table table{min-width:620px}}
