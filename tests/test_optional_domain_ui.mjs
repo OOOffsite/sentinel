@@ -88,3 +88,21 @@ test('disposing both panels aborts pending reads and ignores late replies',async
  h.reply(0,fleet);h.reply(1,recovery);await settle();
  assert.equal(h.root.children.length,0);
 });
+
+test('historical recovery labels receipt-time freshness and clears the label on follow',async()=>{
+ const h=harness();
+ try{
+  h.reply(0,fleet);h.reply(1,recovery);await settle();
+  const panel=h.root.children[1],receipt={phase:'assessment',outcome:'eligible',freshness:'fresh',reconciliation:'matched'};
+  const observed={...recovery,state:'available',revision:7,continuity:'continuous',
+   payload:{project_id:identity.project_id,services:[{service_id:'api',receipt}]}};
+  find(panel,'input')[0].value='7';find(panel,'form')[0].emit('submit');
+  h.reply(2,observed);await settle();
+  assert.match(panel.textContent,/historical|replay/i);
+  assert.match(panel.textContent,/freshness.*receipt|receipt.*freshness/i);
+  find(panel,'button').find(button=>button.textContent==='Follow current').emit('click');
+  h.reply(3,{...observed,revision:8});await settle();
+  assert.doesNotMatch(panel.textContent,/historical|replay/i);
+  assert.match(panel.textContent,/Recovery revision 8/);
+ }finally{h.destroy();}
+});

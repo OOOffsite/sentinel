@@ -1,5 +1,5 @@
 """Synthetic optional-domain integration; no consumer journals or live sources."""
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import json
 from pathlib import Path
 import sqlite3
@@ -223,6 +223,55 @@ class OptionalDomains(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertEqual(value['project_id'], CFG['project_id'])
             self.assertEqual(self.read(base, '/api/v4/namespaces/second/archive')[0], 404)
+
+    def test_binding_preview_accepts_legacy_journal_without_projection_table(self):
+        import config_epochs
+        legacy = self.root / 'pre-projection.sqlite3'
+        config = self.root / 'legacy-config.json'
+        config.write_text(json.dumps(CFG))
+        with closing(sqlite3.connect(legacy)) as connection, connection:
+            connection.execute('CREATE TABLE meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)')
+            connection.execute('INSERT INTO meta VALUES(?,?)', ('config', s.digest(CFG)))
+            connection.execute('CREATE TABLE records (seq INTEGER PRIMARY KEY AUTOINCREMENT, identity TEXT UNIQUE NOT NULL,received_ns TEXT NOT NULL,record TEXT NOT NULL,kind TEXT NOT NULL,node TEXT,name TEXT NOT NULL,label TEXT NOT NULL,observed_ns TEXT NOT NULL)')
+            row = s.norm('logs', log(NOW - 1), NAMESPACE)[0]
+            connection.execute('INSERT INTO records VALUES(?,?,?,?,?,?,?,?,?)',
+                               (7, s.digest(row), str(NOW), s.canon(row), row['kind'], None,
+                                row['name'], '', row['observed_ns']))
+        before = legacy.read_bytes()
+        operation = self.root / 'legacy-operation'
+        plan = config_epochs.preview(legacy, config, {}, operation)
+        self.assertEqual(plan['expected_generation'], 0)
+        self.assertEqual(plan['start_seq'], 8)
+        self.assertEqual(plan['new_config']['bindings'], {})
+        self.assertEqual(legacy.read_bytes(), before)
+        self.assertFalse(operation.exists())
+        with closing(sqlite3.connect(legacy)) as connection:
+            self.assertIsNone(connection.execute("SELECT name FROM sqlite_master WHERE name='sentinel_state'").fetchone())
+
+    def test_interrupted_migration_keeps_original_fleet_admission_custody(self):
+        try:
+            import tiered_archive as archive
+            import duckdb  # noqa: F401
+        except ImportError:
+            self.skipTest('install archive extra')
+        # The source deliberately predates fleet adoption. The staging receipt,
+        # rather than an existing fleet table, must pin the new admission policy.
+        plain = s.Store(self.root / 'before-fleet.sqlite3', CFG)
+        destination = self.root / 'fleet-migration'
+        declared = declared_fleet()
+        with patch.object(archive.sentinel, 'Store', side_effect=RuntimeError('fixture interruption before initialization')):
+            with self.assertRaisesRegex(RuntimeError, 'before initialization'):
+                archive.migrate(plain.path, destination, CFG, fleet_config=declared, offline=True)
+        stage = destination.with_name('.' + destination.name + '.archive-migration')
+        self.assertTrue((stage / 'migration.json').is_file())
+        self.assertFalse((stage / 'initialized.json').exists())
+        changed = {**declared, 'skill_ids': []}
+        with self.assertRaisesRegex(archive.ArchiveUnavailable, 'staging ownership mismatch'):
+            archive.migrate(plain.path, destination, CFG, fleet_config=changed, offline=True)
+        self.assertFalse(destination.exists())
+        resumed = archive.migrate(plain.path, destination, CFG, fleet_config=declared, offline=True)
+        self.assertEqual(resumed.fleet.config, s.fleet_evidence.validate_config(declared))
+        self.assertIsNone(s.Store(plain.path, CFG).fleet)
 
 
 if __name__ == '__main__':
