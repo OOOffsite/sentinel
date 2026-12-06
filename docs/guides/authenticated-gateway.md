@@ -14,7 +14,7 @@ its contracts are unchanged.
 ## Prepare the owned configuration
 
 Install the optional `remote` dependencies in the selected project environment.
-The qualified source uses Authlib 1.9.11, Starlette 0.52.1, HTTPX 0.29.0 and
+The qualified source uses Authlib 1.9.11, Starlette 0.52.1, HTTPX2 2.18.0 and
 Uvicorn 0.55.0. These are optional dependencies; the core stays standard-library
 only. Authlib implements OIDC, including signing-key validation, state, nonce,
 authorization code exchange and PKCE S256. This application is an OAuth client,
@@ -104,8 +104,9 @@ through the approved operator secret store; never use an OpenRig daemon token,
 browser cookie or Google token.
 
 A producer grant binds exactly one namespace, one immutable exporter instance
-and allowed log/metric signals. Before proxying, the gateway validates the
-existing OTLP normalization contract and every normalized source instance.
+and allowed log/metric signals. Before proxying, the gateway validates every
+OTLP resource's namespace, service and source instance. The backend remains the
+authority for each scope's schema and project/task membership.
 Producer credentials cannot read; browser and reader identities cannot ingest.
 The compatible destinations are:
 

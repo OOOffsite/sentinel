@@ -21,7 +21,7 @@ import secrets
 import time
 from urllib.parse import parse_qs, urlsplit
 
-import httpx
+import httpx2 as httpx
 from authlib.integrations.starlette_client import OAuth
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -44,9 +44,9 @@ READS = {
     "v1": {"status", "roster", "snapshot", "history", "events", "project-view"},
     "v2": {"snapshot", "intake", "events"},
     "v3": {"coverage", "evidence", "hooks", "events"},
-    "v4": {"tasks"},
+    "v4": {"tasks", "task-history", "metric-details"},
 }
-PROJECT_READS = {("v1", "roster"), ("v1", "project-view"), ("v3", "evidence"), ("v3", "hooks"), ("v4", "tasks")}
+PROJECT_READS = {("v1", "roster"), ("v1", "project-view"), ("v3", "evidence"), ("v3", "hooks"), ("v4", "tasks"), ("v4", "task-history")}
 LOG = logging.getLogger("sentinel.gateway.audit")
 
 
@@ -189,9 +189,11 @@ class Boundary:
                    or any(k == b"forwarded" or k.startswith(b"x-forwarded-") for k in names)
                    or b"%" in scope.get("raw_path", b"") or len(scope.get("query_string", b"")) > 2048)
         if invalid:
+            LOG.info("request_denied action=transport status=403")
             return await JSONResponse({"error": "invalid transport boundary"}, 403)(scope, receive, send)
         origin = dict(headers).get(b"origin")
         if origin is not None and origin.decode("latin1") != g.config["public_origin"]:
+            LOG.info("request_denied action=origin status=403")
             return await JSONResponse({"error": "origin denied"}, 403)(scope, receive, send)
         now = time.monotonic(); peer = str(scope.get("client", ("unknown",))[0])[:128]
         if len(self.rates) > 4096:
@@ -209,6 +211,8 @@ class Boundary:
             nonlocal started
             if message["type"] == "http.response.start":
                 started = True
+                if message["status"] >= 400:
+                    LOG.info("request_denied action=%s status=%s", "read" if scope["method"] == "GET" else "write", message["status"])
                 retained = [(k, v) for k, v in message.get("headers", []) if k not in {b"cache-control", b"referrer-policy", b"strict-transport-security", b"x-content-type-options", b"x-frame-options"}]
                 retained.extend([(b"cache-control", b"no-store"), (b"referrer-policy", b"no-referrer"),
                                  (b"strict-transport-security", b"max-age=31536000"), (b"x-content-type-options", b"nosniff"), (b"x-frame-options", b"DENY")])
@@ -276,6 +280,15 @@ class Gateway:
 
     def denied(self, status=403):
         return JSONResponse({"error": "access denied"}, status)
+
+    def unchanged_access(self, request, original, namespace=None, daemon=False):
+        policy, current = self.principal(request, touch=False)
+        if not current or current["key"] != original["key"] or current["kind"] != original["kind"]:
+            return False
+        if namespace is None:
+            return (current["namespaces"] == original["namespaces"]
+                    and current["daemon_namespaces"] == original["daemon_namespaces"])
+        return policy.permits(current, namespace, "read", daemon=daemon)
 
     async def body(self, request):
         if request.headers.get("transfer-encoding") or request.headers.get("content-encoding", "identity") != "identity":
@@ -364,6 +377,7 @@ class Gateway:
             return self.page("Sign in", "<p>Sign in to see the projects you can access.</p><ul>" + links + "</ul>")
         if principal["kind"] == "producer": return self.denied()
         entries = await self.registry(principal)
+        if not self.unchanged_access(request, principal): return self.denied()
         links = "".join("<li><a href='/view/" + entry["id"] + "'>" + html.escape(entry["display_name"]) + "</a></li>" for entry in entries["namespaces"])
         _, row = self.session(request)
         csrf = html.escape(row["data"]["csrf"]) if row else ""
@@ -416,6 +430,7 @@ class Gateway:
         policy, principal = self.principal(request)
         if not SLUG.fullmatch(namespace) or not policy.permits(principal, namespace, "read"): return self.denied()
         projection = await self.project_view(namespace)
+        if not self.unchanged_access(request, principal, namespace): return self.denied()
         rows = "".join("<tr>" + "".join("<td>" + html.escape(str(row[key])) + "</td>" for key in ("seat", "presence", "activity", "needs_input", "sample_ns")) + "</tr>" for row in projection["seats"])
         return self.page(namespace, "<nav><a href='/'>Projects</a> · <a href='/view/" + namespace + "'>Refresh</a></nav>"
             + "<p>Project-bound seat observations. Missing or stale source evidence remains unknown.</p>"
@@ -499,7 +514,9 @@ class Gateway:
         if principal is None: return self.denied(401)
         if path == "/api/v1/namespaces" and request.method == "GET" and not request.query_params:
             if principal["kind"] == "producer": return self.denied()
-            return JSONResponse(await self.registry(principal))
+            value = await self.registry(principal)
+            if not self.unchanged_access(request, principal): return self.denied()
+            return JSONResponse(value)
         parts = path.split("/")
         if request.method == "GET" and len(parts) == 6 and parts[:2] == ["", "api"] and parts[3] == "namespaces" and parts[2] in READS and parts[5] in READS[parts[2]] and SLUG.fullmatch(parts[4]):
             version, namespace, resource = parts[2], parts[4], parts[5]
@@ -507,7 +524,9 @@ class Gateway:
             if not policy.permits(principal, namespace, "read", daemon=daemon): return self.denied()
             if resource == "project-view":
                 if request.query_params: return JSONResponse({"error": "invalid query"}, 400)
-                return JSONResponse(await self.project_view(namespace))
+                value = await self.project_view(namespace)
+                if not self.unchanged_access(request, principal, namespace): return self.denied()
+                return JSONResponse(value)
             suffix = ("?" + request.url.query) if request.url.query else ""
             if resource == "events": return await self.stream(request, path + suffix, namespace, daemon)
             value = await self.backend(path + suffix)
@@ -522,8 +541,13 @@ class Gateway:
             content = await self.body(request)
             try:
                 payload = json.loads(content, object_pairs_hook=policy_module.strict_object)
-                rows = sentinel.norm(signal, payload, namespace)
-                if not rows or any(row["instance"] != principal["source_instance"] for row in rows): return self.denied()
+                resources = payload.get("resourceMetrics" if signal == "metrics" else "resourceLogs")
+                if not isinstance(resources, list) or not 1 <= len(resources) <= 128: raise ValueError("invalid resource list")
+                # Authenticate resources for every separately versioned scope. The
+                # backend remains authority for body contracts and task membership.
+                for resource in resources:
+                    if not isinstance(resource, dict) or sentinel.res_identity(resource, namespace) != principal["source_instance"]:
+                        return self.denied()
             except (ValueError, TypeError, KeyError, RecursionError):
                 return JSONResponse({"error": "invalid source envelope"}, 400)
             policy, current = self.principal(request, touch=False)

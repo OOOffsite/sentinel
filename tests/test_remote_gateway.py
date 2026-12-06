@@ -15,7 +15,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools import access_policy as access
 from tools import remote_gateway as remote
-import httpx
+import httpx2 as httpx
 from joserfc import jwt
 from joserfc.jwk import RSAKey
 from starlette.testclient import TestClient
@@ -259,6 +259,38 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/v1/namespaces/beta/roster", headers=self.bearer()).status_code, 403)
         self.assertEqual(self.backend_calls, [])
         self.assertEqual(self.client.get("/api/v1/namespaces/alpha/project-view?url=https://evil", headers=self.bearer()).status_code, 400)
+
+    def test_revocation_during_backend_read_blocks_every_project_surface(self):
+        gateway = self.app.state.gateway
+        original = gateway.backend
+        for route in ("/api/v1/namespaces", "/api/v1/namespaces/alpha/project-view", "/view/alpha", "/"):
+            value = policy(); value["revision"] = gateway.policy.revision + 1
+            self.path.write_text(json.dumps(value)); gateway.policy.load()
+            revoked = False
+            async def delayed(path, **kwargs):
+                nonlocal revoked
+                result = await original(path, **kwargs)
+                await asyncio.sleep(0.01)
+                if not revoked:
+                    update = copy.deepcopy(value); update["revision"] += 1; update["credentials"][0]["revoked"] = True
+                    self.path.write_text(json.dumps(update)); revoked = True
+                return result
+            gateway.backend = delayed
+            with self.subTest(route=route):
+                response = self.client.get(route, headers=self.bearer())
+                self.assertEqual(response.status_code, 403)
+                self.assertNotIn("node-a", response.text)
+        gateway.backend = original
+
+    def test_new_scope_resource_binding_and_audit_without_secret(self):
+        envelope = sample(); envelope["resourceMetrics"][0]["scopeMetrics"][0]["scope"] = {"name": "new.reviewed.scope", "version": "1"}
+        # Gateway checks the authenticated resource boundary; backend decides whether
+        # a separately versioned scope is supported and has authoritative membership.
+        self.assertEqual(self.client.post("/namespaces/alpha/v1/metrics", json=envelope, headers=self.bearer(PRODUCER)).status_code, 200)
+        with self.assertLogs("sentinel.gateway.audit", level="INFO") as logs:
+            self.client.get("/api/v1/namespaces/beta/roster", headers=self.bearer())
+        self.assertIn("status=403", " ".join(logs.output))
+        self.assertNotIn(READER, " ".join(logs.output))
 
 
 class StreamTests(unittest.IsolatedAsyncioTestCase):
