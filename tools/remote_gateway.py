@@ -228,7 +228,7 @@ class Boundary:
 
 
 class Gateway:
-    def __init__(self, config, *, backend_transport=None, oidc_transport=None, clock=time.time):
+    def __init__(self, config, *, backend_transport=None, oidc_transport=None, clock=time.time, configure_oidc=True):
         self.config = validate_config(config); self.limits = self.config["limits"]
         self.providers = {p["id"]: p for p in self.config["providers"]}
         self.policy = policy_module.PolicyFile(self.config["policy_file"], self.providers)
@@ -238,6 +238,8 @@ class Gateway:
         self.client = httpx.AsyncClient(base_url=self.config["backend_url"], timeout=timeout, limits=limits, trust_env=False, follow_redirects=False,
                                       transport=BoundedTransport(backend_transport or httpx.AsyncHTTPTransport(limits=limits), self.limits["response_bytes"]))
         self.oauth = OAuth()
+        if not configure_oidc:
+            return
         for name, provider in self.providers.items():
             secret = os.environ.get(provider["client_secret_env"])
             if not secret or len(secret) > 4096:
@@ -439,11 +441,44 @@ class Gateway:
             + "<p>Daemon-wide queue, unbound identities, native health and transport are excluded from this view.</p>"
             + "<p><a href='/api/v3/namespaces/" + namespace + "/evidence'>Independent evidence</a> · <a href='/api/v3/namespaces/" + namespace + "/hooks'>Hook evidence</a> · <a href='/api/v4/namespaces/" + namespace + "/tasks'>Scoped tasks</a></p>")
 
+    async def task_view(self, namespace, resource="tasks", query=""):
+        """Explicit root-bound projection: rig events/tenures never escape."""
+        if not SLUG.fullmatch(namespace) or resource not in {"tasks", "task-history"}:
+            raise ValueError("invalid task projection")
+        source = await self.backend("/api/v4/namespaces/" + namespace + "/" + resource + query)
+        if not isinstance(source, dict) or source.get("namespace") != namespace:
+            raise ValueError("invalid task projection")
+        def fields(row, names):
+            if not isinstance(row, dict): raise ValueError("invalid task projection")
+            return {key: row[key] for key in names.split()}
+        def payload(row):
+            if row is None: return None
+            if row.get("schema_version") != "sentinel.task-evidence/1" or row.get("namespace") != namespace:
+                raise ValueError("invalid task projection")
+            result = fields(row, "project_id namespace observed_ns state reasons roots")
+            result["tasks"] = [fields(task, "id root_id handed_off_from owner_address state created_ns updated_ns claimed_ns proof_status") for task in row["tasks"]]
+            result["transitions"] = fields(row["transitions"], "state reason pages has_more")
+            result["transitions"]["rows"] = [fields(transition, "id qitem_id state actor_address identity_provenance closure_reason closure_target_id recorded_ns") for transition in row["transitions"]["rows"]]
+            return result
+        result = fields(source, "project_id namespace scope_revision")
+        result["excluded_domains"] = ["rig_events", "rig_tenures"]
+        if resource == "tasks":
+            if source.get("schema_version") != "sentinel.task-evidence-snapshot/1": raise ValueError("invalid task projection")
+            result.update(fields(source, "revision received_ns admission state"))
+            result.update(schema_version="sentinel.project-task-view/1", payload=payload(source["payload"]))
+        else:
+            if source.get("schema_version") != "sentinel.task-evidence-history/1": raise ValueError("invalid task projection")
+            result.update(fields(source, "next_after has_more"))
+            result.update(schema_version="sentinel.project-task-history/1", rows=[dict(fields(row, "revision received_ns admission"), payload=payload(row["payload"])) for row in source["rows"]])
+        return result
+
     async def admin(self, request):
         policy, principal = self.principal(request)
         if principal is None or principal["kind"] != "human" or not principal["admin"]: return self.denied()
         if request.method == "POST":
             form = parse_qs((await self.body(request)).decode("utf-8"), max_num_fields=3, strict_parsing=True)
+            policy, principal = self.principal(request, touch=False)
+            if principal is None or principal["kind"] != "human" or not principal["admin"]: return self.denied()
             if set(form) != {"csrf", "revision", "policy"} or any(len(v) != 1 for v in form.values()) or not self.csrf(request, form["csrf"][0]): return self.denied()
             try:
                 value = json.loads(form["policy"][0], object_pairs_hook=policy_module.strict_object)
@@ -521,6 +556,8 @@ class Gateway:
         if request.method == "GET" and len(parts) == 6 and parts[:2] == ["", "api"] and parts[3] == "namespaces" and parts[2] in READS and parts[5] in READS[parts[2]] and SLUG.fullmatch(parts[4]):
             version, namespace, resource = parts[2], parts[4], parts[5]
             daemon = (version, resource) not in PROJECT_READS
+            if version == "v4" and resource in {"tasks", "task-history"} and namespace in principal["daemon_namespaces"]:
+                daemon = True
             if not policy.permits(principal, namespace, "read", daemon=daemon): return self.denied()
             if resource == "project-view":
                 if request.query_params: return JSONResponse({"error": "invalid query"}, 400)
@@ -529,7 +566,10 @@ class Gateway:
                 return JSONResponse(value)
             suffix = ("?" + request.url.query) if request.url.query else ""
             if resource == "events": return await self.stream(request, path + suffix, namespace, daemon)
-            value = await self.backend(path + suffix)
+            if version == "v4" and resource in {"tasks", "task-history"} and namespace not in principal["daemon_namespaces"]:
+                value = await self.task_view(namespace, resource, suffix)
+            else:
+                value = await self.backend(path + suffix)
             policy, principal = self.principal(request, touch=False)
             if not policy.permits(principal, namespace, "read", daemon=daemon): return self.denied()
             return JSONResponse(value)

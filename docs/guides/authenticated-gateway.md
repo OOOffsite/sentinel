@@ -95,6 +95,14 @@ required; a successful gateway request does not establish source completeness,
 mission acceptance or a valid owner witness. Namespace enumeration is filtered
 for every caller. Registry responses omit private configuration digests.
 
+For project-only callers, `/api/v4/namespaces/ID/tasks` and `task-history`
+return the distinct `sentinel.project-task-view/1` and
+`sentinel.project-task-history/1` schemas. They select only project roots, tasks
+and transitions; rig-wide events and tenures are explicitly excluded. Source
+and receipt time, revision, and partial/stale state remain visible. A caller
+with the separate daemon grant receives the original full task evidence schema.
+Revocation is checked after backend reads before either form is released.
+
 ## Producer and reader credentials
 
 Machine access uses independent high-entropy opaque values (at least 32 random
@@ -117,9 +125,9 @@ Authorization: Bearer <private producer value>
 ```
 
 Reader credentials use explicit namespace/daemon grants and cannot write. These
-credentials support the gateway HTTP read API; they do not by themselves
-constitute a standards-qualified remote MCP OAuth server. Preserve local stdio
-MCP until that separately implemented protocol has its own client qualification.
+credentials support the gateway HTTP read API. The separate
+[remote MCP server](remote-mcp.md) requires external OAuth access tokens and
+does not accept these gateway credentials. Local stdio MCP stays independent.
 
 ## Run through existing lifecycle ownership
 

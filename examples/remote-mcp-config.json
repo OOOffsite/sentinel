@@ -1,0 +1,8 @@
+{
+  "schema_version": "sentinel.remote-mcp-config/1",
+  "provider": "example-org",
+  "resource_url": "https://sentinel.example.net/mcp",
+  "introspection_endpoint": "https://identity.example.net/realms/example-org/protocol/openid-connect/token/introspect",
+  "client_id": "sentinel-resource-server",
+  "client_secret_env": "SENTINEL_MCP_INTROSPECTION_SECRET"
+}

@@ -23,6 +23,18 @@ from starlette.testclient import TestClient
 READER = "r" * 43
 PRODUCER = "p" * 43
 OWNER = "o" * 43
+FOREIGN = "foreign-rig-event-marker"
+
+
+def task_snapshot():
+    transition = {"state": "available", "reason": "history_unknown", "pages": 1, "has_more": False, "rows": []}
+    task = {"id": "root-a", "root_id": "root-a", "handed_off_from": None, "owner_address": None, "state": "pending",
+            "created_ns": None, "updated_ns": None, "claimed_ns": None, "proof_status": "unsupported_by_compact_source"}
+    return {"schema_version": "sentinel.task-evidence-snapshot/1", "project_id": "alpha-project", "namespace": "alpha",
+            "scope_revision": "a" * 64, "revision": 2, "received_ns": "100", "admission": "current", "state": "available",
+            "payload": {"schema_version": "sentinel.task-evidence/1", "project_id": "alpha-project", "namespace": "alpha",
+                "observed_ns": "99", "roots": ["root-a"], "tasks": [task], "state": "available", "reasons": [],
+                "events": {"rows": [{"text": FOREIGN}]}, "tenures": {"rows": [{"text": FOREIGN}]}, "transitions": transition}}
 
 
 def credential(name, secret, kind="reader", daemon=False):
@@ -161,6 +173,58 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(self.client.get("/view/beta").status_code, 403)
         data = self.app.state.gateway.sessions.records
         self.assertNotIn("test-not-retained", repr(data)); self.assertNotIn("id_token", repr(data))
+
+    def test_task_projection_excludes_rig_history_and_raw_requires_daemon(self):
+        original = self.app.state.gateway.backend
+        async def tasks(path, **kwargs):
+            if path.endswith("/tasks"): return task_snapshot()
+            if path.endswith("/task-history"):
+                snap = task_snapshot()
+                return dict({key: snap[key] for key in ("project_id", "namespace", "scope_revision")},
+                    schema_version="sentinel.task-evidence-history/1", next_after=2, has_more=False,
+                    rows=[{key: snap[key] for key in ("revision", "received_ns", "admission", "payload")}])
+            return await original(path, **kwargs)
+        self.app.state.gateway.backend = tasks
+        for resource, schema in (("tasks", "project-task-view"), ("task-history", "project-task-history")):
+            response = self.client.get("/api/v4/namespaces/alpha/" + resource, headers=self.bearer())
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()["schema_version"], "sentinel." + schema + "/1")
+            self.assertNotIn(FOREIGN, response.text)
+            self.assertIn("root-a", response.text)
+            import jsonschema
+            contract = json.loads((Path(__file__).resolve().parents[1] / "contracts" / (schema + ".schema.json")).read_text())
+            jsonschema.validate(response.json(), contract)
+            raw = self.client.get("/api/v4/namespaces/alpha/" + resource, headers=self.bearer(OWNER))
+            self.assertIn(FOREIGN, raw.text)
+        async def revoke_daemon(path, **kwargs):
+            result = await tasks(path, **kwargs)
+            value = json.loads(self.path.read_text()); value["revision"] += 1
+            value["credentials"][2]["daemon_namespaces"] = []
+            self.path.write_text(json.dumps(value))
+            return result
+        self.app.state.gateway.backend = revoke_daemon
+        response = self.client.get("/api/v4/namespaces/alpha/tasks", headers=self.bearer(OWNER))
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn(FOREIGN, response.text)
+
+    def test_admin_revoked_while_reading_body_cannot_restore_self(self):
+        response, _ = self.login(); self.assertEqual(response.status_code, 303)
+        gate = self.app.state.gateway
+        row = next(r for r in gate.sessions.records.values() if "identity" in r["data"])
+        original = gate.body
+        async def revoke_during_body(request):
+            content = await original(request)
+            changed = policy(); changed["revision"] = 2
+            changed["users"].append(dict(changed["users"][0], subject="second-admin"))
+            changed["users"][0]["admin"] = False
+            self.path.write_text(json.dumps(changed))
+            return content
+        gate.body = revoke_during_body
+        proposed = policy(); proposed["revision"] = 3
+        response = self.client.post("/auth/admin", data={"csrf": row["data"]["csrf"], "revision": "2", "policy": json.dumps(proposed)},
+                                    headers={"Origin": self.config["public_origin"]})
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(json.loads(self.path.read_text())["users"][0]["admin"])
 
     def test_oidc_wrong_issuer_audience_nonce_expiry_and_subject(self):
         for claim in ("iss", "aud", "nonce", "exp", "sub"):
