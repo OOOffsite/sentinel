@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,rmSync,realpathSync,writeFileSync,chmodSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -24,6 +25,16 @@ test('endpoint transition preserves salt/instance/cursors and original bytes; co
   const after=f.u.readCheckpoint(f.u.normalizeConfig(f.next));
   for(const key of ['hmacSalt','instanceId','cursor','queue','seats','source','ledger','coverage','metricsStartUnixNano'])assert.deepEqual(after[key],f.state[key],key);
   assert.deepEqual(readFileSync(f.old.checkpointPath),before);
+ }finally{f.close();}
+});
+test('new epoch cannot smuggle original identity through a rehashed plan', {skip:!available},async()=>{
+ const f=await fixture();try{
+  const op=join(f.dir,'operation');prepare(f.u,f.old,{...f.next,rigs:['different']},op,{stoppedWriters:true,mode:'new-epoch'});
+  const candidate=JSON.parse(readFileSync(join(op,'candidate.checkpoint.json')));
+  candidate.instanceId=f.state.instanceId;
+  const bytes=JSON.stringify(candidate,null,2)+'\n';writeFileSync(join(op,'candidate.checkpoint.json'),bytes);
+  const plan=JSON.parse(readFileSync(join(op,'plan.json')));plan.candidate_sha256=createHash('sha256').update(bytes).digest('hex');writeFileSync(join(op,'plan.json'),JSON.stringify(plan));
+  assert.throws(()=>commit(f.u,op,{stoppedWriters:true,receiverHistoryReady:true}),/reuses prior identity/);
  }finally{f.close();}
 });
 test('scope change refuses old cursor reuse; explicit new epoch retains old checkpoint', {skip:!available},async()=>{

@@ -4,7 +4,7 @@
 import http from 'node:http';
 import https from 'node:https';
 import {syncBuiltinESMExports} from 'node:module';
-import {lstatSync,readFileSync,realpathSync} from 'node:fs';
+import {constants,closeSync,fstatSync,lstatSync,openSync,readFileSync,realpathSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -19,7 +19,10 @@ function privateFile(path,max=65536){
  if(typeof path!=='string'||resolve(path)!==path||realpathSync(path)!==path)bad();
  const st=lstatSync(path);
  if(!st.isFile()||st.nlink!==1||(st.mode&0o777)!==0o600||st.size>max||(process.getuid&&st.uid!==process.getuid()))bad();
- const body=readFileSync(path);if(body.length>max)bad();return body;
+ const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW);
+ try{const opened=fstatSync(fd);if(opened.dev!==st.dev||opened.ino!==st.ino||opened.nlink!==1)bad();
+  const body=readFileSync(fd),after=fstatSync(fd);if(body.length>max||after.size!==opened.size||after.mtimeMs!==opened.mtimeMs||after.ctimeMs!==opened.ctimeMs)bad();return body;
+ }finally{closeSync(fd);}
 }
 function cleanUrl(value){
  const u=new URL(value);
@@ -88,7 +91,7 @@ export async function main(args=process.argv.slice(2)){
  if(createHash('sha256').update(readFileSync(upstreamPath)).digest('hex')!==PIN)throw new Error('pinned upstream mismatch');
  const upstream=await import(pathToFileURL(upstreamPath).href);
  const native=[];for(let i=0;i<wrapperArgs.length;i++){
-  if(['--upstream','--evidence-config','--identity-receipt','--task-config'].includes(wrapperArgs[i]))i++;
+  if(['--upstream','--evidence-config','--identity-receipt','--task-config','--task-state'].includes(wrapperArgs[i]))i++;
   else native.push(wrapperArgs[i]);
  }
  const options=upstream.parseExporterArgs(native);

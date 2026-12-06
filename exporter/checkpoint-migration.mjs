@@ -1,6 +1,6 @@
 /** Offline exporter transitions. Always produce a new checkpoint; preserve the old one. */
 import {createHash,randomUUID} from 'node:crypto';
-import {constants,closeSync,fsyncSync,lstatSync,mkdirSync,openSync,readFileSync,realpathSync,writeSync,linkSync,unlinkSync} from 'node:fs';
+import {constants,closeSync,fsyncSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,realpathSync,writeSync,linkSync,unlinkSync} from 'node:fs';
 import {dirname,resolve,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
@@ -12,7 +12,10 @@ const fail=message=>{throw new Error(message);};
 function read(path){
  if(typeof path!=='string'||resolve(path)!==path||realpathSync(path)!==path)fail('require canonical absolute file');
  const st=lstatSync(path);if(!st.isFile()||st.nlink!==1||st.size>MAX||(st.mode&0o077)||(process.getuid&&st.uid!==process.getuid()))fail('require private unaliased owned file');
- const data=readFileSync(path);if(data.length>MAX)fail('checkpoint exceeds bound');return data;
+ const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW);
+ try{const opened=fstatSync(fd);if(opened.dev!==st.dev||opened.ino!==st.ino||opened.nlink!==1)fail('file changed during open');
+  const data=readFileSync(fd),after=fstatSync(fd);if(data.length>MAX||after.size!==opened.size||after.mtimeMs!==opened.mtimeMs||after.ctimeMs!==opened.ctimeMs)fail('checkpoint changed during read');return data;
+ }finally{closeSync(fd);}
 }
 function syncDir(path){const fd=openSync(path,'r');try{fsyncSync(fd);}finally{closeSync(fd);}}
 function writeNew(path,bytes){
@@ -55,7 +58,7 @@ export function prepare(upstream,oldOptions,newOptions,operationDirectory,{mode=
 export function commit(upstream,operationDirectory,{stoppedWriters=false,receiverHistoryReady=false}={}){
  if(!stoppedWriters||!receiverHistoryReady)fail('stopped writer and reviewed receiver/history transition required');
  const directory=realpathSync(operationDirectory),plan=JSON.parse(read(join(directory,'plan.json')));
- if(plan.schema_version!=='sentinel.exporter-transition/1'||!['endpoint','new-epoch'].includes(plan.mode))fail('unsupported transition plan');
+ if(plan.schema_version!=='sentinel.exporter-transition/1'||!['endpoint','new-epoch'].includes(plan.mode)||!/^[-a-f0-9]{36}$/.test(plan.operation_id)||resolve(plan.destination)!==plan.destination)fail('unsupported transition plan');
  const original=read(join(directory,'original.checkpoint.json')),candidate=read(join(directory,'candidate.checkpoint.json'));
  if(hash(original)!==plan.source_sha256||hash(candidate)!==plan.candidate_sha256||hash(read(plan.source))!==plan.source_sha256)fail('transition inputs changed');
  const cfg=upstream.normalizeConfig({...plan.new_identity,checkpointPath:plan.destination});
@@ -70,7 +73,12 @@ export function commit(upstream,operationDirectory,{stoppedWriters=false,receive
   const expected={...oldState,configHash:cfg.configHash,config:identity(cfg)};
   if(hash(encode(expected))!==plan.candidate_sha256)fail('candidate did not preserve original state');
  }
- upstream.readCheckpoint({...cfg,checkpointPath:join(directory,'candidate.checkpoint.json')});
+ const candidateState=upstream.readCheckpoint({...cfg,checkpointPath:join(directory,'candidate.checkpoint.json')});
+ if(plan.mode==='new-epoch'){
+  const empty={queue:upstream.emptyQueueState(),seats:upstream.emptySeatsState(),ledger:upstream.emptyLedger(),cursor:null,source:{hostId:null,bootEpoch:null,sequenceSpaceId:null},coverage:{status:'retained_window',historyCompleteness:'unknown'},pending:null};
+  for(const [key,value] of Object.entries(empty))if(JSON.stringify(candidateState[key])!==JSON.stringify(value))fail('new epoch contains inherited history');
+  if(candidateState.instanceId===oldState.instanceId||candidateState.hmacSalt===oldState.hmacSalt)fail('new epoch reuses prior identity');
+ }
  if(plan.source===plan.destination||realpathSync(dirname(plan.destination))!==dirname(plan.destination))fail('invalid transition destination');
  const tmp=join(dirname(plan.destination),'.sentinel-transition-'+plan.operation_id);
  // Recover the narrow crash window after publication but before unlinking our
