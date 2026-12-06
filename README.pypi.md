@@ -8,9 +8,9 @@ Sentinel receives a defined OTLP HTTP JSON subset from the existing upstream exp
 
 This is a **Python package** for Python 3.11 or newer, with no third-party core Python runtime dependencies. Its core commands are `sentinel-openrig` and `sentinel-project`. Optional extras support stdio MCP, an HTTPS observation gateway, OAuth remote MCP and a local Parquet archive.
 
-**This source is the unpublished 0.8.1a0 candidate.** The latest verified
-published package is 0.8.0a0. Candidate source, checked artifacts, publication and
-consumer adoption have separate verification records.
+**Sentinel 0.8.1a0 is an alpha prerelease.** Source qualification, checked
+artifacts, registry publication and consumer adoption have separate verification
+records in the [release guide](https://github.com/OOOffsite/sentinel/blob/main/docs/guides/release-0.8.1a0.md).
 
 **Actual fleet telemetry requires a separately installed OpenRig system and the pinned upstream exporter running on Node.js 22/24.** These integration prerequisites are not installed by pip. Sentinel can initialize configuration and show an empty monitor without them.
 
@@ -37,36 +37,36 @@ OpenRig remains the agent and queue authority. Sentinel does not launch agents o
 
 ## Installation
 
-Use a project-local environment for the currently published **0.8.0a0 alpha prerelease**:
+Use a project-local environment and the exact reviewed **0.8.1a0** artifact.
+The command below requires that version to be available on PyPI; consult its
+release record when evaluating source before publication.
 
 This version adds local namespace selection, guided setup, portable resources,
 MCP reads, private exporter identity receipts and offline binding migrations.
 Existing optional GitHub/desktop sources remain separate evidence domains;
-the published checkpoint has narrower shared source coverage than the candidate. Back up an existing
+Shared source, task, fleet and recovery capabilities require explicit configuration. Back up an existing
 journal before upgrading. Changing bindings requires the explicit migration
 workflow; package installation alone does not migrate them or restart a service.
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install sentinel-openrig==0.8.0a0
+python -m pip install sentinel-openrig==0.8.1a0
 sentinel-openrig --help
 sentinel-project --help
 ```
 
-Select optional dependencies deliberately. From the reviewed **0.8.1a0 source
-checkout**, candidate extras can be installed with:
+Select optional dependencies deliberately:
 
 ```bash
-python -m pip install '.[mcp,remote,archive,tui,project]'
+python -m pip install 'sentinel-openrig[mcp,remote,archive,tui,project]==0.8.1a0'
 ```
 
 `mcp` supplies the stdio adapter, `remote` supplies maintained OIDC/HTTPS
 dependencies, and remote MCP requires both. `archive` supplies pinned DuckDB;
 `tui` supplies Textual setup and `project` supplies full manifest validation.
 Install only what the reviewed configuration uses. Offline installations need
-verified local artifacts and separately supplied optional dependencies. No
-0.8.1a0 registry installation or publication is asserted here.
+verified local artifacts and separately supplied optional dependencies.
 
 Git is needed for project preparation. No upstream binary or exporter is vendored.
 
@@ -81,13 +81,13 @@ Source, issues, release assets, and documentation are maintained in [OOOffsite/s
 - [Status and verification limits](https://github.com/OOOffsite/sentinel/blob/main/docs/STATUS.md)
 - [Release notes](https://github.com/OOOffsite/sentinel/blob/main/CHANGELOG.md)
 - [0.8.0a0 upgrade guide](https://github.com/OOOffsite/sentinel/blob/main/docs/guides/release-0.8.0a0.md)
-- [0.8.1a0 candidate guide](https://github.com/OOOffsite/sentinel/blob/main/docs/guides/release-0.8.1a0.md)
-- [Candidate operations](https://github.com/OOOffsite/sentinel/blob/main/docs/guides/openrig-gap-operations.md)
+- [0.8.1a0 upgrade guide](https://github.com/OOOffsite/sentinel/blob/main/docs/guides/release-0.8.1a0.md)
+- [Gap integration operations](https://github.com/OOOffsite/sentinel/blob/main/docs/guides/openrig-gap-operations.md)
 - [Gap delivery ledger](https://github.com/OOOffsite/sentinel/blob/main/docs/planning/openrig-gap-delivery-ledger.md)
 
 ## Compatibility and boundaries
 
-**0.8.1a0 is an alpha candidate.** Observation/configuration contract **1.1.0**
+**0.8.1a0 is an alpha prerelease.** Observation/configuration contract **1.1.0**
 and simulation contract **1.0.0** remain separate. OpenRig compatibility is pinned
 to **0.7.21** and exporter commit `1beecce96befec880a93f60b11d83b44d7347620`;
 verify the actual installed pairing before production use. An explicitly
