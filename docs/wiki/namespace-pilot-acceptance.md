@@ -62,6 +62,36 @@ Metadata-only collection is the current content boundary. Prompt, transcript and
 
 ## Released checkpoint evidence
 
+### Deployment and access decisions under review
+
+The selected pilot direction is authenticated LAN access with optional direct
+Tailscale connectivity; Tailscale Serve is excluded. Internet/hosted deployment
+is a later stage. Setup must offer individual namespace grants and team-based
+namespace grants, with subsequent changes available through an administrative
+surface. Initial users are an owner across devices and named collaborators;
+invitations remain a separate explicit action. Personal contact details are not
+published.
+
+The [identity reuse research](../research/DRTW-gate3-agent-auth.md) recommends
+OIDC browser login and separate producer credentials. The selected direction is
+a reusable self-hosted identity service with optional Google sign-in;
+[Keycloak deployment preparation](../design/identity-service.md) records the
+provider recommendation, organization boundary and operating requirements.
+A stable identity hostname and **separate realm per organization** are selected.
+Deployment-specific hostname details remain in the private operational record.
+Application authorization must bind each tenant to its exact approved realm
+issuer; realms share infrastructure and do not provide dedicated databases.
+The initial realm uses [Google sign-in with protected local recovery](../guides/identity-google-login.md);
+account admission, proof-of-control linking and outage recovery require
+qualification, and invitations remain separately gated.
+TLS is required for the authenticated LAN pilot, rather than
+being deferred entirely to hosted deployment. The
+[OpenRig source analysis](../research/openrig-gate3-analysis.md) identifies
+exporter URL/header incompatibility and daemon-wide queue attribution as
+additional pilot blockers. None of these decisions establishes live support.
+
+### Published local slice
+
 The released local slice provides an explicit two-to-eight namespace registry,
 a separate SQLite journal per namespace, strict namespace paths and the rich
 live dashboard. Exporter-compatible endpoints pass exact pinned sender checks
@@ -99,6 +129,10 @@ guide and [vertical-slice design](../design/namespace-vertical-slice.md) for
 released scope and route/storage limits. Consumer configuration, lifecycle and
 source-to-screen observation require their owners' separate adoption evidence;
 no release command activates them.
+
+## Candidate implementation after the published checkpoint
+
+The [0.8.1a0 candidate](../guides/release-0.8.1a0.md) now implements shared source/stream parity, scoped tasks, fleet/resources, retained recovery, optional protected gateway/MCP and local seven-day archive operations. The preceding “published local slice” describes0.8.0a0 only. Candidate code does not qualify actual identity-provider deployment, two consumer adoptions or the sustained full pilot. The [gap delivery ledger](../planning/openrig-gap-delivery-ledger.md) maps each addition and remaining gate to its source and target.
 
 ## Proposed version checkpoints
 

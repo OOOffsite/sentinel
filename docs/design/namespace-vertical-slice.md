@@ -33,40 +33,71 @@ isolation. It is not a real project registration template.
 | SA-02 — accessible selector | The served namespace view presents `SENTINEL //`, a true monospace namespace selector, visible bottom-border/hover/focus treatment and keyboard/mobile tests. |
 | SA-03 — request and stream isolation | Every data route names a namespace; missing, unknown, encoded or stale identifiers fail closed. Separate journals and adversarial A/B route, cursor and initial-SSE tests show no cross-namespace record projection. |
 
-## Deliberate limits
+## Unreleased source parity increment
 
-The source-only MCP compatibility increment adds two bounded read routes using
-the same per-namespace stores: `/api/v2/namespaces/<id>/snapshot` retains the
-existing v2 wrapper, and `/api/v3/namespaces/<id>/coverage` supplies identity,
-process epoch and counters for MCP pre/postflight checks. Existing v1 routes,
-registry, ingest paths and journals are unchanged. Namespaced intake, independent
-evidence configuration and hook reads are not added. The
-[MCP mode reference](../reference/mcp.md#receiver-modes) records the supported
-subset; no default namespace, fallback, collector or lifecycle action is added.
+Registry `1.0.0` remains accepted and closed. The additive
+[`1.1.0` registry](../../contracts/namespace-registry-v1.1.schema.json) permits
+`evidence_config` and `hook_directory` on each namespace. Both are explicit,
+project-bound operator inputs, validated before journals open. Evidence uses the
+existing GitHub and desktop coordinator, selection digests, TTLs, failure states
+and independent revision journal. Each configured namespace gets one coordinator;
+constructing a registry does not collect. Public discovery omits these private
+configurations and filesystem paths. The
+[fictional source registry](../../examples/namespaces/two-project-sources.json)
+illustrates the shape; its placeholder paths are not initialized projects.
 
-The subsequent transport correction adds
-`/namespaces/<id>/v1/logs` and `/namespaces/<id>/v1/metrics`, preserving the
-original ingest routes as aliases. This keeps the suffix required by the pinned
-exporter's endpoint derivation. A synthetic two-journal check used the exact
-pinned resource builder and HTTP sender for both signals and verified duplicate
-suppression. Source sampling, live adoption and complete task scope remain open.
+The existing native-aware `/api/v2/namespaces/<id>/snapshot` keeps native sample
+and legacy observation identities separate. The new bounded reads are:
 
-The shared page now mounts the existing rich dashboard for an explicitly selected
-namespace. Its disposable read context clears prior selection, replay cursor,
-comparison marks and filters when switching. Five-second polling reads committed
-snapshots; it does not treat the one-shot SSE endpoint as a sustained stream.
-Source coverage is checked separately every ten seconds. Shared intake and
-independent source detail remain visibly unsupported. Browser checks with two
-synthetic journals cover selection, keyboard switching and replay/reset; actual
-producer collection and full pilot acceptance remain open.
+| Route | Scope and semantics |
+| --- | --- |
+| `/api/v2/namespaces/<id>/intake` | Completed, routed POST outcomes for that namespace in the current process epoch. |
+| `/api/v3/namespaces/<id>/evidence` | Independently configured GitHub and desktop evidence; optional `at` selects its own revision. |
+| `/api/v3/namespaces/<id>/hooks` | Current metadata receipts from an already initialized project-local hook directory; optional `limit` is 1–250. |
+| `/api/v2/namespaces/<id>/events` | Sustained invalidation for observation/native counters. |
+| `/api/v3/namespaces/<id>/events` | Sustained invalidation including independent evidence revision. |
 
-This slice is loopback-only and has no authentication, remote/multi-user mode,
-TLS/trusted-proxy support, automatic registration, OpenRig control,
-archive tier, or project-local hook application. A UI selector is never an
-authorization boundary; routing is enforced server-side. The initial event
-endpoint supplies a bounded namespace-specific invalidation snapshot, not a
-lossless event history.
+Evidence and its v3 stream return 404 when no independent source is enabled.
+Hooks return 404 without an explicit directory and fail closed if its project or
+namespace binding changes. Hooks establish neither agent liveness nor acceptance;
+they are current reads, not legacy-cursor replay. No new hook ingestion endpoint,
+collector daemon or OpenRig control surface is introduced.
 
-No shared server may be launched for real projects until the fixture acceptance
-tests pass and a separate reviewed service declaration names its exact command,
+Streams rotate within five minutes, ping every five seconds, and carry the exact
+namespace and process epoch. They have no replay queue or delivery guarantee;
+clients re-read committed projections after invalidation or reconnection. The
+original v1 one-frame event route stays unchanged. The shared server caps request
+threads at 32, simultaneous streams at 16 overall and eight per namespace, and
+socket reads/writes at ten seconds. Saturation returns 503; disconnected streams
+release capacity. Every route uses the existing loopback Host/Origin guards.
+
+The shared dashboard reuses the rich live components with a disposable read
+context. A switch cancels reads/streams and clears selection, replay and marks;
+late replies and notices cannot cross that context. It follows v2/v3 events with
+two-second polling fallback, independent ten-second evidence/hook reads, explicit
+source failure labels and current-source labels during legacy replay. Metadata
+hooks have their own filter and inspector; they never populate native seat status.
+MCP now reads intake, configured evidence and hooks through the same namespace
+routes. The original seven tools remain; `sentinel_hooks` is an additive eighth.
+
+Qualification uses two synthetic namespaces and actual source coordinators with
+fixture GitHub transport and bounded desktop files. Tests cover source-to-HTTP
+and MCP reads, native ingestion, independent revisions, hooks, binding failures,
+disabled sources, sustained changes, disconnects, saturation, request timeouts,
+namespace switching and late responses. No real source was polled or service
+activated. Browser-rendered pilot acceptance, installed consumer adoption and
+publication remain separate from this source/test result.
+
+## Operational limits
+
+The exporter-compatible intake paths are `/namespaces/<id>/v1/logs` and
+`/namespaces/<id>/v1/metrics`; the original ingest paths remain aliases. Namespace
+routing isolates journals, but does not prove the upstream payload is project
+scoped. Legacy queue, native health and outbox evidence may describe the daemon.
+A remote authorization layer must exclude those domains for a project-only viewer;
+the shared registry alone grants no tenant authorization.
+
+The shared backend remains loopback-only, with no automatic registration,
+archive tier or project-local hook application. No real shared server may be
+launched without the separate reviewed service declaration naming its command,
 data directory, port, owner and rollback procedure.

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sentinel-openrig"
-version = "0.8.0a0"
+version = "0.8.1a0"
 description = "Local project-independent OpenRig observability and bootstrap companion"
 readme = {file = "README.pypi.md", content-type = "text/markdown"}
 requires-python = ">=3.11"
@@ -35,11 +35,16 @@ Changelog = "https://github.com/OOOffsite/sentinel/blob/main/CHANGELOG.md"
 sentinel-openrig = "atlas_sentinel.tools.sentinel:main"
 sentinel-project = "atlas_sentinel.tools.bootstrap:main"
 sentinel-mcp = "atlas_sentinel.tools.mcp_server:main"
+sentinel-gateway = "atlas_sentinel.tools.remote_cli:gateway_main"
+sentinel-remote-mcp = "atlas_sentinel.tools.remote_cli:remote_mcp_main"
+sentinel-archive = "atlas_sentinel.tools.archive_cli:main"
 
 [project.optional-dependencies]
 mcp = ["mcp==2.3.0", "jsonschema>=4.23,<5"]
 tui = ["textual==8.2.8"]
 project = ["jsonschema>=4.23,<5"]
+remote = ["Authlib==1.9.11", "starlette==0.52.1", "httpx2==2.18.0", "uvicorn==0.55.0"]
+archive = ["duckdb==2.0.1"]
 
 [tool.setuptools]
 packages = ["atlas_sentinel", "atlas_sentinel.tools"]
@@ -53,7 +58,7 @@ atlas_sentinel = [
   "plugin/skills/*/*.md", "docs/*.md", "docs/guides/*.md", "docs/wiki/*.md",
   "plugin/suite/*.json", "plugin/suite/commands/*.md", "plugin/suite/patterns/*.md",
   "plugin/evals/*.json", "plugin/evals/*.md",
-  "docs/reference/*.md", "docs/research/*.md", "docs/research/*.json", "docs/research/**/*.md", "docs/design/*.md", "docs/brand/*.md", "docs/brand/*.json",
+  "docs/planning/*.md", "docs/reference/*.md", "docs/research/*.md", "docs/research/*.json", "docs/research/**/*.md", "docs/design/*.md", "docs/design/*.json", "docs/brand/*.md", "docs/brand/*.json",
   "docs/diagrams/mcp/*.puml", "site/assets/diagrams/mcp-*.svg",
   "docs/diagrams/onboarding/*.puml", "site/assets/diagrams/onboarding-*.svg",
   "site/assets/product-preview*", "site/fixtures/*.json",

@@ -16,7 +16,7 @@ function harness({cooperativeAbort=true,stream=false,managed=false}={}){
   addEventListener(type,fn){this.handlers[type]=fn;}
   close(){this.closed=true;}
  }
- const listeners=new Map(),calls=[],intakeCalls=[],evidenceCalls=[],timers=new Map();let nextTimer=1;
+ const listeners=new Map(),calls=[],intakeCalls=[],evidenceCalls=[],hookCalls=[],timers=new Map();let nextTimer=1;
  const summary={textContent:''},pre={textContent:''};
  const detail={hidden:true,open:false,querySelector:s=>s==='summary'?summary:pre};
  const ui=Object.fromEntries(['shell','kpis','pods','scope','mesh','inspector','events','incidents','timeline','traffic','activity','comparison','matrix','missions','coverage','legend'].map(name=>[name,{}]));
@@ -38,7 +38,7 @@ function harness({cooperativeAbort=true,stream=false,managed=false}={}){
   clearInterval:id=>timers.delete(id),
   setInterval:(fn,delay)=>setTimer(fn,delay,true),
   fetch:(url,{signal})=>new Promise((resolve,reject)=>{
-   (url==='/api/v2/intake'?intakeCalls:url==='/api/v3/evidence'?evidenceCalls:calls).push({url,signal,resolve,reject});
+   (/\/intake$/.test(url)?intakeCalls:/\/evidence$/.test(url)?evidenceCalls:/\/hooks$/.test(url)?hookCalls:calls).push({url,signal,resolve,reject});
    if(cooperativeAbort)signal.addEventListener('abort',()=>reject(Object.assign(new Error('Cancelled'),{name:'AbortError'})),{once:true});
   })
  });
@@ -47,8 +47,9 @@ function harness({cooperativeAbort=true,stream=false,managed=false}={}){
  const reply=(index,value,status=200)=>calls[index].resolve({ok:status>=200&&status<300,status,json:async()=>value});
  const respond=(start,snapshot,native={state:'waiting',sample_id:null,received_ns:null,payload:null})=>{const evidence=snapshot?.schema_version?snapshot:{schema_version:'2.0.0',observation:snapshot,native};[fixtureStatus,fixtureRoster,evidence].forEach((value,i)=>reply(start+i,value));};
  const timeoutIds=()=>[...timers].filter(([,t])=>t.delay===8000).map(([id])=>id);
- return {ui,calls,timers,detail,summary,pre,emit,respond,reply,timeoutIds,sources,intakeCalls,evidenceCalls,
+ return {ui,calls,timers,detail,summary,pre,emit,respond,reply,timeoutIds,sources,intakeCalls,evidenceCalls,hookCalls,
   mount:options=>context.mountLiveAdapter({...options,ui}),
+  async hooks(value,status=200){hookCalls.at(-1).resolve({ok:status>=200&&status<300,status,json:async()=>value});await settle();},
   async evidence(value,status=200){evidenceCalls.at(-1).resolve({ok:status>=200&&status<300,status,json:async()=>value});await settle();},
   async evidenceTick(){[...timers.values()].filter(t=>t.repeat&&t.delay===10000)[1].callback();await settle();},
   async intake(value,status=200){intakeCalls.at(-1).resolve({ok:status>=200&&status<300,status,json:async()=>value});await settle();},

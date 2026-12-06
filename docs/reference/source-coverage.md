@@ -19,6 +19,25 @@ or [guided setup](../guides/guided-setup.md) for independent project hooks.
 The adopted boundaries are [ADR-S01](../INTEGRATION.md) and the
 [MCP reuse decision](../research/DRTW-mcp-server.md).
 
+## 0.8.1a0 candidate additions
+
+The baseline exporter audit below remains accurate for its original normalized
+stream. Explicit optional domains now preserve additional data separately:
+
+| Domain | Retained evidence | Boundary |
+| --- | --- | --- |
+| Task roots and handoffs | Admitted roots, authoritative handoff successors and finite transition pages | Queue done is not accepted proof; event/tenure pages remain rig-scoped. |
+| Fleet/resources | Default rig graph, safe context metadata, explicitly admitted skill/plugin catalogs | Declared edges are not observed messages; missing context timestamps stay unknown. |
+| Metric details | Histogram sum, bucket bounds/counts and supported failure dimensions | Off by default; source-global, not project attribution. |
+| Shared sources | Same independent GitHub/Desktop collection and hook reads as single mode | Separate revisions and explicit registry1.1 configuration. |
+| Recovery | Retained manager receipts and continuity/replay | No process, listener, health or progress inference; no service controls. |
+| Archives | Verified Parquet observation rows with bounded cross-tier queries | Only ordinary raw observation rows leave SQLite; other domains remain hot. |
+
+See [candidate operations](../guides/openrig-gap-operations.md) and the
+[gap delivery ledger](../planning/openrig-gap-delivery-ledger.md) for exact
+commits and remaining live qualification. These additions preserve the v1/v2/v3
+contracts; the new domain reads use v4 paths and independent schemas.
+
 ## Read the coverage labels correctly
 
 | Label | Meaning here | What it does not establish |

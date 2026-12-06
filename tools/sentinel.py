@@ -11,12 +11,18 @@ try:
     from . import evidence_sources
     from . import hook_capture
     from . import config_epochs
+    from . import binding_state
+    from . import task_evidence
+    from . import recovery_store, fleet_evidence
 except ImportError:
     import native_evidence
     import web_entry as entry_ui
     import evidence_sources
     import hook_capture
     import config_epochs
+    import binding_state
+    import task_evidence
+    import recovery_store, fleet_evidence
 ROOT=Path(__file__).resolve().parents[1]
 TOKEN=re.compile(r'^[A-Za-z0-9._:-]{1,256}$')
 DEC=re.compile(r'^(0|[1-9][0-9]{0,19})$')
@@ -55,6 +61,8 @@ WEB_ROUTES={
     '/simulation.html':('simulation.html','text/html; charset=utf-8'),
     '/assets/sentinel-elements.js':('assets/sentinel-elements.js','text/javascript; charset=utf-8'),
     '/assets/live-adapter.js':('assets/live-adapter.js','text/javascript; charset=utf-8'),
+    '/assets/fleet-view.js':('assets/fleet-view.js','text/javascript; charset=utf-8'),
+    '/assets/task-view.js':('assets/task-view.js','text/javascript; charset=utf-8'),
     '/assets/simulation-adapter.js':('assets/simulation-adapter.js','text/javascript; charset=utf-8'),
     '/assets/simulation-model.js':('assets/simulation-model.js','text/javascript; charset=utf-8'),
     '/assets/unh-overlay.js':('assets/unh-overlay.js','text/javascript; charset=utf-8'),
@@ -188,7 +196,7 @@ def validate_config(c):
 def load_config(path): return validate_config(json.loads(path.read_text()))
 
 class Store:
-    def __init__(self,path,config,evidence_config=None):
+    def __init__(self,path,config,evidence_config=None,task_config=None,metric_details=False,*,recovery_config=None,recovery_interval=30,fleet_config=None):
         self.path=path; self.config=validate_config(json.loads(canon(config))); self.seats=roster_index(self.config['roster'])
         with self.db(_initialize=True) as c:
             c.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY,value TEXT NOT NULL)'); c.execute('CREATE TABLE IF NOT EXISTS records (seq INTEGER PRIMARY KEY AUTOINCREMENT, identity TEXT UNIQUE NOT NULL,received_ns TEXT NOT NULL, record TEXT NOT NULL, kind TEXT NOT NULL, node TEXT, name TEXT NOT NULL,label TEXT NOT NULL, observed_ns TEXT NOT NULL)'); c.execute('CREATE INDEX IF NOT EXISTS record_series ON records(kind,node,name,label,seq)')
@@ -197,10 +205,31 @@ class Store:
             if state['active_digest'] is not None and state['active_digest']!=v:
                 raise ValueError('journal configuration changed; select its active configuration or preview an offline binding migration')
             c.execute("INSERT OR IGNORE INTO meta VALUES('config',?)",(v,))
-            self.config_generation=state['generation']
+            self.config_generation=state['generation']; self.config_digest=v
+            self.config_epoch=(0,0,None,v) if state['legacy'] else c.execute(
+                'SELECT generation,start_seq,operation_id,config_digest FROM sentinel_config_epochs ORDER BY generation DESC LIMIT 1').fetchone()
             self._prepare_projection(c)
             self._prepare_admission(c)
         self.evidence=evidence_sources.EvidenceStore(path,evidence_config,self.config['project_id'],config_generation=self.config_generation)
+        self.tasks=None
+        self.recovery=None
+        self.fleet=None
+        if type(metric_details) is not bool:raise ValueError('invalid metric detail selection')
+        self.capture_metric_details=metric_details
+        if task_config is not None:
+            task_config=task_evidence.validate_config(task_config)
+            if task_config['project_id']!=self.config['project_id'] or task_config['namespace']!=self.config['namespace']:
+                raise ValueError('task scope differs from receiver')
+            self.tasks=task_evidence.TaskStore(path,task_config)
+        if recovery_config is not None:
+            recovery_config=recovery_store.source.validate_config(recovery_config,self.config['project_id'])
+            self.recovery=recovery_store.RecoveryStore(path,recovery_config,namespace=self.config['namespace'],interval_seconds=recovery_interval)
+        if fleet_config is not None:
+            fleet_config=fleet_evidence.validate_config(fleet_config,self.config['project_id'])
+            if fleet_config['namespace']!=self.config['namespace']:raise ValueError('fleet scope differs from receiver')
+            self.fleet=fleet_evidence.FleetStore(path,fleet_config)
+        with self.db(write=True) as c:
+            c.execute('CREATE TABLE IF NOT EXISTS metric_detail_samples (seq INTEGER PRIMARY KEY AUTOINCREMENT, identity TEXT UNIQUE NOT NULL, received_ns TEXT NOT NULL, record TEXT NOT NULL)')
 
     def _prepare_projection(self,c):
         """Build internal indexes once, atomically with the existing config binding.
@@ -350,10 +379,33 @@ class Store:
         """Refuse cached metadata after an offline transition; never hot-reload it."""
         with self.db(): pass
 
+    def collection_jobs(self):
+        if self.recovery is None:return {}
+        def collect():
+            self.check_generation()
+            return self.recovery.collect_once()
+        return {'recovery':{'interval_seconds':self.recovery.interval_seconds,'collect':collect}}
+
     def roster(self):
         with self.db(): return json.loads(canon(self.config['roster']))
 
-    def ingest(self,rows):
+    def ingest_payload(self,signal,payload):
+        tasks=[]
+        fleet=[]
+        if signal=='logs' and self.tasks is not None:
+            payload,tasks=task_evidence.split_task_logs(payload,self.tasks.config)
+        if signal=='logs' and self.fleet is not None:
+            payload,fleet=fleet_evidence.split_fleet_logs(payload,self.fleet.config)
+        rows=norm(signal,payload,self.config['namespace'])
+        details=task_evidence.metric_details(signal,payload,self.config['namespace'],rows[0]['instance']) if self.capture_metric_details and rows and signal=='metrics' else []
+        self.ingest(rows,tasks=tasks,details=details,fleet=fleet)
+        return bool(rows or tasks or fleet)
+
+    def ingest(self,rows,*,tasks=(),details=(),fleet=()):
+        if tasks and self.tasks is None:raise ValueError('tasks not configured')
+        for task in tasks:task_evidence.validate_payload(task,self.tasks.config)
+        if fleet and self.fleet is None:raise ValueError('fleet not configured')
+        for sample in fleet:fleet_evidence.validate_payload(sample,self.fleet.config)
         received=str(time.time_ns())
         with self.db(write=True) as c:
             for row in rows:
@@ -364,10 +416,30 @@ class Store:
                     native_evidence.ingest(c,row,received,digest,canon)
                     continue
                 d=row['data']; c.execute('INSERT OR IGNORE INTO records(identity,received_ns,record,kind,node,name,label,observed_ns) VALUES(?,?,?,?,?,?,?,?)',(digest(row),received,canon(row),row['kind'],d.get('node_id'),row['name'],d.get('label',''),row['observed_ns']))
+            for task in tasks:
+                instance=self.tasks.config['instance_id']
+                prior=c.execute("SELECT value FROM meta WHERE key='instance'").fetchone()
+                if prior and prior[0]!=instance:raise native_evidence.Reject('instance_changed','commit')
+                c.execute("INSERT OR IGNORE INTO meta VALUES('instance',?)",(instance,))
+                self.tasks.ingest(task,_connection=c,_received_ns=received)
+            for sample in fleet:
+                instance=self.fleet.config['instance_id']
+                prior=c.execute("SELECT value FROM meta WHERE key='instance'").fetchone()
+                if prior and prior[0]!=instance:raise native_evidence.Reject('instance_changed','commit')
+                c.execute("INSERT OR IGNORE INTO meta VALUES('instance',?)",(instance,))
+                self.fleet.ingest(sample,_connection=c,_received_ns=received)
+            for detail in details:
+                c.execute('INSERT OR IGNORE INTO metric_detail_samples(identity,received_ns,record) VALUES(?,?,?)',(digest(detail),received,canon(detail)))
+
+    def metric_details(self,after=0,limit=100):
+        if type(after) is not int or after<0 or type(limit) is not int or not 1<=limit<=100:raise ValueError('invalid detail page')
+        with self.db() as c:rows=c.execute('SELECT seq,received_ns,record FROM metric_detail_samples WHERE seq>? ORDER BY seq LIMIT ?',(after,limit+1)).fetchall()
+        result=[{'seq':seq,'received_ns':received,**json.loads(raw)} for seq,received,raw in rows[:limit]]
+        return {'schema_version':'sentinel.metric-details-history/1','namespace':self.config['namespace'],'scope':'source_global','rows':result,'next_after':result[-1]['seq'] if result else after,'has_more':len(rows)>limit}
     def status(self):
         with self.db() as c:
             n,high,latest=c.execute('SELECT record_count,cursor,last_received_ns FROM sentinel_state WHERE id=1').fetchone()
-        return {'module':'sentinel-openrig','version':'0.8.0a0','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
+        return {'module':'sentinel-openrig','version':'0.8.1a0','project_id':self.config['project_id'],'title':self.config['title'],'namespace':self.config['namespace'],'record_count':n,'cursor':high,'last_received_ns':latest,'history_completeness':'unknown','bindings':len(self.config['bindings']),'scope':'local_metadata_only'}
     def counters(self,v3=False):
         """Committed change counters. One statement, so both come from the same journal state."""
         if v3:
@@ -395,6 +467,136 @@ class Store:
                     'observed_identity_count':observed,'bound_observed_identity_count':bound,
                     'observation_cursor':cursor,'native_sample_id':native,'last_received_ns':last,'evidence_revision':revision,
                     'domains':[evidence_sources.domain_summary(source,sources[source]) for source in evidence_sources.SOURCES]}
+    def binding_state(self,receiver_epoch,module_version):
+        """One bounded, current receiver frame; never an external owner attestation.
+
+        The indexed generation guard and all rows below share one read snapshot.
+        Sequence boundaries describe receipt order, not source emission time.
+        """
+        def safe(value,minimum=0):
+            if type(value) is not int or not minimum<=value<=MAX_SAFE:
+                raise ValueError('invalid revision')
+            return value
+
+        try:
+            token(receiver_epoch); token(module_version)
+            with self.db() as c:
+                marker=c.execute("SELECT value FROM meta WHERE key='config'").fetchone()[0]
+                if marker==config_epochs.MARKER:
+                    generation,boundary,operation,config_digest,raw=c.execute('''
+                        SELECT generation,start_seq,operation_id,config_digest,
+                            CASE WHEN LENGTH(CAST(config_json AS BLOB))<=131072 THEN config_json END
+                        FROM sentinel_config_epochs ORDER BY generation DESC LIMIT 1''').fetchone()
+                    safe(generation,1); safe(boundary,1)
+                    if not isinstance(operation,str) or not re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}',operation):
+                        raise ValueError('invalid operation')
+                    config=validate_config(json.loads(raw,object_pairs_hook=native_evidence.strict_object))
+                else:
+                    generation,boundary,operation,config_digest=0,0,None,marker
+                    config=validate_config(self.config)
+                if ((generation,boundary,operation,config_digest)!=self.config_epoch or
+                        generation!=self.config_generation or digest(config)!=config_digest or
+                        config_digest!=self.config_digest or digest(self.config)!=self.config_digest):
+                    raise ValueError('active configuration mismatch')
+                captured=decimal(str(time.time_ns()))
+                cursor=safe(c.execute('SELECT cursor FROM sentinel_state WHERE id=1').fetchone()[0])
+                pinned=c.execute("SELECT value FROM meta WHERE key='instance'").fetchone()
+                instance=token(pinned[0]) if pinned else None
+                roster=roster_index(config['roster']); bindings=[]; ttl=config['ttl_seconds']*10**9
+
+                def metric(row,node,name,label=None):
+                    seq,received,observed,identity,raw=row
+                    safe(seq,1); decimal(received); decimal(observed)
+                    if seq>cursor or raw is None: raise ValueError('invalid retained metric')
+                    record=json.loads(raw,object_pairs_hook=native_evidence.strict_object)
+                    token(record['instance'])
+                    if (set(record)!={'kind','namespace','instance','observed_ns','name','value','data'} or
+                            record['kind']!='metric' or record['namespace']!=config['namespace'] or
+                            record['instance']!=instance or record['observed_ns']!=observed or
+                            record['name']!=name or digest(record)!=identity):
+                        raise ValueError('inconsistent retained metric')
+                    data=record['data']; field=name.removeprefix(binding_state.PREFIX)
+                    allowed=PRES if field=='presence' else ACT if field=='activity' else None
+                    if (not isinstance(data,dict) or set(data)-{'node_id','label','runtime'} or
+                            data.get('node_id')!=node or
+                            (allowed is None and 'label' in data) or
+                            (allowed is not None and data.get('label') not in allowed) or
+                            (label is not None and data.get('label','')!=label)):
+                        raise ValueError('invalid metric identity')
+                    if 'runtime' in data: enum(data['runtime'],RUNTIME)
+                    if record['value'] is not None:
+                        decimal(record['value'])
+                        if allowed is not None and record['value'] not in ('0','1'):
+                            raise ValueError('invalid one-hot value')
+                    sample={'seq':seq,'received_ns':received,'observed_ns':observed,
+                            'instance':instance,'label':data.get('label'),'value':record['value'],
+                            'runtime':data.get('runtime'),'received_under_current_config':seq>=boundary}
+                    return record,sample
+
+                for node,seat in sorted(config['bindings'].items()):
+                    # At most ten valid gauge series per configured node. LIMIT detects
+                    # corrupt excess without walking the unbounded historical inventory.
+                    heads=c.execute('''SELECT h.name,h.label,h.observed_ns,h.first_seq,
+                            r.seq,r.received_ns,r.observed_ns,r.identity,
+                            CASE WHEN LENGTH(CAST(r.record AS BLOB))<=? THEN r.record END
+                        FROM sentinel_admitted_heads h LEFT JOIN records r ON r.seq=h.seq
+                        WHERE h.node=? ORDER BY h.name,h.label LIMIT 11''',
+                        (binding_state.MAX_RECORD_BYTES,node)).fetchall()
+                    if len(heads)>10: raise ValueError('metric series bound')
+                    points=[]; samples={}; blocked={}; blockers={}
+                    for name,label,observed,first,*row in heads:
+                        if name not in GAUGES: raise ValueError('invalid metric field')
+                        record,sample=metric(row,node,name,label)
+                        safe(first,1)
+                        if first>sample['seq'] or observed!=sample['observed_ns'] or not admitted(observed,sample['received_ns']):
+                            raise ValueError('inconsistent admitted head')
+                        points.append(record); samples[id(record)]=sample
+                    for field in binding_state.FIELDS:
+                        name=binding_state.PREFIX+field
+                        row=c.execute('''SELECT seq,received_ns,observed_ns,identity,
+                                CASE WHEN LENGTH(CAST(record AS BLOB))<=? THEN record END
+                            FROM records INDEXED BY record_node_field
+                            WHERE kind='metric' AND node=? AND name=? ORDER BY seq DESC LIMIT 1''',
+                            (binding_state.MAX_RECORD_BYTES,node,name)).fetchone()
+                        if row is None:
+                            if any(point['name']==name for point in points): raise ValueError('missing latest metric')
+                            continue
+                        record,sample=metric(row,node,name)
+                        if not admitted(record['observed_ns'],sample['received_ns']):
+                            blocked[name]=(sample['seq'],record); blockers[name]=sample
+                        elif not any(point['name']==name and point['data'].get('label')==record['data'].get('label')
+                                     and int(point['observed_ns'])>=int(record['observed_ns']) for point in points):
+                            raise ValueError('missing admitted head')
+                    values=binding_state.reduce_seat(node,points,blocked,config['bindings'],roster,captured,ttl)
+                    fields={}
+                    for field in binding_state.FIELDS:
+                        name=binding_state.PREFIX+field
+                        view=binding_state.reduce_field(points,name,captured,ttl,name in blocked)
+                        view['support']=[samples[id(point)] for point in view['support']]
+                        view['blocker']=blockers.get(name)
+                        view['suppressed_by_presence']=field=='activity' and values['presence']!='running'
+                        view['value']=values[field]
+                        fields[field]=view
+                    bindings.append({**values,'declared_runtime':roster[seat]['runtime'],
+                                     'observed':bool(points or blocked),'fields':fields})
+                value={'schema_version':'1.0.0','receiver_epoch':receiver_epoch,'module_version':module_version,
+                       'project_id':config['project_id'],'namespace':config['namespace'],
+                       'captured_ns':captured,'observation_cursor':cursor,
+                       'configuration':{'schema_version':config['version'],'generation':generation,
+                           'digest':config_digest,'effective_from_seq':boundary,
+                           'origin':'receiver_migration' if generation else 'startup_baseline',
+                           'operation_id':operation,'ttl_seconds':config['ttl_seconds']},
+                       'producer':{'state':'journal_pinned' if instance else 'absent',
+                                   'instance':instance,'metric_source_boot':None},
+                       'external_lineage':{'state':'unavailable','reason':'not_collected',
+                           'declaration_digest':None,'source_map_digest':None,'owner_witness':None},
+                       'bindings':bindings}
+            if len(canon(value).encode())>binding_state.MAX_RESPONSE_BYTES:
+                raise ValueError('binding response bound')
+            return value
+        except (ValueError,TypeError,KeyError,IndexError,AttributeError,OverflowError,RecursionError) as error:
+            raise sqlite3.OperationalError('binding state unavailable') from error
+
     def snapshot(self,at=None,_connection=None):
         if _connection is None:
             with self.db() as c:
@@ -434,21 +636,7 @@ class Store:
             if r['name'] not in blocked.get(node,{}): nodes[node].append(r)
         seats=[]; binding=config['bindings']
         for node,points in sorted(nodes.items()):
-            def pick(name):
-                p=[x for x in points if x['name']==name];
-                if not p: return 'unknown'
-                latest=max(int(x['observed_ns']) for x in p)
-                # Source sample time, not arrival time. A clock-skewed future point is unknown.
-                if not 0<=int(when)-latest<=ttl: return 'unknown'
-                p=[x for x in p if int(x['observed_ns'])==latest];
-                if any(x['value'] is None for x in p): return 'unknown'
-                if name.endswith('.needs_input'): return 'yes' if int(p[0]['value'])>0 else 'no'
-                ones=[x['data']['label'] for x in p if x['value']=='1']; return ones[0] if len(ones)==1 else 'unknown'
-            label=binding.get(node); presence=pick('openrig.seat.presence'); activity=pick('openrig.seat.activity')
-            if presence!='running': activity='unknown'
-            # With a blocked field, report that field's own latest row as the factual sample.
-            newest=max(blocked[node].values(),key=lambda x:x[0])[1] if node in blocked else max(points,key=lambda x:int(x['observed_ns']))
-            seats.append({'node_id':node,'seat':label,'team':roster[label]['team'] if label else 'unmapped','runtime':newest['data'].get('runtime'),'presence':presence,'activity':activity,'needs_input':pick('openrig.seat.needs_input'),'sample_ns':newest['observed_ns']})
+            seats.append(binding_state.reduce_seat(node,points,blocked.get(node,{}),binding,roster,when,ttl))
         return {'cursor':cursor,'high_watermark':high,'as_of_ns':when,'mode':'observed' if at is None else 'replay','history_completeness':'unknown','ttl_seconds':config['ttl_seconds'],'seats':seats,'recent':[{'seq':s,**json.loads(r)} for s,r in logs],'communication_available':False}
 
     def snapshot_v2(self,at=None):
@@ -456,6 +644,16 @@ class Store:
             observation=self.snapshot(at,c)
             native=native_evidence.snapshot(c,observation,at is None)
         return {'schema_version':'2.0.0','observation':observation,'native':native}
+
+def make_store(path,config,evidence_config=None,*,archive_directory=None,archive_interval=None,**options):
+    if archive_directory is None:
+        if archive_interval is not None:raise ValueError('archive maintenance requires an explicit migrated archive store')
+        return Store(path,config,evidence_config,**options)
+    try:from .tiered_archive import ArchiveStore
+    except ImportError:from tiered_archive import ArchiveStore
+    directory=Path(archive_directory).absolute()
+    if Path(path).absolute()!=directory/'journal.sqlite3':raise ValueError('archive journal path differs from explicit store')
+    return ArchiveStore(directory,config,evidence_config,archive_interval=archive_interval,**options)
 
 def local_public_origin(value):
     """An explicit loopback HTTP publication origin, never a wildcard/proxy header."""
@@ -547,9 +745,32 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None,evide
                     if body is None: return self.send(503,{'error':'packaged UI unavailable'})
                     return self.send(200,body,ctype,mock_connections=p.path=='/simulation.html')
                 if p.path=='/api/v2/events': return self.events()
+                if p.path in {'/api/v4/tasks','/api/v4/task-history','/api/v4/metric-details','/api/v4/recovery','/api/v4/recovery-history','/api/v4/fleet','/api/v4/fleet-history'}:
+                    store.check_generation()
+                    recovery=p.path in {'/api/v4/recovery','/api/v4/recovery-history'}
+                    selected=store.recovery if recovery else store.fleet if p.path.startswith('/api/v4/fleet') else store.tasks
+                    if (p.path=='/api/v4/metric-details' and not store.capture_metric_details) or (p.path!='/api/v4/metric-details' and selected is None):
+                        return self.send(404,{'error':'not configured'})
+                    q=parse_qs(p.query,keep_blank_values=True,strict_parsing=True,max_num_fields=2)
+                    snapshot=p.path in {'/api/v4/tasks','/api/v4/recovery','/api/v4/fleet'}
+                    allowed={'at'} if snapshot else {'after','limit'}
+                    if set(q)-allowed or any(len(v)!=1 or not re.fullmatch(r'0|[1-9][0-9]{0,15}',v[0]) for v in q.values()):raise ValueError()
+                    if snapshot:value=selected.snapshot(int(q['at'][0]) if 'at' in q else None)
+                    else:
+                        reader=store.metric_details if p.path=='/api/v4/metric-details' else selected.history
+                        value=reader(int(q.get('after',['0'])[0]),int(q.get('limit',['100'])[0]))
+                    return self.send(200,value)
+                if p.path=='/api/v4/archive':
+                    if p.query:raise ValueError()
+                    if not hasattr(store,'archive_status'):return self.send(404,{'error':'not configured'})
+                    store.check_generation()
+                    return self.send(200,store.archive_status())
                 if p.path=='/api/v3/coverage':
                     if p.query:raise ValueError()
                     return self.send(200,store.coverage(epoch,module_version))
+                if p.path=='/api/v3/binding-state':
+                    if '?' in self.path:raise ValueError()
+                    return self.send(200,store.binding_state(epoch,module_version))
                 if p.path=='/api/v3/hooks':
                     if hook_directory is None:return self.send(404,{'error':'not found'})
                     q=parse_qs(p.query,keep_blank_values=True,strict_parsing=True,max_num_fields=2)
@@ -594,15 +815,15 @@ def server(store,port,unh_overlay=False,public_origin=None,live_entry=None,evide
                 raw=self.rfile.read(size)
                 try: payload=json.loads(raw)
                 except (ValueError,RecursionError): raise native_evidence.Reject('malformed_json','parse') from None
-                rows=norm(self.path.split('/')[-1],payload,store.config['namespace']); store.ingest(rows)
+                changed=store.ingest_payload(self.path.split('/')[-1],payload)
                 self.send(200,{})
-                return tally.add(*(('records_received','commit') if rows else ('no_record','validate')),200)
+                return tally.add(*(('records_received','commit') if changed else ('no_record','validate')),200)
             except native_evidence.Reject as reason: return self.refuse(400,invalid,reason.code,reason.stage)
             except (ValueError,KeyError,TypeError,AttributeError,OverflowError,RecursionError): return self.refuse(400,invalid,'invalid_batch','validate')
             except sqlite3.Error: return self.refuse(503,'journal unavailable','journal_unavailable','commit')
     httpd=ThreadingHTTPServer(('127.0.0.1',port),Handler); print(f'Sentinel http://127.0.0.1:{port}/',flush=True)
     print('Sentinel entry '+canon({'source':live_entry.source,'path':str(live_entry.path),'sha256':live_entry.sha256}),flush=True)
-    coordinator=evidence_coordinator or evidence_sources.Coordinator(store.evidence)
+    coordinator=evidence_coordinator or evidence_sources.Coordinator(store.evidence,extra_jobs=store.collection_jobs())
     coordinator.start()
     try:httpd.serve_forever()
     finally:
@@ -613,6 +834,13 @@ def main():
     i=sub.add_parser('init'); i.add_argument('--config',type=Path,required=True); i.add_argument('--namespace',required=True); i.add_argument('--ttl',type=int,default=90); i.add_argument('--project-id',required=True); i.add_argument('--title',required=True); i.add_argument('--roster',type=Path,required=True)
     b=sub.add_parser('bind'); b.add_argument('--config',type=Path,required=True); b.add_argument('--node',required=True); b.add_argument('--seat',required=True)
     s=sub.add_parser('serve'); s.add_argument('--config',type=Path,required=True); s.add_argument('--db',type=Path,required=True); s.add_argument('--port',type=int,default=8766); s.add_argument('--unh-overlay',action='store_true',help='Opt in to the shared loopback UNH overlay (4788) for this configured project; off by default')
+    s.add_argument('--fleet-config',type=Path,help='Explicit rig topology and admitted resource catalogs; off by default')
+    s.add_argument('--archive-directory',type=Path,help='Existing explicitly migrated archive store; --db must be its journal.sqlite3')
+    s.add_argument('--archive-interval',type=int,help='Opt-in archive maintenance through the existing coordinator;5–600 seconds')
+    s.add_argument('--task-config',type=Path,help='Explicit reviewed project task roots and source identity; off by default')
+    s.add_argument('--metric-details',action='store_true',help='Retain pinned histogram and failure dimensions; daemon-wide metadata')
+    s.add_argument('--recovery-config',type=Path,help='Explicit project-bound UNH receipts to retain; no service controls')
+    s.add_argument('--recovery-interval',type=int,default=30,help='Recovery collection interval,5–600 seconds; effective only with --recovery-config')
     s.add_argument('--public-origin',type=local_public_origin,help='Explicit loopback HTTP origin for local port forwarding, e.g. http://127.0.0.1:8772; never trusts forwarded headers')
     s.add_argument('--web-entry',type=Path,help='Explicit project-owned HTML entry created by materialize-entry; assets remain packaged')
     s.add_argument('--evidence-config',type=Path,help='Explicit optional project-bound source configuration; absent means no source collection or v3 evidence/events (coverage remains available)')
@@ -705,5 +933,8 @@ def main():
         except (OSError,ValueError,TypeError):p.error('invalid project-bound evidence configuration')
         try:validate_hook_directory(a.hook_dir,config)
         except (OSError,ValueError,TypeError):p.error('invalid project-bound hook directory')
-        a.db.parent.mkdir(parents=True,exist_ok=True); server(Store(a.db,config,evidence_config),a.port,unh_overlay=a.unh_overlay,public_origin=a.public_origin,live_entry=live_entry,hook_directory=a.hook_dir)
+        task_config=task_evidence.validate_config(json.loads(a.task_config.read_text(),object_pairs_hook=native_evidence.strict_object)) if a.task_config else None
+        recovery_config=recovery_store.source.load_config(a.recovery_config,config['project_id']) if a.recovery_config else None
+        fleet_config=fleet_evidence.validate_config(json.loads(a.fleet_config.read_text(),object_pairs_hook=native_evidence.strict_object),config['project_id']) if a.fleet_config else None
+        a.db.parent.mkdir(parents=True,exist_ok=True); server(make_store(a.db,config,evidence_config,task_config=task_config,metric_details=a.metric_details,recovery_config=recovery_config,recovery_interval=a.recovery_interval,fleet_config=fleet_config,archive_directory=a.archive_directory,archive_interval=a.archive_interval),a.port,unh_overlay=a.unh_overlay,public_origin=a.public_origin,live_entry=live_entry,hook_directory=a.hook_dir)
 if __name__=='__main__': main()

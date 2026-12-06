@@ -1,6 +1,41 @@
 # Status and readiness
 
-Last reviewed: **2026-12-03**. **0.8.0a0 is published as an alpha prerelease on
+Last reviewed: **2026-12-05**. **0.8.1a0 is an unpublished source candidate.**
+The latest verified published package remains **0.8.0a0**. New source capability,
+combined release qualification, publication, installation and live adoption are
+separate states.
+
+## 0.8.1a0 candidate
+
+The candidate integrates the scoped gaps identified by the OpenRig analysis:
+
+| Source capability | Current boundary |
+| --- | --- |
+| Credential wrapper, offline checkpoint transitions and explicit-target diagnostics | Exact pinned exporter; private credentials; no upstream modification or automatic producer transition |
+| Shared independent sources, hooks, intake and sustained v2/v3 streams | Explicit registry 1.1 configuration; original registry and one-shot APIs preserved |
+| Task roots/handoff successors, finite history and optional metric details | New independent domains; rig-wide events/tenures and source-global aggregates stay outside project-only remote views |
+| Fleet/context metadata, admitted catalogs and native links | Passive reads and declared topology; catalog presence is not resource use; missing context source age remains unknown |
+| Recovery journal and bounded collection | Original receipt freshness and independent continuity; no health inference, restart or service control |
+| Optional OIDC gateway and external OAuth MCP | Explicit provider/subject/grants, protected transport and bounded requests; live provider/TLS/client qualification pending |
+| Optional local archive and explicit offline CLI | New destination, verified cold publication before ordinary-row eviction; no automatic migration or cold deletion |
+
+See [candidate operations](guides/openrig-gap-operations.md), the
+[0.8.1a0 guide](guides/release-0.8.1a0.md) and the
+[gap-to-commit/worktree/version ledger](planning/openrig-gap-delivery-ledger.md).
+Final combined source/installed-artifact checks, supported Python matrix,
+rendered UI and measured workload results are recorded in the candidate guide
+when complete. No new release tag, artifact hash, PR, PyPI publication or wiki
+deployment receipt is asserted by this status update.
+
+The source delivery does not complete the wider pilot. Native qualified owner
+acquisition and project-bound mission/proof acceptance remain unavailable;
+actual identity-provider setup, two real consumer adoptions, every selected
+integration journey and production retention/capacity need independent evidence.
+The proposed 0.8.2–0.8.5 checkpoints remain qualification gates.
+
+## Published 0.8.0a0 baseline
+
+Publication verified **2026-12-03**. **0.8.0a0 is published as an alpha prerelease on
 GitHub and PyPI.** Both registries serve the checked package bytes, and a fresh
 official-PyPI installation passed. GitHub's latest non-prerelease remains
 **0.6.0**. Consult the [Pages deployment receipt](https://github.com/OOOffsite/sentinel/releases/download/v0.8.0a0/PAGES.json)
@@ -39,6 +74,21 @@ covered separately by the hosted matrix. Documentation deployment is tracked sep
 ownership, migration and live observation
 still require separate evidence.
 
+## Candidate receiver binding and witness boundary
+
+The 0.8.1a0 candidate includes a [current binding-state read](design/receiver-binding-state.md)
+that joins applied configuration and per-field observation provenance in one
+transaction. It is not in the published 0.8.0a0 package. Source checks, release
+qualification, publication, owner integration and live consumer verification
+remain separate. This projection cannot supply the missing qualified
+declaration/source-map/native-owner witness.
+
+Candidate [witness-content validation](design/owner-witness-validation.md) now
+checks independent byte/semantic joins and provides bounded single-use local
+comparison contexts. It does not qualify imported candidates, acquire an owner,
+or establish record-specific native lineage. The owner protocol remains an
+unaccepted proposal.
+
 ## Published 0.7.0a0 baseline
 
 **0.7.0a0 is published as an alpha prerelease on GitHub and PyPI.** Tag `v0.7.0a0` identifies `ea62f1e2e51403549050890115fd6adb4debde98`; all ten GitHub asset digests and both PyPI package hashes match the [publication record](guides/releasing.md#070a0-publication-record). GitHub's latest non-prerelease route remains **v0.6.0**.
@@ -67,17 +117,21 @@ The 0.6.0 release adds bounded notifications, request diagnostics, browser recov
 
 ## Compatibility
 
-These rows cover 0.8.0a0 and its preserved data contracts.
+These rows cover the 0.8.1a0 candidate. Historical release evidence above
+qualifies only its original source and artifacts.
 
 | Surface | Current baseline |
 | --- | --- |
-| Python | 3.11+; no third-party dependencies for the core receiver; optional `mcp`, `tui` and `project` extras |
+| Python | 3.11+; no third-party dependencies for the core receiver; optional `mcp`, `tui`, `project`, `remote` and `archive` extras |
 | Observation/configuration | 1.1.0; preserved |
 | Simulation | 1.0.0; separate and preserved |
 | Combined snapshot | Additive v2 API, envelope 2.0.0 |
 | Internal journal projections | Original version 1 plus admission version 1; transactional first-open backfill |
 | Binding migration | Explicit offline operation 1.0.0; unchanged maps need no migration; committed epochs reject older receiver startups |
-| Shared local registry | 1.0.0; 2–8 explicit namespaces with separate journals; no remote authentication |
+| Shared local registry | Preserved 1.0.0; additive 1.1.0 enables explicit sources/task/fleet/recovery/archive; 2–8 namespaces |
+| Optional evidence domains | Separate task, fleet and recovery schemas/revisions; optional source-global metric-detail history |
+| Remote boundary | Separate optional OIDC/HTTPS gateway and external OAuth MCP resource server; loopback backend remains locally trusted |
+| Archive journal | Explicit offline new-store migration, internal projection 1001; legacy readers/planners refuse; ordinary observation rows only |
 | Private identity receipt | Writer 1.1.0; historical 1.0.0 interpretation preserved; independent custody and corroboration required |
 | OpenRig native API reviewed | 0.7.21, commit `255fa70888fbcb8f62df3b31c7d3b5e81e2447dc`; verify the owned installation |
 | Exporter commit | `1beecce96befec880a93f60b11d83b44d7347620` |
@@ -101,20 +155,30 @@ First-open backfill needs a consistent backup, storage headroom and a controlled
 
 Shared native UI components power observation, simulation and the static product preview. Observed mode never fills missing activity from simulation. Native evidence is opt-in and limited to retained transport receipts and bounded rig health. Immutable communication edges, accepted tasks and project-bound mission outcomes remain unavailable where authoritative evidence is absent. The 0.7.0a0 prerelease adds selected GitHub job outcomes and reported desktop turns as separately bound domains; neither establishes mission acceptance or fleet node ownership. Real desktop publishers, a live Sentinel/OpenRig pair, real tab hiding, Safari/Firefox and source-coordinator load remain unqualified.
 
-The 0.8.0a0 release adds namespace-scoped routing and polling, not a remote
-tenant boundary. Shared mode has no independent evidence-v3 detail/collection,
-intake diagnostics or hook reads. Its event snapshot is not a sustained stream.
-The optional MCP adapter reads explicit receiver scopes; skills, resources and
-setup verification do not launch agents or certify live telemetry. Claude hook
-receipts remain separate from native observations and task acceptance.
+Published 0.8.0a0 supplies namespace-scoped routing/polling and local trust.
+Candidate 0.8.1a0 adds shared independent evidence/hook/intake parity and bounded
+sustained streams, plus the separate authenticated remote surfaces. Raw queue,
+histogram and rig metadata require daemon-wide access remotely; root-scoped
+tasks have their own restricted project projection. Local stdio/backend access
+retains local OS custody. No skill, resource, catalog or setup check establishes
+live telemetry, applied native control or task acceptance.
 
 UNH overlay and project-owned entry selection are explicit. Source inspection, successful file creation, a listening port and a passing build are distinct from runtime adoption. Global harness configuration and live sessions are outside package publication. See the [overlay guide](guides/unh-overlay.md) and [entry guide](guides/project-web-entry.md).
 
-The [UNH recovery observer](guides/recovery-evidence.md) is one-shot
-only. It adds no polling, receiver/UI registration, journal ingestion, recovery
-control or cross-invocation continuity. No published UNH version or live recovery
-is certified here; consumers retain exact source-contract and service ownership.
+The published [UNH recovery inspector](guides/recovery-evidence.md) remains
+one-shot. Candidate [retained recovery](design/recovery-retention.md) adds
+explicit receiver/UI/MCP reads, journal history and collection through the
+existing coordinator. Its persisted identity/receipt checks do not make it a
+recovery controller or a source of process health. No published UNH version or
+live recovery is certified here; consumers retain exact source-contract and
+service ownership.
 
-The 128-seat ceiling is an implementation limit, not a validated capacity claim. Retention, backpressure, bounded journal growth, remote authentication and sustained contention require separate work. Verify the installed OpenRig version, exporter, immutable identity bindings and measured pilot before production use.
+The 128-seat ceiling is an implementation limit, not a validated capacity claim.
+Candidate request/stream limits and archive bounds are implemented controls;
+full sustained workload, hot/cold growth, live remote operation and consumer
+recovery remain qualification work. Archive maintenance moves only ordinary
+observation rows; independent evidence and configuration anchors remain hot.
+Verify the installed OpenRig version, exporter, immutable identity bindings and
+measured pilot before production use.
 
 Licensed under [Apache-2.0](../LICENSE). Publication does not certify production readiness.

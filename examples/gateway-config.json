@@ -1,0 +1,17 @@
+{
+  "schema_version": "sentinel.gateway-config/1",
+  "public_origin": "https://sentinel.example.net",
+  "backend_url": "http://127.0.0.1:8765",
+  "policy_file": "/absolute/private/access-policy.json",
+  "providers": [
+    {
+      "id": "example-org",
+      "issuer": "https://identity.example.net/realms/example-org",
+      "client_id": "sentinel",
+      "client_secret_env": "SENTINEL_OIDC_CLIENT_SECRET",
+      "authorization_endpoint": "https://identity.example.net/realms/example-org/protocol/openid-connect/auth",
+      "token_endpoint": "https://identity.example.net/realms/example-org/protocol/openid-connect/token",
+      "jwks_uri": "https://identity.example.net/realms/example-org/protocol/openid-connect/certs"
+    }
+  ]
+}

@@ -62,15 +62,48 @@ from one namespace is not a cursor into another. The existing v1 namespaced
 snapshot and notification routes remain available as described in the
 [vertical slice](../design/namespace-vertical-slice.md).
 
-Namespaced intake, independent source evidence and project-hook endpoints are
-not provided by this slice. Coverage therefore describes only configured and
-retained evidence actually available in its store. A successful coverage read
-does not establish source health, remote authorization or full fleet capacity.
+The unreleased source-parity increment adds the following routes. They are not
+part of the published `0.8.0a0` artifact.
 
-The [MCP adapter](mcp.md#receiver-modes) selects these five projections only with
+| Method | Route | Projection |
+| --- | --- | --- |
+| GET | `/api/v2/namespaces/{namespace}/intake` | Completed POST outcomes attributed to this namespace; current process only. |
+| GET | `/api/v3/namespaces/{namespace}/evidence?at=N` | Configured independent sources at their own evidence revision; omit `at` for current. |
+| GET | `/api/v3/namespaces/{namespace}/hooks?limit=100` | Current project hook metadata; limit 1–250, no replay. |
+| GET | `/api/v2/namespaces/{namespace}/events` | Sustained observation/native invalidation stream. |
+| GET | `/api/v3/namespaces/{namespace}/events` | Sustained source-aware invalidation stream. |
+
+Registry `1.1.0` explicitly binds each optional source configuration and hook
+directory; registry `1.0.0` stays supported unchanged. Evidence/v3 events and hooks
+return 404 when their source is unconfigured. Namespace streams include the
+exact `namespace`, rotate within 300 seconds and ping every five seconds. They
+have no event replay queue: reconnect and read the current snapshot. The server
+allows 32 concurrent requests, 16 streams overall and eight streams per namespace,
+with ten-second socket deadlines. Saturation returns 503. Intake counts cover
+completed responses after a valid namespace/signal route is selected; requests
+rejected before routing and disconnected peers have no attributed outcome.
+
+The [MCP adapter](mcp.md#receiver-modes) selects these projections only with
 explicit `--mode shared`; its project, namespace and receiver origin stay fixed
-at startup. The interactive reference uses separate fictional namespace journals
-to demonstrate the same paths without contacting a live receiver.
+at startup. Coverage describes retained/configured evidence, not source health,
+remote authorization or fleet capacity. In particular, a namespace may contain
+daemon-wide upstream queue or native evidence; namespace registration does not
+establish that every retained record belongs exclusively to that project.
+
+## Receiver binding state — unreleased source
+
+Development source adds `GET /api/v3/binding-state` and
+`GET /api/v3/namespaces/{namespace}/binding-state`. These current-only reads join
+the applied configuration generation/digest and binding map with original
+per-field observation provenance in one guarded transaction. Every query string
+is rejected. Responses contain at most 128 applied bindings and at most 2 MiB of
+encoded JSON; bound, unobserved nodes remain explicit.
+
+These routes are **not in the published 0.8.0a0 artifact** and are not exposed by
+the existing MCP tools. They establish receiver mapping and retained evidence,
+not owner-qualified native identity. See the
+[binding-state contract and refusal rules](../design/receiver-binding-state.md)
+before using a response to decorate a declaration graph.
 
 ## Ingestion routes
 
@@ -279,3 +312,30 @@ have no SSE invalidation or replay contract. Poll explicitly only when needed.
 Recent receipt means a hook ran; liveness, task completion and OpenRig identity
 remain unverified. See [guided setup](../guides/guided-setup.md) for privacy,
 retention, configuration and removal.
+
+
+## Optional v4 domains — 0.8.1a0 candidate
+
+| Single-project route | Query | Response schema |
+| --- | --- | --- |
+| `/api/v4/tasks` | Optional `at` | `sentinel.task-evidence-snapshot/1` |
+| `/api/v4/task-history` | `after`, `limit` (1–100) | Independent task history |
+| `/api/v4/fleet` | Optional `at` | `sentinel.fleet-snapshot/1` |
+| `/api/v4/fleet-history` | `after`, `limit` (1–100) | Independent fleet history |
+| `/api/v4/recovery` | Optional `at` | `sentinel.recovery-snapshot/1` |
+| `/api/v4/recovery-history` | `after`, `limit` (1–100) | Independent manager receipt history |
+| `/api/v4/metric-details` | `after`, `limit` (1–100) | `sentinel.metric-details-history/1` |
+| `/api/v4/archive` | None | Archive catalog/retention status |
+
+Shared paths insert `/namespaces/{namespace}` after `/api/v4`. All are opt-in;
+unconfigured domains return404, invalid/duplicate/foreign query fields return400
+and unavailable journals/bounded archive failures return503. Optional `at` is the
+selected domain's revision, never the ordinary observation cursor. Recovery
+replay freshness describes the historical receipt. Fleet replay cannot offer
+current native navigation. Archive status does not verify every cold object;
+queries verify the required objects and fail explicitly if unavailable.
+
+The [gateway](../guides/authenticated-gateway.md) requires daemon-wide grants
+for raw fleet, archive, metric detail and daemon histories. Project-only task
+reads use a separate restricted schema. Project-bound recovery receipts do not
+establish present service activity. There are no native control routes.

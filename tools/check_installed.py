@@ -29,7 +29,7 @@ def main():
     upstream = os.environ.get('SENTINEL_UPSTREAM_PATH')
     if not upstream or not Path(upstream).is_file():
         raise SystemExit('SENTINEL_UPSTREAM_PATH must name the pinned test exporter')
-    missing = [name for name in ('mcp', 'textual', 'jsonschema')
+    missing = [name for name in ('mcp', 'textual', 'jsonschema', 'authlib', 'httpx2', 'duckdb')
                if importlib.util.find_spec(name) is None]
     if missing:
         raise SystemExit('Installed validation requires optional test dependencies: ' + ', '.join(missing))
@@ -58,7 +58,7 @@ sys.exit(0 if result.wasSuccessful() and not result.skipped else 1)
         runtime_tests = [p for p in sorted((package / 'tests').glob('*.mjs'))
                          if p.name not in {'test_api_explorer.mjs', 'test_docs_navigation.mjs', 'test_project_generator.mjs'}]
         node_result = subprocess.run([node, '--test', '--test-reporter=tap', *map(str, runtime_tests)],
-                                     cwd=folder, text=True, capture_output=True)
+                                     cwd=folder, text=True, capture_output=True, env={**os.environ, 'SENTINEL_PYTHON':sys.executable})
         sys.stdout.write(node_result.stdout)
         sys.stderr.write(node_result.stderr)
         node_result.check_returncode()

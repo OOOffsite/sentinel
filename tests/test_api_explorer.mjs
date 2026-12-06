@@ -14,8 +14,8 @@ const sharedRoute = (version, namespace, resource) => `/api/v${version}/namespac
 
 test('shared reads reuse wire schemas with explicit namespace and bounded queries', () => {
   const expected = [[1, 'status', 'status'], [1, 'roster', 'roster'], [1, 'history', 'history'],
-    [2, 'snapshot', 'snapshot-v2'], [3, 'coverage', 'coverage-v3']];
-  assert.equal(Object.keys(data.spec.paths).filter(route => route.startsWith('/api/') && route.includes('{namespace}')).length, 5);
+    [2, 'snapshot', 'snapshot-v2'], [3, 'coverage', 'coverage-v3'], [3, 'binding-state', 'binding-state']];
+  assert.equal(Object.keys(data.spec.paths).filter(route => route.startsWith('/api/') && route.includes('{namespace}')).length, 18);
   for (const [version, resource, schema] of expected) {
     const route = sharedRoute(version, '{namespace}', resource);
     const operation = data.spec.paths[route].get;
@@ -103,7 +103,7 @@ test('unknown, missing, encoded or normalized namespace paths never fall back to
     '/api/v1/namespaces/orbit/../../status', '/api/v1/namespaces/orbit/../harbor/status',
     '/api/v1/namespaces/orbit/..\\..\\status', '/api/v1/namespaces/orbit/status/',
     '/api/v1/namespaces/orbit/coverage', '/api/v3/namespaces/orbit/status',
-    '/api/v2/namespaces/orbit/intake', '/api/v3/namespaces/orbit/evidence', '/api/v3/namespaces/orbit/hooks',
+    '/api/v3/namespaces/orbit/evidence', '/api/v3/namespaces/orbit/hooks',
   ];
   for (const route of invalid) {
     const response = request(route);
@@ -127,6 +127,34 @@ test('shared fixture queries follow closed canonical integer and strict parsing 
   assert.equal(request(sharedRoute(2, 'orbit', 'snapshot') + '?limit=1').status, 400);
   for (const [version, resource] of [[1, 'status'], [1, 'roster'], [3, 'coverage']]) {
     assert.equal(request(sharedRoute(version, 'orbit', resource) + '?at=0').status, 400);
+  }
+});
+
+test('binding fixtures preserve source provenance and reject every query without replaying', async () => {
+  for (const route of ['/api/v3/binding-state', sharedRoute(3, 'orbit', 'binding-state'),
+    sharedRoute(3, 'harbor', 'binding-state')]) {
+    const fresh = await request(route).json();
+    const stale = await request(route, 'stale').json();
+    assert.equal(fresh.schema_version, '1.0.0');
+    assert.equal(fresh.configuration.origin, 'startup_baseline');
+    assert.equal(fresh.configuration.generation, 0);
+    assert.equal(fresh.configuration.operation_id, null);
+    assert.equal(fresh.producer.metric_source_boot, null);
+    assert.equal(fresh.external_lineage.state, 'unavailable');
+    assert.equal(fresh.external_lineage.owner_witness, null);
+    assert.equal(fresh.bindings[0].fields.presence.support_freshness, 'fresh');
+    assert.equal(stale.bindings[0].fields.presence.support_freshness, 'stale');
+    assert.equal(stale.bindings[0].presence, 'unknown');
+    assert.deepEqual(stale.bindings[0].fields.presence.support, fresh.bindings[0].fields.presence.support);
+    assert.equal(stale.observation_cursor, fresh.observation_cursor);
+    assert.deepEqual(await request(route, 'replay').json(), fresh);
+    for (const suffix of ['?', '?at=0', '?at=', '?unknown=', '?&', '?%61t=0']) {
+      assert.equal(request(route + suffix).status, 400, route + suffix);
+    }
+    assert.equal(request(route, 'unavailable').status, 503);
+  }
+  for (const namespace of ['unknown', '%6frbit', 'orbit%2fharbor']) {
+    assert.equal(request(sharedRoute(3, namespace, 'binding-state')).status, 404);
   }
 });
 

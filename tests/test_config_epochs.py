@@ -279,7 +279,7 @@ class ConfigEpochs(unittest.TestCase):
         cursor = self.ingest()
         before = self.store.snapshot(cursor)
         self.activate({"node-a": "core.alpha"})
-        coverage = self.store.coverage("fixture-receiver", "0.8.0a0")
+        coverage = self.store.coverage("fixture-receiver", "0.8.1a0")
         self.assertEqual(coverage["configured_roster_count"], 2)
         self.assertEqual(coverage["configured_binding_count"], 1)
         self.assertEqual(coverage["bound_observed_identity_count"], 1)
@@ -358,7 +358,7 @@ class ConfigEpochs(unittest.TestCase):
         self.assertEqual(self.state()["generation"], 2)
         actions = [stale.status, stale.snapshot, lambda: stale.snapshot(0),
                    stale.snapshot_v2, stale.counters, stale.roster,
-                   lambda: stale.coverage("fixture", "0.8.0a0"),
+                   lambda: stale.coverage("fixture", "0.8.1a0"),
                    lambda: stale.history(0, 10), lambda: stale.ingest([self.point()])]
         for action in actions:
             with self.subTest(action=action), self.assertRaises(epochs.ConfigGenerationChanged):

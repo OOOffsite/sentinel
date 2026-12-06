@@ -348,10 +348,25 @@ def domain_summary(source, view):
 
 class Coordinator:
     """One serial daemon; no source calls while a journal transaction or request is held."""
-    def __init__(self, store, *, collectors=None, monotonic=time.monotonic):
+    def __init__(self, store, *, collectors=None, monotonic=time.monotonic, extra_jobs=None):
         self.store = store; self.collectors = collectors or {}; self.monotonic = monotonic
         self.stop_event = threading.Event(); self.thread = None; self.desktop_reader = None
         self.due = {source: 0.0 for source in store.selections}
+        self.extra_jobs = {}
+        if extra_jobs is not None:
+            if type(extra_jobs) is not dict or len(extra_jobs) > 8:raise ValueError('invalid extra evidence jobs')
+            for name, job in extra_jobs.items():
+                if (type(name) is not str or not re.fullmatch(r'[a-z][a-z0-9_-]{0,31}', name) or name in SOURCES
+                        or type(job) is not dict or set(job) != {'interval_seconds','collect'}
+                        or type(job['interval_seconds']) is not int or not 5 <= job['interval_seconds'] <= 600
+                        or not callable(job['collect'])):raise ValueError('invalid extra evidence job')
+                self.extra_jobs[name] = dict(job)
+        self.extra_due = {name: 0.0 for name in self.extra_jobs}
+
+    def once_extra(self, name):
+        if self.stop_event.is_set():return
+        try:self.extra_jobs[name]['collect']()
+        finally:self.extra_due[name] = self.monotonic() + self.extra_jobs[name]['interval_seconds']
 
     def _collect(self, source):
         if source in self.collectors:return self.collectors[source]()
@@ -385,11 +400,17 @@ class Coordinator:
                     except (sqlite3.Error, OSError):
                         # No uncommitted success is advertised; retained samples age normally.
                         self.due[source] = self.monotonic() + self.store.config['sources'][source]['interval_seconds']
-            delay = max(0.1, min(self.due.values()) - self.monotonic()) if self.due else 60
+            for name in self.extra_due:
+                if self.stop_event.is_set():return
+                if self.monotonic() >= self.extra_due[name]:
+                    try:self.once_extra(name)
+                    except Exception:pass  # job owns fixed-code failure persistence; no private error text
+            deadlines = [*self.due.values(), *self.extra_due.values()]
+            delay = max(0.1, min(deadlines) - self.monotonic()) if deadlines else 60
             self.stop_event.wait(delay)
 
     def start(self):
-        if self.thread is not None or not self.store.enabled:return
+        if self.thread is not None or (not self.store.enabled and not self.extra_jobs):return
         self.thread = threading.Thread(target=self._run, name='sentinel-evidence', daemon=True)
         self.thread.start()
 

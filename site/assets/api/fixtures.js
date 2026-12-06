@@ -30,12 +30,12 @@ export function fixtureResponse(input, init, scenario, data) {
   // Inspect the supplied path before WHATWG URL dot-segment/backslash cleanup.
   // A malformed namespace request must never become a legacy default read.
   const rawPath = raw.match(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*([^?#]*)/i)?.[1] || '/';
-  const shared = /^\/api\/v[123][\/\\]namespaces(?:[\/\\]|$)/.test(rawPath);
+  const shared = /^\/api\/v[1234][\/\\]namespaces(?:[\/\\]|$)/.test(rawPath);
   const sharedIngest = /^\/namespaces(?:[\/\\]|$)/.test(rawPath);
   let route = url.pathname, scoped;
   if (shared) {
     if (method !== 'get') throw new Error('Fixture sandbox refused an undocumented operation. No request was sent.');
-    const match = /^\/api\/(v[123])\/namespaces\/([a-z][a-z0-9-]{0,62})\/(status|roster|history|snapshot|coverage)$/.exec(rawPath);
+    const match = /^\/api\/(v[1234])\/namespaces\/([a-z][a-z0-9-]{0,62})\/(status|roster|history|snapshot|coverage|binding-state|intake|events|evidence|hooks|tasks|task-history|metric-details|recovery|recovery-history|fleet|fleet-history|archive)$/.exec(rawPath);
     if (rawPath !== url.pathname || !match) return notFound(scenario);
     route = `/api/${match[1]}/namespaces/{namespace}/${match[3]}`;
     if (!Object.hasOwn(data.examples.namespaces, match[2]) || !data.spec.paths[route]?.get) return notFound(scenario);
@@ -52,6 +52,9 @@ export function fixtureResponse(input, init, scenario, data) {
   }
   const operation = data.spec.paths[route]?.[method];
   if (!operation) throw new Error('Fixture sandbox refused an undocumented operation. No request was sent.');
+  // This current-only contract rejects even an empty query delimiter. URL.search
+  // loses that distinction, so retain the original request text for this check.
+  if (route.endsWith('/binding-state') && raw.includes('?')) return invalidQuery(scenario);
   const params = operation.parameters || [];
   for (const [name, value] of url.searchParams) {
     const parameter = params.find(item => item.name === name && item.in === 'query');
@@ -61,9 +64,16 @@ export function fixtureResponse(input, init, scenario, data) {
         numeric > (parameter.schema.maximum ?? Number.MAX_SAFE_INTEGER)) return invalidQuery(scenario);
   }
   if (scoped) {
-    if (scenario === 'unavailable' && !route.endsWith('/roster')) {
+    if (route.startsWith('/api/v4/') || /\/v3\/.*\/(evidence|events|hooks)$/.test(route)) return json({error:'optional source not configured in this fixture'},404,scenario);
+    if (scenario === 'unavailable' && operation.responses['503'] && !route.endsWith('/roster')) {
       return json({error: 'journal unavailable'}, 503, scenario);
     }
+    if (route.endsWith('/events')) {
+      const counters=scoped.fresh['/api/v3/namespaces/{namespace}/coverage'];
+      const frame={schema_version:'1.0.0',epoch:'fixture-epoch',observation_cursor:counters.observation_cursor,native_sample_id:counters.native_sample_id};
+      return new Response(`event: snapshot\ndata: ${JSON.stringify(frame)}\n\n`,{status:200,headers:{'content-type':'text/event-stream','x-sentinel-fixture':`${scenario}; finite sample, not a live stream`}});
+    }
+    if(route.endsWith('/intake')) return json(copy(data.examples.fresh['/api/v2/intake']),200,scenario);
     if (route.endsWith('/history')) {
       const after = Number(url.searchParams.get('after') || 0);
       const limit = Number(url.searchParams.get('limit') || 100);
@@ -101,6 +111,7 @@ export function fixtureResponse(input, init, scenario, data) {
     }
     return json({}, 200, scenario);
   }
+  if(url.pathname.startsWith('/api/v4/')) return json({error:'optional source not configured in this fixture'},404,scenario);
   // The examples intentionally leave optional GitHub/Desktop sources disabled.
   if (url.pathname === '/api/v3/evidence' || url.pathname === '/api/v3/events') return json({error: 'not found'}, 404, scenario);
   if (url.pathname === '/api/v3/hooks') {

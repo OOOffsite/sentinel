@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "archive-status",
+  "description": "Metadata about cataloged observation archival and remaining eligible hot rows. This status does not verify current object availability or assert an automatic schedule.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "catalog_generation": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "retention_days": {
+      "const": 7
+    },
+    "hot_rows": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "archived_rows": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "archive_bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "eligible_hot_rows": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "cutoff_ns": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "last_archive_clock_ns": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "clock_regressed": {
+      "type": "boolean"
+    },
+    "cold_purge": {
+      "const": "disabled"
+    },
+    "archived_domains": {
+      "const": [
+        "observations"
+      ]
+    },
+    "retained_hot_domains": {
+      "const": [
+        "native",
+        "independent_sources",
+        "tasks",
+        "metric_details",
+        "recovery",
+        "fleet",
+        "config_epochs",
+        "replay_anchors",
+        "dedupe"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "project_id",
+    "namespace",
+    "catalog_generation",
+    "retention_days",
+    "hot_rows",
+    "archived_rows",
+    "archive_bytes",
+    "eligible_hot_rows",
+    "cutoff_ns",
+    "last_archive_clock_ns",
+    "clock_regressed",
+    "cold_purge",
+    "archived_domains",
+    "retained_hot_domains"
+  ]
+}

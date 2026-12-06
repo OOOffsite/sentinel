@@ -2,8 +2,8 @@
 
 The package version, observation contract, initialization contract, and preserved simulation format are separate versioned surfaces. Documentation changes do not migrate runtime journals.
 
-This catalog covers **0.8.0a0**, including the preserved v3 source contracts
-below. See the [release acceptance record](../guides/release-0.8.0a0.md) for publication state. Older
+This catalog covers the **0.8.1a0 candidate**, including the preserved v3 source contracts
+below. See the [release acceptance record](../guides/release-0.8.1a0.md) for publication state. Older
 contract numbers remain correct because package and wire versions are independent.
 
 ## Module and observation contract 1.1.0
@@ -59,6 +59,15 @@ The receiver roster and preparation fleet registry have different shapes; use th
 - [Recording](../../contracts/recording.schema.json)
 
 These are preserved legacy simulation specifications. The recording retains its original telemetry-event filename reference. They are not observation schemas and must not be silently reinterpreted as live evidence.
+
+## Receiver binding state — unreleased source
+
+The closed [binding-state schema 1.0.0](../../contracts/binding-state.schema.json)
+is an additive current-only HTTP projection. It preserves applied configuration
+generation/digest, bounded node-to-seat mappings and original per-field support
+cohorts. It does not carry a qualified declaration/source-map/owner witness.
+See [atomicity, freshness and consumer qualification](../design/receiver-binding-state.md).
+The published 0.8.0a0 package and seven MCP tools do not include this read.
 
 ## Compatibility
 
@@ -152,3 +161,17 @@ preserves the OpenRig observation and evidence-v3 contracts. Hook receipts do no
 create native node identity, liveness, work acceptance, replay or SSE claims.
 Browse and execute synthetic examples in the [API explorer](../../site/api/index.html),
 or follow [guided setup](../guides/guided-setup.md) for the real local workflow.
+
+## Unreleased shared source registry
+
+[`namespace-registry-v1.1.schema.json`](../../contracts/namespace-registry-v1.1.schema.json)
+adds optional per-namespace source configuration and project hook directory. The
+original [`1.0.0` registry](../../contracts/namespace-registry.schema.json) is
+preserved unchanged. Cross-project bindings and hook directory identity are
+validated before journals open; public namespace discovery never includes these
+private paths/configurations. See [shared source parity](../design/namespace-vertical-slice.md#unreleased-source-parity-increment).
+
+
+## Optional candidate domains
+
+Registry1.1 adds explicit task, fleet, recovery, archive and independent-source configuration while preserving registry1.0. New closed schemas describe task snapshots/history, fleet graph/catalog snapshots/history, retained recovery, metric details and verified archive manifests/catalogs. Access policy, gateway/OAuth settings and restricted project projections are separate security contracts. See the [API](api.md), [candidate operations](../guides/openrig-gap-operations.md) and [delivery ledger](../planning/openrig-gap-delivery-ledger.md). Existing observation1.1.0 and simulation1.0.0 remain unchanged.

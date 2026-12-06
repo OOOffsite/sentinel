@@ -1,0 +1,23 @@
+{
+  "schema_version": "sentinel.access-policy/1",
+  "revision": 1,
+  "namespaces": [
+    "example-project"
+  ],
+  "users": [
+    {
+      "provider": "example-org",
+      "subject": "replace-with-verified-issuer-subject",
+      "enabled": true,
+      "session_version": 1,
+      "namespaces": [
+        "example-project"
+      ],
+      "daemon_namespaces": [],
+      "teams": [],
+      "admin": true
+    }
+  ],
+  "teams": {},
+  "credentials": []
+}

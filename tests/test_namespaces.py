@@ -151,7 +151,7 @@ class NamespaceTests(unittest.TestCase):
 
     def test_shared_ui_allows_component_style_attributes_but_not_inline_code(self):
         with receiver(self.root) as base:
-            for path in ("/", "/assets/sentinel-elements.js", "/assets/sentinel.css"):
+            for path in ("/", "/assets/sentinel-elements.js", "/assets/sentinel.css", "/assets/task-view.js", "/assets/fleet-view.js"):
                 with self.subTest(path=path):
                     status, headers, _ = fetch(base + path)
                     self.assertEqual(status, 200)

@@ -1,0 +1,366 @@
+{
+  "description": "Synthetic shape fixtures only. Artifact digests/bytes are illustrative claims, not retained artifacts or acquired owner evidence; the upstream pin is real but this fixture has no upstream bytes. All valid candidates remain unverified. request_digest hashes the UTF-8 sorted compact JSON serialization of this synthetic request, not a general canonicalization rule.",
+  "request": {
+    "schema": "sentinel.owner-witness-proposal/1",
+    "kind": "request",
+    "request_id": "11111111-1111-4111-8111-111111111111",
+    "nonce": "2222222222222222222222222222222222222222222222222222222222222222",
+    "scope": {
+      "project_id": "orbit",
+      "namespace": "orbit",
+      "kind": "exact_requested_seats",
+      "logical_seats": [
+        "core.operator"
+      ]
+    },
+    "deadline_ns": "1800000005000000000",
+    "declaration_manifest": {
+      "artifact_id": "declaration-manifest",
+      "digest": {
+        "domain": "sha256.raw-bytes",
+        "sha256": "7bdc8cf334d0579d2b94c893d482a83f8f07a13a83eb017766014fc9522f3d25"
+      },
+      "bytes": 30
+    },
+    "expected_owner": {
+      "owner_id": "fixture-owner",
+      "manager_incarnation": "fixture-manager-1",
+      "receiver_service_id": "receiver"
+    },
+    "purpose": "binding_witness_read"
+  },
+  "candidate": {
+    "schema": "sentinel.owner-witness-proposal/1",
+    "kind": "candidate",
+    "claim": "unverified_candidate",
+    "correlation": {
+      "request_id": "11111111-1111-4111-8111-111111111111",
+      "nonce": "2222222222222222222222222222222222222222222222222222222222222222",
+      "request_digest": {
+        "domain": "sha256.raw-bytes",
+        "sha256": "3c020d2c4b3df38230ae4f1b89c67ee75e589dfe75858e23eb07b56a5ea512d1"
+      }
+    },
+    "scope": {
+      "project_id": "orbit",
+      "namespace": "orbit",
+      "kind": "exact_requested_seats",
+      "logical_seats": [
+        "core.operator"
+      ]
+    },
+    "acquisition": {
+      "owner_id": "fixture-owner",
+      "manager_incarnation": "fixture-manager-1",
+      "grant_id": "fixture-grant-1",
+      "captured_ns": "1800000000000000000",
+      "valid_until_ns": "1800000005000000000",
+      "purpose": "binding_witness_read"
+    },
+    "declaration": {
+      "manifest": {
+        "artifact_id": "declaration-manifest",
+        "digest": {
+          "domain": "sha256.raw-bytes",
+          "sha256": "7bdc8cf334d0579d2b94c893d482a83f8f07a13a83eb017766014fc9522f3d25"
+        },
+        "bytes": 30
+      },
+      "artifacts": [
+        {
+          "role": "source_map",
+          "relative_path": "source-map.json",
+          "content": {
+            "artifact_id": "source_map-bytes",
+            "digest": {
+              "domain": "sha256.raw-bytes",
+              "sha256": "71dcf5ed0c3df4ad604ef6257bc3dda79f135225e84bf7fccd14f0bc314e5ea4"
+            },
+            "bytes": 26
+          }
+        },
+        {
+          "role": "rig",
+          "relative_path": "rig.yaml",
+          "content": {
+            "artifact_id": "rig-bytes",
+            "digest": {
+              "domain": "sha256.raw-bytes",
+              "sha256": "4223a9355bc83fa2d3cdf2a0076b6f55d13f1db495e7bf69df85a0e79ddd8182"
+            },
+            "bytes": 19
+          }
+        },
+        {
+          "role": "generated_config",
+          "relative_path": "sentinel/config.json",
+          "content": {
+            "artifact_id": "generated_config-bytes",
+            "digest": {
+              "domain": "sha256.raw-bytes",
+              "sha256": "984021e9156438d354c3740a338edde77841fc0a60280c6bc7f5fc3383245f0d"
+            },
+            "bytes": 32
+          }
+        },
+        {
+          "role": "agent",
+          "relative_path": "agents/operator.yaml",
+          "content": {
+            "artifact_id": "agent-bytes",
+            "digest": {
+              "domain": "sha256.raw-bytes",
+              "sha256": "d47c9afdb2f8bd0c4f4479a5bc70570b2740db4ea142e5ddfd73f8e6a496f1da"
+            },
+            "bytes": 21
+          }
+        },
+        {
+          "role": "role",
+          "relative_path": "roles/operator.md",
+          "content": {
+            "artifact_id": "role-bytes",
+            "digest": {
+              "domain": "sha256.raw-bytes",
+              "sha256": "256f06ac3bb1919c1be44cfdeda3257ea1819d9f0f447556fabaae49dea84f3a"
+            },
+            "bytes": 20
+          }
+        }
+      ],
+      "original_input_claims": {
+        "state": "unverified",
+        "source_plan_sha256": null,
+        "preparation_input_sha256": null
+      }
+    },
+    "receiver": {
+      "selection": {
+        "original": {
+          "owner_id": "fixture-owner",
+          "service_id": "receiver",
+          "manager_incarnation": "fixture-manager-1",
+          "run_id": "receiver-run-1",
+          "launch_request_id": "receiver-run-1-launch",
+          "owner_receipt": {
+            "artifact_id": "receiver-run-1-receipt",
+            "digest": {
+              "domain": "sha256.raw-bytes",
+              "sha256": "b505a901f5d2793da6f79b4be0097acdf747db33e5c23996b7b6b57ece5f3a25"
+            },
+            "bytes": 32
+          }
+        },
+        "current": {
+          "owner_id": "fixture-owner",
+          "service_id": "receiver",
+          "manager_incarnation": "fixture-manager-1",
+          "run_id": "receiver-run-1",
+          "launch_request_id": "receiver-run-1-launch",
+          "owner_receipt": {
+            "artifact_id": "receiver-run-1-receipt",
+            "digest": {
+              "domain": "sha256.raw-bytes",
+              "sha256": "b505a901f5d2793da6f79b4be0097acdf747db33e5c23996b7b6b57ece5f3a25"
+            },
+            "bytes": 32
+          }
+        },
+        "runtime_lineage": {
+          "kind": "same_run",
+          "owner_relation": null
+        }
+      },
+      "mode": "shared",
+      "receiver_epoch": "fixture-receiver-1",
+      "module_version": "0.8.0a0",
+      "journal_selection_id": "fixture-journal-1",
+      "operational_config": {
+        "artifact_id": "operational-config",
+        "digest": {
+          "domain": "sha256.raw-bytes",
+          "sha256": "22d88dae48a5d5c2589b1f2d545460753c1be9a71d40c49ef529322933c32577"
+        },
+        "bytes": 28
+      },
+      "configuration": {
+        "generation": 0,
+        "digest": {
+          "domain": "sentinel.config-json/1",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "effective_from_seq": 0,
+        "lineage": {
+          "kind": "startup_baseline"
+        },
+        "applied_bindings": {
+          "exported-node-1": "core.operator"
+        }
+      },
+      "binding_state_frame": {
+        "artifact_id": "binding-state-frame",
+        "digest": {
+          "domain": "sha256.raw-bytes",
+          "sha256": "f6994bc34516f469d3c7110cc5f04cf9df31d824cb0b7580561ee93b0d6b8b80"
+        },
+        "bytes": 29
+      },
+      "observation_cursor": 3,
+      "captured_ns": "1800000000000000000",
+      "implementation": {
+        "source_commit": "1d9149312aaa2d2caf2e04306d6d265d918eb9a7",
+        "source_manifest": {
+          "artifact_id": "receiver-source-manifest",
+          "digest": {
+            "domain": "sha256.raw-bytes",
+            "sha256": "2847eff37e11c4ad3dc20f70d907711d74a4d117e2d47934aab24a0782bd3bfe"
+          },
+          "bytes": 34
+        },
+        "binding_state_schema": {
+          "artifact_id": "receiver-binding-state-schema",
+          "digest": {
+            "domain": "sha256.raw-bytes",
+            "sha256": "66af9fd7fbbd9c59c2daea41582020a1d6b6a9d2bcd58c1798a02240849c1d3d"
+          },
+          "bytes": 30244
+        }
+      }
+    },
+    "producer": {
+      "selection": {
+        "original": {
+          "owner_id": "fixture-owner",
+          "service_id": "exporter",
+          "manager_incarnation": "fixture-manager-1",
+          "run_id": "exporter-run-1",
+          "launch_request_id": "exporter-run-1-launch",
+          "owner_receipt": {
+            "artifact_id": "exporter-run-1-receipt",
+            "digest": {
+              "domain": "sha256.raw-bytes",
+              "sha256": "a21a0685eca008c5e74e281d079818f1d747eead0b50975850e98034a8c6c8ea"
+            },
+            "bytes": 32
+          }
+        },
+        "current": {
+          "owner_id": "fixture-owner",
+          "service_id": "exporter",
+          "manager_incarnation": "fixture-manager-1",
+          "run_id": "exporter-run-1",
+          "launch_request_id": "exporter-run-1-launch",
+          "owner_receipt": {
+            "artifact_id": "exporter-run-1-receipt",
+            "digest": {
+              "domain": "sha256.raw-bytes",
+              "sha256": "a21a0685eca008c5e74e281d079818f1d747eead0b50975850e98034a8c6c8ea"
+            },
+            "bytes": 32
+          }
+        },
+        "runtime_lineage": {
+          "kind": "same_run",
+          "owner_relation": null
+        }
+      },
+      "version": "0.8.0a0",
+      "wrapper_code": {
+        "artifact_id": "wrapper-code",
+        "digest": {
+          "domain": "sha256.raw-bytes",
+          "sha256": "4eee62ab1cd9bcded137dba0fdcf1ce807419a0a28ba7c1b30bee1348d9fda70"
+        },
+        "bytes": 22
+      },
+      "helper_code": {
+        "artifact_id": "helper-code",
+        "digest": {
+          "domain": "sha256.raw-bytes",
+          "sha256": "30be8cfd0b7d0b141c00e89aac5d9764823fd2c4a0a0f4ad6d91b3205ffb678b"
+        },
+        "bytes": 21
+      },
+      "upstream": {
+        "commit": "1beecce96befec880a93f60b11d83b44d7347620",
+        "content": {
+          "artifact_id": "pinned-upstream",
+          "digest": {
+            "domain": "sha256.raw-bytes",
+            "sha256": "c993ef0243759402694080d2c994488992c32159268a5470c38e55cbb31354f7"
+          },
+          "bytes": 1
+        }
+      },
+      "configuration_digest": {
+        "domain": "openrig-telemetry.config/1beecce96befec880a93f60b11d83b44d7347620",
+        "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      "instance_id": "55555555-5555-4555-8555-555555555555",
+      "namespace": "orbit",
+      "checkpoint_scope_id": "fixture-checkpoint-scope-1",
+      "pseudonymize_seats": true
+    },
+    "native": {
+      "source_endpoint": "http://127.0.0.1:4000/",
+      "rig_id": "fixture-rig-1",
+      "source_host_id": "fixture-native-host",
+      "source_boot_epoch": "fixture-native-boot",
+      "source_version": "0.7.21",
+      "topology_readback": {
+        "artifact_id": "native-topology",
+        "digest": {
+          "domain": "sha256.raw-bytes",
+          "sha256": "4285a22cbf51c3ec90fd3dd5335917e5cd9c449c3107f78e31bf1395c0bc4693"
+        },
+        "bytes": 25
+      },
+      "captured_ns": "1800000000000000000"
+    },
+    "identity_mapping": {
+      "schema_version": "1.1.0",
+      "receipt_id": "66666666-6666-4666-8666-666666666666",
+      "receipt": {
+        "artifact_id": "identity-receipt",
+        "digest": {
+          "domain": "sha256.raw-bytes",
+          "sha256": "a6c67cb8df041be0cf598030ab5912a4c96814889fac00533e5e2f7f859cdf63"
+        },
+        "bytes": 26
+      },
+      "started_ns": "1799999999000000000",
+      "completed_ns": "1800000000000000000",
+      "valid_until_ns": "1800000030000000000",
+      "completeness": "complete_inventory_response",
+      "inventory_contract": "openrig.rig-nodes.unpaginated-array/1",
+      "reviewed_source_commit": "255fa70888fbcb8f62df3b31c7d3b5e81e2447dc",
+      "inventory_count": 1,
+      "requested_mappings": [
+        {
+          "source_node_id": "source-node-1",
+          "logical_seat": "core.operator",
+          "native_node_id": "native-node-1",
+          "exported_node_id": "exported-node-1"
+        }
+      ]
+    },
+    "observation_lineage": {
+      "state": "unavailable",
+      "reason": "no_record_specific_source_identity",
+      "metric_source_boot": null
+    }
+  },
+  "refusal": {
+    "schema": "sentinel.owner-witness-proposal/1",
+    "kind": "refusal",
+    "correlation": {
+      "request_id": "11111111-1111-4111-8111-111111111111",
+      "nonce": "2222222222222222222222222222222222222222222222222222222222222222",
+      "request_digest": {
+        "domain": "sha256.raw-bytes",
+        "sha256": "3c020d2c4b3df38230ae4f1b89c67ee75e589dfe75858e23eb07b56a5ea512d1"
+      }
+    },
+    "reason": "owner_unavailable"
+  }
+}

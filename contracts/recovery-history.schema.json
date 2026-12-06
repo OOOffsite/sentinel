@@ -1,0 +1,614 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project_id",
+    "namespace",
+    "scope_revision",
+    "rows",
+    "next_after",
+    "has_more"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "sentinel.recovery-history/1"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,120}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "scope_revision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "rows": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema_version",
+          "project_id",
+          "namespace",
+          "scope_revision",
+          "revision",
+          "received_ns",
+          "continuity",
+          "source_reason",
+          "state",
+          "payload",
+          "qualified_at_ns"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": "sentinel.recovery-snapshot/1"
+          },
+          "project_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,120}$"
+          },
+          "namespace": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}$"
+          },
+          "scope_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "received_ns": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "continuity": {
+            "enum": [
+              null,
+              "baseline",
+              "clock_regression",
+              "continuous",
+              "future_clock",
+              "manager_changed",
+              "manager_incarnation_reentered",
+              "manager_sequence_regressed",
+              "receipt_disappeared",
+              "receipt_file_rotated",
+              "receipt_file_truncated",
+              "receipt_identity_conflict",
+              "receipt_sequence_regressed",
+              "sequence_identity_conflict",
+              "source_changed_during_collection",
+              "source_unavailable",
+              "receipt_clock_regressed"
+            ]
+          },
+          "source_reason": {
+            "enum": [
+              null,
+              "invalid_source_contract",
+              "duplicate_json_key",
+              "source_structure_limit",
+              "secure_traversal_unsupported",
+              "source_directory_changed",
+              "source_size_or_type",
+              "source_changed_during_read",
+              "source_unavailable",
+              "source_binding_changed",
+              "unsupported_state_version",
+              "receipt_line_limit",
+              "state_changed_during_collection",
+              "conflicting_receipt_id",
+              "receipt_sequence_regressed",
+              "manager_incarnation_reentered",
+              "receipt_ahead_of_state",
+              "declaration_binding_changed",
+              "manager_state_mismatch"
+            ]
+          },
+          "state": {
+            "enum": [
+              "waiting",
+              "available",
+              "partial",
+              "stale",
+              "unknown",
+              "unavailable"
+            ]
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "schema": {
+                    "const": "sentinel.recovery-evidence/1"
+                  },
+                  "project_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.-]{1,120}$"
+                  },
+                  "read_at_ns": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  },
+                  "status": {
+                    "enum": [
+                      "observed",
+                      "unavailable"
+                    ]
+                  },
+                  "reason": {
+                    "enum": [
+                      null,
+                      "invalid_source_contract",
+                      "duplicate_json_key",
+                      "source_structure_limit",
+                      "secure_traversal_unsupported",
+                      "source_directory_changed",
+                      "source_size_or_type",
+                      "source_changed_during_read",
+                      "source_unavailable",
+                      "source_binding_changed",
+                      "unsupported_state_version",
+                      "receipt_line_limit",
+                      "state_changed_during_collection",
+                      "conflicting_receipt_id",
+                      "receipt_sequence_regressed",
+                      "manager_incarnation_reentered",
+                      "receipt_ahead_of_state",
+                      "declaration_binding_changed",
+                      "manager_state_mismatch"
+                    ]
+                  },
+                  "upstream_contracts": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "receipt_schema_sha256": {
+                        "const": "8fa54ccaeec48d658d9f652dafc11e1a98fc4fc591d71a08b791865b6011da3e"
+                      },
+                      "continuity_spec_sha256": {
+                        "const": "f096910a76c5e523c24daabc21dd1d2a3cfc1e2502fdaab2d583b6afe7bbe54c"
+                      },
+                      "manager_source_sha256": {
+                        "const": "b0d9f4f0d0a122b1b5cae335d7f52d0e2d1c56098c68d412984b68017af682a6"
+                      },
+                      "declaration_schema_sha256": {
+                        "const": "77630bf1b8f283e6dd425493aec58f6e90d0d7606835e8f1f71544c088cb1807"
+                      }
+                    },
+                    "required": [
+                      "receipt_schema_sha256",
+                      "continuity_spec_sha256",
+                      "manager_source_sha256",
+                      "declaration_schema_sha256"
+                    ]
+                  },
+                  "manager": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "incarnation": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$"
+                          },
+                          "state_sequence": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "incarnation",
+                          "state_sequence"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "coverage": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "prefix_omitted": {
+                            "type": "boolean"
+                          },
+                          "incomplete_tail": {
+                            "type": "boolean"
+                          },
+                          "record_limit_applied": {
+                            "type": "boolean"
+                          },
+                          "partial": {
+                            "type": "boolean"
+                          },
+                          "cross_invocation_continuity": {
+                            "const": "not_tracked"
+                          }
+                        },
+                        "required": [
+                          "prefix_omitted",
+                          "incomplete_tail",
+                          "record_limit_applied",
+                          "partial",
+                          "cross_invocation_continuity"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "claims": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "process_liveness": {
+                        "const": "unknown"
+                      },
+                      "listener_liveness": {
+                        "const": "unknown"
+                      },
+                      "health": {
+                        "const": "unknown"
+                      },
+                      "progress": {
+                        "const": "unknown"
+                      },
+                      "task_outcome": {
+                        "const": "unknown"
+                      },
+                      "verification": {
+                        "const": "unknown"
+                      },
+                      "controls": {
+                        "const": "unavailable"
+                      }
+                    },
+                    "required": [
+                      "process_liveness",
+                      "listener_liveness",
+                      "health",
+                      "progress",
+                      "task_outcome",
+                      "verification",
+                      "controls"
+                    ]
+                  },
+                  "services": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 64,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "service_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.-]{1,120}$"
+                        },
+                        "declaration_sha256": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "receipt": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "receipt_id": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$"
+                                },
+                                "manager_incarnation": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$"
+                                },
+                                "sequence": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "observed_at_ns": {
+                                  "type": "string",
+                                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                                },
+                                "observation_precision": {
+                                  "const": "milliseconds"
+                                },
+                                "age_ns": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "freshness": {
+                                  "enum": [
+                                    "future",
+                                    "stale",
+                                    "fresh"
+                                  ]
+                                },
+                                "reconciliation": {
+                                  "enum": [
+                                    "manager_restarted",
+                                    "explicitly_stopped",
+                                    "state_newer",
+                                    "ownership_changed",
+                                    "same_watermark"
+                                  ]
+                                },
+                                "phase": {
+                                  "enum": [
+                                    "assessment",
+                                    "attempt",
+                                    "outcome"
+                                  ]
+                                },
+                                "outcome": {
+                                  "enum": [
+                                    "eligible",
+                                    "ineligible",
+                                    "attempting",
+                                    "process-started",
+                                    "failed"
+                                  ]
+                                },
+                                "reason_code": {
+                                  "enum": [
+                                    "automatic-resume",
+                                    "reviewed-recovery",
+                                    "recovery-disabled",
+                                    "no-prior-ownership",
+                                    "explicit-stop",
+                                    "legacy-incomplete-identity",
+                                    "declaration-changed",
+                                    "process-exists",
+                                    "circuit-open",
+                                    "declaration-invalid",
+                                    "launch-started",
+                                    "launch-exited",
+                                    "launch-ownership-unverified"
+                                  ]
+                                },
+                                "attempt": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10
+                                },
+                                "delay_ms": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 300000
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "policy": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "enabled": {
+                                      "type": "boolean"
+                                    },
+                                    "automatic": {
+                                      "type": "boolean"
+                                    },
+                                    "maxAttempts": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 10
+                                    },
+                                    "windowMs": {
+                                      "type": "integer",
+                                      "minimum": 1000,
+                                      "maximum": 86400000
+                                    },
+                                    "backoffMs": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 300000
+                                    }
+                                  },
+                                  "required": [
+                                    "enabled",
+                                    "automatic",
+                                    "maxAttempts",
+                                    "windowMs",
+                                    "backoffMs"
+                                  ]
+                                },
+                                "manager_reported_axes": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "process": {
+                                      "enum": [
+                                        "pending",
+                                        "observed-separately",
+                                        "verified-owned",
+                                        "unverified"
+                                      ]
+                                    },
+                                    "listener": {
+                                      "enum": [
+                                        "pending",
+                                        "observed-separately",
+                                        "observed",
+                                        "unverified"
+                                      ]
+                                    },
+                                    "health": {
+                                      "const": "unknown"
+                                    },
+                                    "progress": {
+                                      "const": "unknown"
+                                    },
+                                    "task_outcome": {
+                                      "const": "unknown"
+                                    },
+                                    "verification": {
+                                      "const": "unknown"
+                                    }
+                                  },
+                                  "required": [
+                                    "process",
+                                    "listener",
+                                    "health",
+                                    "progress",
+                                    "task_outcome",
+                                    "verification"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "receipt_id",
+                                "manager_incarnation",
+                                "sequence",
+                                "observed_at_ns",
+                                "observation_precision",
+                                "age_ns",
+                                "freshness",
+                                "reconciliation",
+                                "phase",
+                                "outcome",
+                                "reason_code",
+                                "attempt",
+                                "delay_ms",
+                                "policy",
+                                "manager_reported_axes"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "service_id",
+                        "declaration_sha256",
+                        "receipt"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "schema",
+                  "project_id",
+                  "read_at_ns",
+                  "status",
+                  "reason",
+                  "upstream_contracts",
+                  "manager",
+                  "coverage",
+                  "claims",
+                  "services"
+                ],
+                "title": "Bounded one-shot manager-reported recovery evidence",
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "status": {
+                          "const": "observed"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "reason": {
+                          "type": "null"
+                        },
+                        "manager": {
+                          "type": "object"
+                        },
+                        "coverage": {
+                          "type": "object"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "reason": {
+                          "type": "string"
+                        },
+                        "manager": {
+                          "type": "null"
+                        },
+                        "coverage": {
+                          "type": "null"
+                        },
+                        "services": {
+                          "items": {
+                            "properties": {
+                              "receipt": {
+                                "type": "null"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qualified_at_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,19})$"
+          }
+        },
+        "title": "Durable recovery receipt qualification and replay"
+      }
+    },
+    "next_after": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "has_more": {
+      "type": "boolean"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oooffsite.github.io/sentinel/contracts/recovery-history.schema.json",
+  "title": "Bounded independent recovery history cursor"
+}

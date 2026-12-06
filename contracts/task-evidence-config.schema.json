@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Explicit OpenRig task evidence binding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project_id",
+    "namespace",
+    "instance_id",
+    "rig_id",
+    "rig_name",
+    "root_ids",
+    "max_nodes",
+    "max_depth",
+    "max_pages",
+    "ttl_seconds",
+    "collect_events",
+    "collect_tenures"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "sentinel.task-evidence-config/1"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "instance_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "rig_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "rig_name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "root_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "max_nodes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "max_depth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32
+    },
+    "max_pages": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "ttl_seconds": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 600
+    },
+    "collect_events": {
+      "type": "boolean"
+    },
+    "collect_tenures": {
+      "type": "boolean"
+    }
+  }
+}

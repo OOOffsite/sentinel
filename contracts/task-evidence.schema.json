@@ -1,0 +1,561 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project root and native lineage evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project_id",
+    "namespace",
+    "instance_id",
+    "scope_revision",
+    "source_version",
+    "source_boot",
+    "observed_ns",
+    "state",
+    "reasons",
+    "roots",
+    "tasks",
+    "events",
+    "tenures",
+    "transitions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "sentinel.task-evidence/1"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "instance_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "scope_revision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "source_boot": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observed_ns": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "state": {
+      "enum": [
+        "available",
+        "partial",
+        "unavailable",
+        "unsupported"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "bounded_source_window",
+          "root_missing",
+          "unproven_membership",
+          "cycle",
+          "depth_limit",
+          "row_limit",
+          "source_unavailable",
+          "source_invalid",
+          "source_boot_changed",
+          "unsupported_source_version",
+          "rig_scope_mismatch",
+          "deadline",
+          "not_configured",
+          "source_partial",
+          "history_unknown"
+        ]
+      },
+      "maxItems": 15,
+      "uniqueItems": true
+    },
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "root_id",
+          "handed_off_from",
+          "owner_address",
+          "state",
+          "created_ns",
+          "updated_ns",
+          "claimed_ns",
+          "proof_status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+          },
+          "root_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+          },
+          "handed_off_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "owner_address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "in-progress",
+              "done",
+              "blocked",
+              "failed",
+              "denied",
+              "canceled",
+              "handed-off"
+            ]
+          },
+          "created_ns": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_ns": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "claimed_ns": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proof_status": {
+            "const": "unsupported_by_compact_source"
+          }
+        }
+      },
+      "maxItems": 256
+    },
+    "events": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "reason",
+        "pages",
+        "has_more",
+        "rows"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "available",
+            "partial",
+            "unavailable",
+            "unsupported"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "bounded_source_window",
+            "root_missing",
+            "unproven_membership",
+            "cycle",
+            "depth_limit",
+            "row_limit",
+            "source_unavailable",
+            "source_invalid",
+            "source_boot_changed",
+            "unsupported_source_version",
+            "rig_scope_mismatch",
+            "deadline",
+            "not_configured",
+            "source_partial",
+            "history_unknown"
+          ]
+        },
+        "pages": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "node_id",
+              "type",
+              "recorded_ns"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              "node_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "recorded_ns": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "maxItems": 512
+        }
+      }
+    },
+    "tenures": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "reason",
+        "pages",
+        "has_more",
+        "rows"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "available",
+            "partial",
+            "unavailable",
+            "unsupported"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "bounded_source_window",
+            "root_missing",
+            "unproven_membership",
+            "cycle",
+            "depth_limit",
+            "row_limit",
+            "source_unavailable",
+            "source_invalid",
+            "source_boot_changed",
+            "unsupported_source_version",
+            "rig_scope_mismatch",
+            "deadline",
+            "not_configured",
+            "source_partial",
+            "history_unknown"
+          ]
+        },
+        "pages": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "node_id",
+              "generation_id",
+              "kind",
+              "recorded_ns"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              "node_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "generation_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kind": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "recorded_ns": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "maxItems": 512
+        }
+      }
+    },
+    "transitions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "reason",
+        "pages",
+        "has_more",
+        "rows"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "available",
+            "partial",
+            "unavailable",
+            "unsupported"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "bounded_source_window",
+            "root_missing",
+            "unproven_membership",
+            "cycle",
+            "depth_limit",
+            "row_limit",
+            "source_unavailable",
+            "source_invalid",
+            "source_boot_changed",
+            "unsupported_source_version",
+            "rig_scope_mismatch",
+            "deadline",
+            "not_configured",
+            "source_partial",
+            "history_unknown"
+          ]
+        },
+        "pages": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "qitem_id",
+              "state",
+              "actor_address",
+              "identity_provenance",
+              "closure_reason",
+              "closure_target_id",
+              "recorded_ns"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              "qitem_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              "state": {
+                "enum": [
+                  "pending",
+                  "in-progress",
+                  "done",
+                  "blocked",
+                  "failed",
+                  "denied",
+                  "canceled",
+                  "handed-off"
+                ]
+              },
+              "actor_address": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "identity_provenance": {
+                "enum": [
+                  null,
+                  "transport:v1",
+                  "relay:v1",
+                  "claimed:v1",
+                  "origin-unknown:v1",
+                  "principal:v1"
+                ]
+              },
+              "closure_reason": {
+                "enum": [
+                  null,
+                  "handed_off_to",
+                  "blocked_on",
+                  "denied",
+                  "canceled",
+                  "no-follow-on",
+                  "escalation",
+                  "superseded"
+                ]
+              },
+              "closure_target_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "recorded_ns": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "maxItems": 512
+        }
+      }
+    }
+  }
+}

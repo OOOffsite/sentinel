@@ -71,6 +71,11 @@ def reply(handler, data, *, status=200, headers=None):
 
 @unittest.skipUnless(HAS_MCP, "Install the optional [mcp] extra to run MCP protocol tests")
 class MCPTests(unittest.TestCase):
+    def test_each_advertised_tool_contract_is_shipped_and_valid(self):
+        from jsonschema import Draft202012Validator
+        for name,tool in adapter.TOOLS.items():
+            with self.subTest(tool=name):Draft202012Validator.check_schema(adapter.contract_schema(tool.contract))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.folder = Path(self.temp.name)
@@ -123,7 +128,7 @@ class MCPTests(unittest.TestCase):
 
     def test_all_read_routes_preserve_payload_and_explicit_limits(self):
         with peer(self.response) as (receiver, paths):
-            for name in adapter.TOOLS.keys() - {"sentinel_evidence"}:
+            for name in adapter.TOOLS.keys() - {"sentinel_evidence", "sentinel_hooks", "sentinel_tasks", "sentinel_recovery", "sentinel_fleet"}:
                 data = adapter.read_tool(receiver, name, {})
                 self.assertEqual(data["receiver"]["epoch"], "fixture-epoch")
                 self.assertEqual(data["schema_version"], "1.0.0")
@@ -363,7 +368,7 @@ class MCPTests(unittest.TestCase):
                 f"http://127.0.0.1:{receiver.port}", "--project", "fixture", "--namespace", "fixture"], cwd=str(ROOT))
             for mode in ("auto", "legacy"):
                 async with Client(params, mode=mode, read_timeout_seconds=10) as client:
-                    self.assertEqual(len((await client.list_tools()).tools), 7)
+                    self.assertEqual(len((await client.list_tools()).tools), len(adapter.TOOLS))
                     result = await client.call_tool("sentinel_coverage", {})
                     self.assertFalse(result.is_error)
                     self.assertEqual(result.structured_content["data"], self.coverage)
@@ -391,7 +396,7 @@ class MCPTests(unittest.TestCase):
                         if time.monotonic() >= until or process.poll() is not None:
                             self.fail("Isolated receiver did not become ready")
                         time.sleep(.02)
-                for name in adapter.TOOLS.keys() - {"sentinel_evidence"}:
+                for name in adapter.TOOLS.keys() - {"sentinel_evidence", "sentinel_hooks", "sentinel_tasks", "sentinel_recovery", "sentinel_fleet"}:
                     result = adapter.read_tool(receiver, name, {})
                     self.assertEqual(result["receiver"]["project_id"], "fixture")
                 self.assert_code("endpoint_unavailable", adapter.read_tool, receiver, "sentinel_evidence", {})

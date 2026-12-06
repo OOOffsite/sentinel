@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Explicit fleet and resource admission",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project_id",
+    "namespace",
+    "instance_id",
+    "rig_id",
+    "rig_name",
+    "native_origin",
+    "skill_ids",
+    "plugin_ids",
+    "ttl_seconds",
+    "max_nodes",
+    "max_edges",
+    "max_catalog"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "sentinel.fleet-config/1"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "instance_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "rig_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "rig_name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+    },
+    "native_origin": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^(https://[^/?#]+|http://(127\\.0\\.0\\.1|localhost|\\[::1\\])(:[0-9]+)?)$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "skill_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,255}$"
+      },
+      "maxItems": 256,
+      "uniqueItems": true
+    },
+    "plugin_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,255}$"
+      },
+      "maxItems": 256,
+      "uniqueItems": true
+    },
+    "ttl_seconds": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 600
+    },
+    "max_nodes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 128
+    },
+    "max_edges": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 512
+    },
+    "max_catalog": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    }
+  }
+}

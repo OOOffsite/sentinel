@@ -3,6 +3,68 @@
 Release notes distinguish pending candidates from published behavior. See GitHub
 release assets and PyPI metadata for publication records.
 
+## 0.8.1a0 — candidate, unpublished
+
+Prepared **2026-12-05**. This entry describes source under qualification, not a
+published release or consumer rollout. The latest verified publication remains
+0.8.0a0. See the [candidate guide](docs/guides/release-0.8.1a0.md) and
+[gap delivery ledger](docs/planning/openrig-gap-delivery-ledger.md).
+
+- Add scoped source/destination credential transport around the unchanged
+  byte-pinned exporter, recoverable offline checkpoint transitions, and explicit
+  source-target diagnostics. Credentials are private references and never enter
+  endpoint URLs or telemetry.
+- Add an optional HTTPS/OIDC observation gateway with admitted provider/subject
+  identities, direct/team namespace grants, filtered discovery, separate producer
+  tokens, CSRF/session protections and revocation. Add a separate official-SDK
+  OAuth MCP resource server using an approved external introspection endpoint.
+  Project-only projections exclude raw daemon-wide evidence; real provider/TLS
+  and client qualification remain separate.
+- Add registry 1.1 opt-in source configuration, shared intake/hooks/evidence
+  parity and bounded sustained v2/v3 invalidation streams. Preserve registry 1.0
+  and the legacy one-shot event contract. Readers and UI disposal retain exact
+  namespace identity across switching and delayed responses.
+- Add explicit task roots and source-proven handoff successors, bounded finite
+  events/tenures, independent revisions and atomically ingested task projections.
+  Add optional histogram/failure detail retention without changing old rows.
+  Finite rig data and aggregate metrics do not become project-exclusive.
+- Add passive fleet hierarchy, declared edges, context summary and admitted
+  skill/plugin catalogs, with private fields excluded. Current verified graph
+  identity enables fixed native navigation; replay/stale targets are disabled.
+  Catalog presence does not establish installation/use or effective configuration.
+- Integrate task/fleet/recovery reads, history, local MCP and scoped UI views.
+  Retain recovery receipts under independent revisions and original receipt
+  clocks through the existing coordinator; provide no recovery controls or
+  inferred process liveness.
+- Add the optional DuckDB/Parquet archive and explicit offline CLI. Migrate to a
+  new store, verify full row/query parity and durable manifests before ordinary
+  hot-row eviction, preserve dedupe, and fail explicitly when bounded cold reads
+  are unavailable. An optional maintenance interval uses the existing coordinator;
+  no cold deletion, automatic adoption or service activation is introduced.
+
+- Add a current-only HTTP binding-state read for single-project and explicit
+  shared-namespace receivers. Join the applied configuration generation/digest
+  and bounded mapping with original per-field observation support in one read
+  transaction. Preserve unknown, stale, ambiguous and clock-blocked evidence.
+- Preserve existing observation, configuration, snapshot and MCP contracts.
+  Declaration/source-map/owner lineage remains unavailable; a mapping change
+  cannot create telemetry or authorize a native identity. See the
+  [source contract](docs/design/receiver-binding-state.md).
+- Add optional pure witness-content comparisons over exact supplied bytes and
+  known configuration, receipt, migration and observation joins. Single-use
+  pending contexts enforce selection, cancellation and time limits. Results
+  stay unqualified with explicit unresolved owner/native checks; no acquisition
+  provider or runtime endpoint is added. See the
+  [validation boundary](docs/design/owner-witness-validation.md).
+
+Existing observation/configuration **1.1.0**, native evidence **1.0.0**,
+snapshot v2 **2.0.0**, simulation **1.0.0** and the exact exporter pin remain
+preserved. Additive task/fleet/recovery/archive contracts have independent
+versions and cursors. Final source/installed-wheel/Python/browser/capacity and
+publication evidence is pending in the candidate guide. The later 0.8.2–0.8.5
+qualification gates, native owner/proof contracts and real consumer adoption
+are not declared complete by this source delivery.
+
 ## 0.8.0a0 — 2026-12-03 (alpha prerelease)
 
 Published on GitHub at **21:22:35 UTC**, then PyPI at **21:23:08–09 UTC**;

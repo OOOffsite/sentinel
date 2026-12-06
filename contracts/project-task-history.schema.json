@@ -1,0 +1,409 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project-only task observation history",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project_id",
+    "namespace",
+    "scope_revision",
+    "excluded_domains",
+    "rows",
+    "next_after",
+    "has_more"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "sentinel.project-task-history/1"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "scope_revision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "excluded_domains": {
+      "const": [
+        "rig_events",
+        "rig_tenures"
+      ]
+    },
+    "rows": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "revision",
+          "received_ns",
+          "admission",
+          "payload"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "received_ns": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "admission": {
+            "enum": [
+              null,
+              "current",
+              "boot_changed",
+              "unknown_boot",
+              "unsupported_source_version",
+              "retired_boot",
+              "future_clock",
+              "clock_regression"
+            ]
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "project_id",
+                  "namespace",
+                  "observed_ns",
+                  "state",
+                  "reasons",
+                  "roots",
+                  "tasks",
+                  "transitions"
+                ],
+                "properties": {
+                  "project_id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,62}$"
+                  },
+                  "namespace": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,62}$"
+                  },
+                  "observed_ns": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  },
+                  "state": {
+                    "enum": [
+                      "available",
+                      "partial",
+                      "unavailable",
+                      "unsupported"
+                    ]
+                  },
+                  "reasons": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "bounded_source_window",
+                        "root_missing",
+                        "unproven_membership",
+                        "cycle",
+                        "depth_limit",
+                        "row_limit",
+                        "source_unavailable",
+                        "source_invalid",
+                        "source_boot_changed",
+                        "unsupported_source_version",
+                        "rig_scope_mismatch",
+                        "deadline",
+                        "not_configured",
+                        "source_partial",
+                        "history_unknown"
+                      ]
+                    },
+                    "maxItems": 15,
+                    "uniqueItems": true
+                  },
+                  "roots": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                    },
+                    "maxItems": 32,
+                    "minItems": 1,
+                    "uniqueItems": true
+                  },
+                  "tasks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "root_id",
+                        "handed_off_from",
+                        "owner_address",
+                        "state",
+                        "created_ns",
+                        "updated_ns",
+                        "claimed_ns",
+                        "proof_status"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                        },
+                        "root_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                        },
+                        "handed_off_from": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "owner_address": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{32}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "state": {
+                          "enum": [
+                            "pending",
+                            "in-progress",
+                            "done",
+                            "blocked",
+                            "failed",
+                            "denied",
+                            "canceled",
+                            "handed-off"
+                          ]
+                        },
+                        "created_ns": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^(0|[1-9][0-9]{0,19})$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "updated_ns": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^(0|[1-9][0-9]{0,19})$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "claimed_ns": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^(0|[1-9][0-9]{0,19})$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "proof_status": {
+                          "const": "unsupported_by_compact_source"
+                        }
+                      }
+                    },
+                    "maxItems": 256
+                  },
+                  "transitions": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "state",
+                      "reason",
+                      "pages",
+                      "has_more",
+                      "rows"
+                    ],
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "available",
+                          "partial",
+                          "unavailable",
+                          "unsupported"
+                        ]
+                      },
+                      "reason": {
+                        "enum": [
+                          "bounded_source_window",
+                          "root_missing",
+                          "unproven_membership",
+                          "cycle",
+                          "depth_limit",
+                          "row_limit",
+                          "source_unavailable",
+                          "source_invalid",
+                          "source_boot_changed",
+                          "unsupported_source_version",
+                          "rig_scope_mismatch",
+                          "deadline",
+                          "not_configured",
+                          "source_partial",
+                          "history_unknown"
+                        ]
+                      },
+                      "pages": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 4
+                      },
+                      "has_more": {
+                        "type": "boolean"
+                      },
+                      "rows": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "qitem_id",
+                            "state",
+                            "actor_address",
+                            "identity_provenance",
+                            "closure_reason",
+                            "closure_target_id",
+                            "recorded_ns"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                            },
+                            "qitem_id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                            },
+                            "state": {
+                              "enum": [
+                                "pending",
+                                "in-progress",
+                                "done",
+                                "blocked",
+                                "failed",
+                                "denied",
+                                "canceled",
+                                "handed-off"
+                              ]
+                            },
+                            "actor_address": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{32}$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "identity_provenance": {
+                              "enum": [
+                                null,
+                                "transport:v1",
+                                "relay:v1",
+                                "claimed:v1",
+                                "origin-unknown:v1",
+                                "principal:v1"
+                              ]
+                            },
+                            "closure_reason": {
+                              "enum": [
+                                null,
+                                "handed_off_to",
+                                "blocked_on",
+                                "denied",
+                                "canceled",
+                                "no-follow-on",
+                                "escalation",
+                                "superseded"
+                              ]
+                            },
+                            "closure_target_id": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "recorded_ns": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "maxItems": 512
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "next_after": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "has_more": {
+      "type": "boolean"
+    }
+  }
+}

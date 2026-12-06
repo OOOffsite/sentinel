@@ -1,7 +1,7 @@
 # Connect an MCP client to Sentinel
 
 The optional MCP adapter, introduced in **0.8.0a0**, gives agents read-only access
-to a running Sentinel receiver through seven tools, reusable prompts and static
+to a running Sentinel receiver through bounded read tools, reusable prompts and static
 schema/suite resources. It uses the official Python MCP SDK over stdio. See the
 [release record](release-0.8.0a0.md) for qualification and publication state.
 
@@ -81,10 +81,12 @@ sentinel-mcp --url http://127.0.0.1:8766 \
 The source adapter uses `/api/v1/namespaces/alpha/status`, `roster` and `history`,
 `/api/v2/namespaces/alpha/snapshot`, and `/api/v3/namespaces/alpha/coverage`.
 Coverage remains the identity/epoch check before and after data reads. The
-shared source slice has no namespaced intake or independently configured
-GitHub/Desktop evidence endpoint; those two MCP tools return
-`endpoint_unavailable`. An older shared receiver without coverage also fails
-closed. There is no fallback to unscoped routes or another namespace.
+unreleased source-parity increment adds namespaced intake, independently
+configured GitHub/desktop evidence and optional project hook metadata. The
+additive `sentinel_hooks` tool reads current receipts with `limit` 1–250; receipts
+do not establish liveness or acceptance. Disabled optional sources and older
+receivers return `endpoint_unavailable`. An older shared receiver without
+coverage also fails closed. There is no fallback to unscoped routes or another namespace.
 
 Receiver support does not establish registration or adoption in an MCP client. See the [namespace slice](../design/namespace-vertical-slice.md)
 and [mode matrix](../reference/mcp.md#receiver-modes).

@@ -320,6 +320,9 @@ def preview(db, config_path, bindings, operation_dir):
     connection = _connect(db)
     try:
         connection.execute("BEGIN")
+        has_projection=connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='sentinel_state'").fetchone()
+        projection=connection.execute("SELECT version FROM sentinel_state WHERE id=1").fetchone() if has_projection else None
+        if projection and projection[0]==1001:raise MigrationError("archive journals require an archive-aware configuration migration; binding preview unavailable")
         state = read_config_state(connection)
         if state["active_digest"] != _digest(old) or not state["legacy"] and state["active_config"] != old:
             raise MigrationError("source config does not match the active journal")
