@@ -1,7 +1,7 @@
 # Fleet graph, resource catalogs and native handoff
 
 This additive observation domain implements the passive source portions of
-OI-03/OI-06 in the **unpublished 0.8.1a0 candidate**: rig/pod/seat hierarchy,
+OI-03/OI-06 in the **published 0.8.1a0 alpha**: rig/pod/seat hierarchy,
 topology metadata, context summary, explicitly admitted resource catalogs and
 safe navigation to their native UI. It preserves
 the existing Sentinel and upstream schemas. It does not establish a live
@@ -197,7 +197,7 @@ The additive test files cover:
   source/URL rejection and blocked stale/replay/expired native links.
 
 No tests contact a real OpenRig service or use real accounts. Receiver/wrapper/
-UI mounting is implemented in the candidate; combined rendered-browser,
-installed-wheel, publication and consumer adoption evidence remains in the
-[release record](../guides/release-0.8.1a0.md). These fixtures do not claim that
-deployment occurred.
+UI mounting ships in the alpha. The
+[release record](../guides/release-0.8.1a0.md) records rendered-browser,
+installed-wheel and publication evidence separately from unperformed consumer
+adoption. These fixtures do not claim that deployment occurred.

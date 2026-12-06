@@ -4,22 +4,24 @@ Start with [guided project setup](../guides/guided-setup.md) and the illustrated
 
 The wiki lives alongside the code and is published with the site. Documentation changes can be reviewed with implementation changes; there is no separate Wiki repository to synchronize.
 
-The current source is the **unpublished 0.8.1a0 candidate**. The latest verified
-published package remains **0.8.0a0**. See the
-[candidate guide](../guides/release-0.8.1a0.md),
+The latest verified published package is **0.8.1a0 alpha**, available on
+[GitHub](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.1a0) and
+[PyPI](https://pypi.org/project/sentinel-openrig/0.8.1a0/). See the
+[release guide](../guides/release-0.8.1a0.md),
 [operations](../guides/openrig-gap-operations.md) and
 [gap delivery ledger](../planning/openrig-gap-delivery-ledger.md) for the exact
-source, release and qualification boundaries.
+source, release and qualification boundaries. [Pages delivery](../STATUS.md)
+and consumer upgrades remain separately tracked.
 
 ## Learn the model
 
 - [Architecture](architecture.md): component responsibilities and data flow.
 - [Observation model](observation-model.md): identity, freshness, replay, and uncertainty.
 - [Source coverage](../reference/source-coverage.md): source routes, retained fields, unsupported data and missing-data decisions.
-- [Exporter identity receipts](../design/exporter-identity-receipts.md): private mapping candidates, custody and receiver corroboration in development source.
-- [Receiver binding state](../design/receiver-binding-state.md): unreleased atomic mapping and per-field observation provenance; explicit limits on live identity claims.
+- [Exporter identity receipts](../design/exporter-identity-receipts.md): private mapping candidates, custody and receiver corroboration; native owner qualification remains separate.
+- [Receiver binding state](../design/receiver-binding-state.md): atomic mapping and per-field observation provenance in 0.8.1a0; explicit limits on live identity claims.
 - [Owner acquisition witness proposal](../design/owner-witness-proposal.md): closed candidate content, qualified acquisition requirements and unresolved owner/observation boundaries; no supported acquisition API.
-- [Witness content validation](../design/owner-witness-validation.md): unreleased byte/semantic comparisons and single-use local contexts; owner qualification remains unavailable.
+- [Witness content validation](../design/owner-witness-validation.md): byte/semantic comparisons and single-use local contexts in 0.8.1a0; owner qualification remains unavailable.
 - [Task and finite-history evidence](../design/task-evidence.md): admitted roots and handoff successors, independent revisions and explicit proof/source limits.
 - [Fleet and resource evidence](../design/fleet-evidence.md): passive hierarchy/catalog metadata, declared relationships and safe current-identity native links.
 - [Retained recovery](../design/recovery-retention.md): independent history, original receipt age and bounded collection without service control.
@@ -74,11 +76,11 @@ It is an independent companion. Optional manifests provide a read-only monitor s
 
 ### Can the monitor run on the internet?
 
-The receiver is loopback-only and trusts the local OS account. The unpublished
-0.8.1a0 candidate provides optional HTTPS/OIDC and OAuth MCP observation
+The receiver is loopback-only and trusts the local OS account. Published
+0.8.1a0 provides optional HTTPS/OIDC and OAuth MCP observation
 listeners with separate access policies; actual provider/TLS/client deployment
-still requires qualification. Published 0.8.0a0 has no remote authentication
-boundary. The public site contains only documentation. See the
+still requires qualification. The earlier 0.8.0a0 release has no remote
+authentication boundary. The public site contains only documentation. See the
 [gateway guide](../guides/authenticated-gateway.md) and
 [release limits](../guides/release-0.8.1a0.md).
 

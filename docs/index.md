@@ -4,10 +4,13 @@ Start with [guided project setup](guides/guided-setup.md) and the illustrated [S
 
 Sentinel is a local observability companion for OpenRig-managed fleets. Start with a small roster, understand the evidence model, then connect a verified exporter.
 
-Current source is the **unpublished 0.8.1a0 candidate**; the latest verified
-published package is **0.8.0a0**. Start with the
-[candidate guide](guides/release-0.8.1a0.md) and
-[gap delivery ledger](planning/openrig-gap-delivery-ledger.md) when reviewing new work.
+The latest verified published package is **0.8.1a0 alpha**, available on
+[GitHub](https://github.com/OOOffsite/sentinel/releases/tag/v0.8.1a0) and
+[PyPI](https://pypi.org/project/sentinel-openrig/0.8.1a0/). Start with the
+[release guide](guides/release-0.8.1a0.md) and
+[gap delivery ledger](planning/openrig-gap-delivery-ledger.md) for implementation,
+publication and remaining qualification boundaries. [Pages delivery](STATUS.md)
+and consumer upgrades are tracked separately.
 
 ## Guides
 
@@ -19,7 +22,7 @@ published package is **0.8.0a0**. Start with the
 | [Project-owned web entry](guides/project-web-entry.md) | Serve inspectable project HTML while reusing packaged assets and the existing monitor. |
 | [Optional OpenRig coverage card](guides/openrig-companion.md) | Review the pinned, default-off upstream source patch and its separate activation. |
 | [Operations](guides/operations.md) | Connect the exporter, bind identities, preserve history, and troubleshoot. |
-| [Candidate gap operations](guides/openrig-gap-operations.md) | Configure explicit task/fleet/recovery domains, shared source parity and reviewed archive selection. |
+| [OpenRig gap operations](guides/openrig-gap-operations.md) | Configure explicit task/fleet/recovery domains, shared source parity and reviewed archive selection. |
 | [Credential and checkpoint transitions](guides/exporter-transitions.md) | Bind separate credentials and review recoverable offline exporter transitions. |
 | [Authenticated gateway](guides/authenticated-gateway.md) | Prepare OIDC, exact principals and namespace grants for a distinct HTTPS observation boundary. |
 | [OAuth remote MCP](guides/remote-mcp.md) | Configure external token introspection and restricted observation tools. |
@@ -31,7 +34,7 @@ published package is **0.8.0a0**. Start with the
 | [Interactive API explorer](guides/api-explorer.md) | Browse schemas and execute labeled fixture requests. |
 | [GitHub Pages](guides/github-pages.md) | Build and publish the static knowledge site. |
 | [Release preparation](guides/releasing.md) | Build and validate distributions for GitHub and PyPI. |
-| [0.8.1a0 candidate guide](guides/release-0.8.1a0.md) | Review new source behavior, opt-in upgrade boundaries and pending release evidence. |
+| [0.8.1a0 release guide](guides/release-0.8.1a0.md) | Review published behavior, checked artifacts and opt-in upgrade boundaries. |
 | [0.8.0a0 prerelease guide](guides/release-0.8.0a0.md) | Install the namespace/setup alpha, review compatibility, migrate bindings offline and verify adoption. |
 | [0.7.0a0 prerelease guide](guides/release-0.7.0a0.md) | Configure optional GitHub/desktop sources; review published artifacts, acceptance evidence and source limits. |
 
@@ -71,11 +74,11 @@ published package is **0.8.0a0**. Start with the
 - [Source-to-UI capability audit](design/async-capability-matrix.md)
 - [Independent evidence source contract](design/evidence-sources-v3.md)
 
-**0.8.0a0** adds explicit local namespaces, guided setup, optional MCP/TUI interfaces, portable specialist resources, private identity receipts and offline binding migrations. Consult [release acceptance](guides/release-0.8.0a0.md) for publication and verification state. Observation contract **1.1.0** and preserved simulation contract **1.0.0** remain unchanged. Earlier release records remain historical; they do not qualify later capabilities.
+**0.8.0a0** introduced explicit local namespaces, guided setup, optional MCP/TUI interfaces, portable specialist resources, private identity receipts and offline binding migrations. Its [release acceptance](guides/release-0.8.0a0.md) remains a historical record. Observation contract **1.1.0** and preserved simulation contract **1.0.0** remain unchanged. Earlier release records do not qualify later capabilities.
 
-**0.8.1a0 candidate** adds shared source/stream parity, separate task/fleet/recovery
+**0.8.1a0** adds shared source/stream parity, separate task/fleet/recovery
 evidence, optional protected remote reads and an opt-in local archive. These
-source implementations do not close native proof/owner authority, live provider
+published implementations do not close native proof/owner authority, live provider
 or consumer adoption, or full production-capacity gates.
 
 - [0.6.0 async repair upgrade guide](guides/release-0.6.0.md)

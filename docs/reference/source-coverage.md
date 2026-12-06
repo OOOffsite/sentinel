@@ -21,6 +21,9 @@ The adopted boundaries are [ADR-S01](../INTEGRATION.md) and the
 
 ## 0.8.1a0 candidate additions
 
+This heading preserves its existing link anchor. These additions now ship in the
+**published 0.8.1a0 alpha**; see its [release record](../guides/release-0.8.1a0.md).
+
 The baseline exporter audit below remains accurate for its original normalized
 stream. Explicit optional domains now preserve additional data separately:
 
@@ -33,7 +36,7 @@ stream. Explicit optional domains now preserve additional data separately:
 | Recovery | Retained manager receipts and continuity/replay | No process, listener, health or progress inference; no service controls. |
 | Archives | Verified Parquet observation rows with bounded cross-tier queries | Only ordinary raw observation rows leave SQLite; other domains remain hot. |
 
-See [candidate operations](../guides/openrig-gap-operations.md) and the
+See [integration operations](../guides/openrig-gap-operations.md) and the
 [gap delivery ledger](../planning/openrig-gap-delivery-ledger.md) for exact
 commits and remaining live qualification. These additions preserve the v1/v2/v3
 contracts; the new domain reads use v4 paths and independent schemas.
@@ -180,7 +183,7 @@ does not match the reviewed allowlist; do not silently broaden the contract.
 | Native missions | Declared-total metadata and explicit unsupported reason | No verified project-bound mission rows or accepted-work index. A schema permitting `native_mission_index` does not mean the current adapter emits it. |
 | Selected GitHub evidence | Exact selected repository/commit/workflow/run/attempt job outcomes | Separate evidence-v3 binding and revision. Not the whole workflow verdict, release acceptance or artifact verification. |
 | Desktop reports | Explicitly selected, separately trusted reported-turn metadata | Report capture age differs from adapter read/receipt time. No automatic OpenRig node ownership, process liveness or native Desktop collection is implied. |
-| Independent Claude Code hooks — since 0.8.0a0 | Lifecycle/tool-category receipts, including reported failure events, under source `claude-code.project-hooks`, schema `sentinel.hook-evidence/1` | Separate project-local journal. No prompt/transcript/raw tool arguments; no native OpenRig identity or accepted-work claim. **No MCP hook-read tool exists.** |
+| Independent Claude Code hooks — since 0.8.0a0 | Lifecycle/tool-category receipts, including reported failure events, under source `claude-code.project-hooks`, schema `sentinel.hook-evidence/1` | Separate project-local journal. No prompt/transcript/raw tool arguments; no native OpenRig identity or accepted-work claim. The optional `sentinel_hooks` MCP read was added in 0.8.1a0. |
 
 The [native adapter][native-adapter] validates a strict native payload separately
 from ordinary observation history. Snapshot v2 carries its latest retained
@@ -198,7 +201,7 @@ This table covers the audited observation pipeline and the explicitly separate
 sources discussed here. It is not an exhaustive catalog of every development
 API or a claim about integrations owned by another source adapter.
 
-| Projection | HTTP surface | MCP tool (since 0.8.0a0) | Interpretation |
+| Projection | HTTP surface | MCP tool (introduced in 0.8.0a0 unless noted) | Interpretation |
 | --- | --- | --- | --- |
 | Receiver/journal status | `/api/v1/status` | `sentinel_status` | Receiver identity and retained state; not source reachability. |
 | Declared seats | `/api/v1/roster` | `sentinel_roster` | Planned membership, not discovered activity. |
@@ -207,11 +210,12 @@ API or a claim about integrations owned by another source adapter.
 | Receiver intake outcomes | `/api/v2/intake` | `sentinel_intake` | Current-process request outcomes; not source event history or new-row counts. |
 | Compact coverage | `/api/v3/coverage` | `sentinel_coverage` | Configured/observed/bound counts, identity and selected independent-source summaries; not every OpenRig capability. |
 | GitHub/Desktop evidence | `/api/v3/evidence` | `sentinel_evidence` | Separate source bindings and independent evidence revision/replay. |
-| Independent hook receipts — since 0.8.0a0 | `/api/v3/hooks` | None | Explicit `--hook-dir` read, limit 1–250; absent route when unconfigured. No replay/SSE contract. |
+| Independent hook receipts — since 0.8.0a0 | `/api/v3/hooks` | `sentinel_hooks` since 0.8.1a0 | Explicit `--hook-dir` read, limit 1–250; absent route when unconfigured. No replay/SSE contract. |
 | Change notifications | `/api/v2/events`, optional `/api/v3/events` | None | Committed-counter invalidation followed by readback; no durable event delivery or upstream stream forwarding. |
 
-The [MCP adapter](mcp.md) has seven fixed tools, stdio transport and allowlisted
-static contract/semantics resources. Data reads are bracketed by coverage
+The [MCP adapter](mcp.md) preserves its original seven tools and adds hooks,
+tasks, fleet and recovery in 0.8.1a0, for eleven fixed tools. It retains stdio
+transport and allowlisted static contract/semantics resources. Data reads are bracketed by coverage
 identity checks; receiver epoch/version must remain stable. It has no source
 poller, cache, retry loop, SSE subscription, arbitrary URL/file tool or control
 command. Schema-checked responses preserve uncertainty; MCP does not improve

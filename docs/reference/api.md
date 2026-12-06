@@ -62,8 +62,9 @@ from one namespace is not a cursor into another. The existing v1 namespaced
 snapshot and notification routes remain available as described in the
 [vertical slice](../design/namespace-vertical-slice.md).
 
-The unreleased source-parity increment adds the following routes. They are not
-part of the published `0.8.0a0` artifact.
+The published `0.8.1a0` alpha adds the following source-parity routes. They were
+not part of the `0.8.0a0` artifact. See the [release record](../guides/release-0.8.1a0.md)
+for package evidence and remaining deployment qualification.
 
 | Method | Route | Projection |
 | --- | --- | --- |
@@ -92,15 +93,16 @@ establish that every retained record belongs exclusively to that project.
 
 ## Receiver binding state — unreleased source
 
-Development source adds `GET /api/v3/binding-state` and
+This heading preserves the development record's link anchor; the read now ships
+in **0.8.1a0**. It adds `GET /api/v3/binding-state` and
 `GET /api/v3/namespaces/{namespace}/binding-state`. These current-only reads join
 the applied configuration generation/digest and binding map with original
 per-field observation provenance in one guarded transaction. Every query string
 is rejected. Responses contain at most 128 applied bindings and at most 2 MiB of
 encoded JSON; bound, unobserved nodes remain explicit.
 
-These routes are **not in the published 0.8.0a0 artifact** and are not exposed by
-the existing MCP tools. They establish receiver mapping and retained evidence,
+These routes were **not in the 0.8.0a0 artifact** and remain outside the
+MCP tools. They establish receiver mapping and retained evidence,
 not owner-qualified native identity. See the
 [binding-state contract and refusal rules](../design/receiver-binding-state.md)
 before using a response to decorate a declaration graph.
@@ -315,6 +317,9 @@ retention, configuration and removal.
 
 
 ## Optional v4 domains — 0.8.1a0 candidate
+
+This heading preserves its existing link anchor. These optional domains ship
+in the published **0.8.1a0 alpha**; configuration and live adoption remain explicit.
 
 | Single-project route | Query | Response schema |
 | --- | --- | --- |

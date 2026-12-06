@@ -2,8 +2,8 @@
 
 The package version, observation contract, initialization contract, and preserved simulation format are separate versioned surfaces. Documentation changes do not migrate runtime journals.
 
-This catalog covers the **0.8.1a0 candidate**, including the preserved v3 source contracts
-below. See the [release acceptance record](../guides/release-0.8.1a0.md) for publication state. Older
+This catalog covers the **published 0.8.1a0 alpha**, including the preserved v3 source contracts
+below. See the [release acceptance record](../guides/release-0.8.1a0.md) for qualification and publication. Older
 contract numbers remain correct because package and wire versions are independent.
 
 ## Module and observation contract 1.1.0
@@ -62,12 +62,16 @@ These are preserved legacy simulation specifications. The recording retains its 
 
 ## Receiver binding state — unreleased source
 
+This heading preserves the development record's link anchor. The read ships in
+**0.8.1a0**; it does not upgrade any external witness or native owner claim.
+
 The closed [binding-state schema 1.0.0](../../contracts/binding-state.schema.json)
 is an additive current-only HTTP projection. It preserves applied configuration
 generation/digest, bounded node-to-seat mappings and original per-field support
 cohorts. It does not carry a qualified declaration/source-map/owner witness.
 See [atomicity, freshness and consumer qualification](../design/receiver-binding-state.md).
-The published 0.8.0a0 package and seven MCP tools do not include this read.
+The earlier 0.8.0a0 package did not include this read. The MCP tools still do not
+expose it.
 
 ## Compatibility
 
@@ -155,6 +159,9 @@ what remains unqualified.
 
 ## Independent hook evidence — development
 
+This heading preserves the original link anchor. Hook receipts shipped in
+0.8.0a0; the optional `sentinel_hooks` MCP read ships in 0.8.1a0.
+
 The [hook evidence schema](../../contracts/hook-evidence.schema.json) describes
 `sentinel.hook-evidence/1`, an independently named local receipt source. It
 preserves the OpenRig observation and evidence-v3 contracts. Hook receipts do not
@@ -163,6 +170,9 @@ Browse and execute synthetic examples in the [API explorer](../../site/api/index
 or follow [guided setup](../guides/guided-setup.md) for the real local workflow.
 
 ## Unreleased shared source registry
+
+This heading preserves the development record's link anchor. Registry 1.1 and
+the source-parity routes ship in **0.8.1a0**.
 
 [`namespace-registry-v1.1.schema.json`](../../contracts/namespace-registry-v1.1.schema.json)
 adds optional per-namespace source configuration and project hook directory. The
@@ -174,4 +184,7 @@ private paths/configurations. See [shared source parity](../design/namespace-ver
 
 ## Optional candidate domains
 
-Registry1.1 adds explicit task, fleet, recovery, archive and independent-source configuration while preserving registry1.0. New closed schemas describe task snapshots/history, fleet graph/catalog snapshots/history, retained recovery, metric details and verified archive manifests/catalogs. Access policy, gateway/OAuth settings and restricted project projections are separate security contracts. See the [API](api.md), [candidate operations](../guides/openrig-gap-operations.md) and [delivery ledger](../planning/openrig-gap-delivery-ledger.md). Existing observation1.1.0 and simulation1.0.0 remain unchanged.
+This heading preserves its existing link anchor. These optional domains ship in
+the published **0.8.1a0 alpha**.
+
+Registry 1.1 adds explicit task, fleet, recovery, archive and independent-source configuration while preserving registry 1.0. New closed schemas describe task snapshots/history, fleet graph/catalog snapshots/history, retained recovery, metric details and verified archive manifests/catalogs. Access policy, gateway/OAuth settings and restricted project projections are separate security contracts. See the [API](api.md), [integration operations](../guides/openrig-gap-operations.md) and [delivery ledger](../planning/openrig-gap-delivery-ledger.md). Existing observation 1.1.0 and simulation 1.0.0 remain unchanged.

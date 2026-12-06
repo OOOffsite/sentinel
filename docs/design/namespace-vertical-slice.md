@@ -35,6 +35,11 @@ isolation. It is not a real project registration template.
 
 ## Unreleased source parity increment
 
+This heading preserves the development record's link anchor. The increment now
+ships in the **published 0.8.1a0 alpha**. See the
+[release record](../guides/release-0.8.1a0.md) for packaged qualification;
+consumer adoption and real-source pilot acceptance remain separate.
+
 Registry `1.0.0` remains accepted and closed. The additive
 [`1.1.0` registry](../../contracts/namespace-registry-v1.1.schema.json) permits
 `evidence_config` and `hook_directory` on each namespace. Both are explicit,
@@ -78,15 +83,17 @@ two-second polling fallback, independent ten-second evidence/hook reads, explici
 source failure labels and current-source labels during legacy replay. Metadata
 hooks have their own filter and inspector; they never populate native seat status.
 MCP now reads intake, configured evidence and hooks through the same namespace
-routes. The original seven tools remain; `sentinel_hooks` is an additive eighth.
+routes. The original seven tools remain; 0.8.1a0 adds `sentinel_hooks`,
+`sentinel_tasks`, `sentinel_fleet` and `sentinel_recovery`, for eleven tools.
 
 Qualification uses two synthetic namespaces and actual source coordinators with
 fixture GitHub transport and bounded desktop files. Tests cover source-to-HTTP
 and MCP reads, native ingestion, independent revisions, hooks, binding failures,
 disabled sources, sustained changes, disconnects, saturation, request timeouts,
 namespace switching and late responses. No real source was polled or service
-activated. Browser-rendered pilot acceptance, installed consumer adoption and
-publication remain separate from this source/test result.
+activated. The [release record](../guides/release-0.8.1a0.md) records subsequent
+browser, installed-wheel and publication checks. Installed consumer adoption and
+real-source pilot acceptance remain separate from this fixture result.
 
 ## Operational limits
 
@@ -97,7 +104,9 @@ scoped. Legacy queue, native health and outbox evidence may describe the daemon.
 A remote authorization layer must exclude those domains for a project-only viewer;
 the shared registry alone grants no tenant authorization.
 
-The shared backend remains loopback-only, with no automatic registration,
-archive tier or project-local hook application. No real shared server may be
+The shared backend remains loopback-only, with no automatic registration or
+project-local hook application. The original 0.8.0a0 slice had no archive tier;
+0.8.1a0 adds a separately configured [local archive](../guides/tiered-archive.md),
+without automatically migrating any journal. No real shared server may be
 launched without the separate reviewed service declaration naming its command,
 data directory, port, owner and rollback procedure.

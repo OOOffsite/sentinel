@@ -3,11 +3,14 @@
 Release notes distinguish pending candidates from published behavior. See GitHub
 release assets and PyPI metadata for publication records.
 
-## 0.8.1a0 — candidate, unpublished
+## 0.8.1a0 — 2026-12-05 (alpha prerelease)
 
-Prepared **2026-12-05**. This entry describes source under qualification, not a
-published release or consumer rollout. The latest verified publication remains
-0.8.0a0. See the [candidate guide](docs/guides/release-0.8.1a0.md) and
+Published on GitHub at **2026-12-06 04:52:08 UTC**, then PyPI at
+**04:52:11–12 UTC** (December 5 in America/New_York). Both package downloads and
+all five initial GitHub release assets match the checked artifacts. A fresh
+official-index, no-cache core installation passed all six CLI help commands and
+`pip check`; all **305 packaged files** match the wheel. See the
+[release guide](docs/guides/release-0.8.1a0.md) and
 [gap delivery ledger](docs/planning/openrig-gap-delivery-ledger.md).
 
 - Add scoped source/destination credential transport around the unchanged
@@ -60,10 +63,16 @@ published release or consumer rollout. The latest verified publication remains
 Existing observation/configuration **1.1.0**, native evidence **1.0.0**,
 snapshot v2 **2.0.0**, simulation **1.0.0** and the exact exporter pin remain
 preserved. Additive task/fleet/recovery/archive contracts have independent
-versions and cursors. Final source/installed-wheel/Python/browser/capacity and
-publication evidence is pending in the candidate guide. The later 0.8.2–0.8.5
-qualification gates, native owner/proof contracts and real consumer adoption
-are not declared complete by this source delivery.
+versions and cursors. Release source/tag is
+`1a303810af2bf379afb586fe4fd0e48e778a742d`.
+[Final source CI](https://github.com/OOOffsite/sentinel/actions/runs/47609587795)
+and the [release build and installed-wheel matrix](https://github.com/OOOffsite/sentinel/actions/runs/47609595571)
+passed:
+**609 Python and 194 Node tests**, with zero skips, on each Python 3.11–3.14
+installed-wheel job. [Pages delivery](docs/STATUS.md) is tracked separately.
+The later 0.8.2–0.8.5 qualification gates, native owner/proof contracts, live
+provider/client deployment, full production capacity and real consumer adoption
+are not declared complete by this release.
 
 ## 0.8.0a0 — 2026-12-03 (alpha prerelease)
 

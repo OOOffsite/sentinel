@@ -5,9 +5,10 @@ queue-root projection independently of the legacy observation schemas. Its
 configuration and snapshot contracts are also version 1. The implementation is
 in `exporter/task-evidence.mjs` and `tools/task_evidence.py`.
 
-The **unpublished 0.8.1a0 candidate** integrates this domain into the existing
+The **published 0.8.1a0 alpha** integrates this domain into the existing
 exporter cadence, receiver transaction, scoped API/MCP reads and work UI. See
-[candidate operations](../guides/openrig-gap-operations.md) for explicit setup.
+[integration operations](../guides/openrig-gap-operations.md) for explicit setup
+and the [release record](../guides/release-0.8.1a0.md) for qualification limits.
 
 The source boundary is OpenRig 0.7.21, inspected at commit
 `255fa70888fbcb8f62df3b31c7d3b5e81e2447dc`. The exporter transport verification

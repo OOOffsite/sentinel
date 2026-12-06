@@ -1,13 +1,13 @@
-# Opt-in local tiered observation archive — 0.8.1a0 candidate
+# Opt-in local tiered observation archive — 0.8.1a0 alpha
 
 The local archive adapter moves normalized observation rows older than seven
 receipt days from a newly migrated SQLite journal to compressed Parquet. It
 verifies every exported row and representative replay queries, publishes a
 durable manifest/catalog, and then deletes those raw rows from the new hot
-journal. History remains readable across both tiers. This is implemented source
-with fixture qualification in the **unpublished 0.8.1a0 candidate**; no consumer
+journal. History remains readable across both tiers. This implementation ships
+with fixture qualification in the **published 0.8.1a0 alpha**; no consumer
 journal has been migrated or archive schedule activated. See the
-[candidate release record](release-0.8.1a0.md) for combined verification.
+[release record](release-0.8.1a0.md) for package verification.
 
 This bounded local slice follows the
 [tiered-storage DRTW](../research/DRTW-tiered-storage.md). PostgreSQL and Valkey

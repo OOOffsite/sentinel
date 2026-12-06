@@ -1,6 +1,6 @@
 # Security
 
-The core receiver remains a local observer under a trusted OS account. Candidate 0.8.1a0 adds a separate optional authenticated gateway and OAuth MCP resource server. Source implementation and fixture checks do not establish a live provider, production deployment or consumer adoption.
+The core receiver remains a local observer under a trusted OS account. The published 0.8.1a0 alpha adds a separate optional authenticated gateway and OAuth MCP resource server. Package publication and fixture checks do not establish a live provider, production deployment or consumer adoption. See the [release record](guides/release-0.8.1a0.md).
 
 ## Operating boundary
 
@@ -18,4 +18,4 @@ The credential wrapper injects separate producer/source tokens only into the pin
 
 Do not put sensitive payloads, identities, journals, or credentials in a public issue. Use GitHub private vulnerability reporting if it is enabled on [OOOffsite/sentinel](https://github.com/OOOffsite/sentinel/security). Its availability and a dedicated security contact have not yet been verified. If no private channel is available, request one in an issue without disclosing exploit or private details.
 
-No response-time commitment or supported-version security policy is claimed for this prototype. The maintainer should configure private reporting before public release.
+No response-time commitment or supported-version security policy is claimed for this alpha. The maintainer should verify the private reporting channel; package publication does not establish its availability.
