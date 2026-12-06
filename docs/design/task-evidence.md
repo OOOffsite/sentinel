@@ -5,6 +5,10 @@ queue-root projection independently of the legacy observation schemas. Its
 configuration and snapshot contracts are also version 1. The implementation is
 in `exporter/task-evidence.mjs` and `tools/task_evidence.py`.
 
+The **unpublished 0.8.1a0 candidate** integrates this domain into the existing
+exporter cadence, receiver transaction, scoped API/MCP reads and work UI. See
+[candidate operations](../guides/openrig-gap-operations.md) for explicit setup.
+
 The source boundary is OpenRig 0.7.21, inspected at commit
 `255fa70888fbcb8f62df3b31c7d3b5e81e2447dc`. The exporter transport verification
 uses the exact `openrig-telemetry` module with SHA-256
@@ -41,6 +45,18 @@ would need a metadata-only task/root traversal and proof-availability API to
 close those remaining source limitations.
 
 ## Persistence and integration
+
+Select `serve --task-config PATH`, or inline `task_config` in a registry 1.1
+entry. The native wrapper requires matching `--task-config PATH` and private
+`--task-state PATH` together, an established upstream checkpoint and matching
+single-rig logs/seat sampling. It invokes the task pass in the original
+cadence, after pending replay; it creates no second exporter.
+
+Single-project `/api/v4/tasks` and `/api/v4/task-history` have corresponding
+`/api/v4/namespaces/ID/...` routes. Snapshot `at` and history `after` refer to
+task revisions, not ordinary journal sequences. The local `sentinel_tasks`
+MCP tool and scoped work UI read this same domain. The remote gateway/MCP use
+separate project-task schemas that remove rig events and tenures.
 
 `split_task_logs(envelope, config)` validates and removes the additive scope
 before ordinary ingestion. `TaskStore.ingest(payload, _connection=c,

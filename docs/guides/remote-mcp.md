@@ -1,5 +1,8 @@
 # OAuth remote MCP observations
 
+This listener is implemented in the **unpublished 0.8.1a0 candidate**. See the
+[candidate verification record](release-0.8.1a0.md) for combined release evidence.
+
 The optional remote server uses the official Python MCP 2.3 SDK as an OAuth
 resource server. The external approved issuer handles client authorization,
 token issuance and revocation. Sentinel provides no authorization endpoint,
@@ -62,6 +65,7 @@ only these tools, all annotated read-only:
 | `sentinel_hooks` | Project-local captured hook evidence |
 | `sentinel_tasks` | Project roots, tasks and transitions |
 | `sentinel_task_history` | Bounded revisions of that project task projection |
+| `sentinel_recovery` | Current project-bound retained recovery receipts; no service health/control claim |
 
 Even subjects with a daemon grant receive project projections through MCP. Rig
 events/tenures, raw queue logs, metrics, unbound nodes, native transport and
@@ -89,7 +93,7 @@ resource, external issuer and required scope.
 The explicit entry point for the reviewed lifecycle owner is:
 
 ```sh
-python -m atlas_sentinel.tools.remote_mcp \
+sentinel-remote-mcp \
   --gateway-config /absolute/private/mcp-gateway.json \
   --oauth-config /absolute/private/mcp-oauth.json \
   --host REVIEWED_BIND --port REVIEWED_PORT \
@@ -100,7 +104,8 @@ python -m atlas_sentinel.tools.remote_mcp \
 Direct TLS, exact Host/Origin, one worker and the configured fixed loopback
 backend are required. Cookies, forwarded headers, compressed request bodies,
 query parameters and oversized requests are rejected. Concurrent requests,
-per-peer rate, body/response size and full request duration are bounded. Access
+per-peer rate, body/response size and full request duration are bounded. Tool
+backend work is deadline-bound and canceled when its request budget expires. Access
 logs are disabled; denial audit records contain only safe action/status labels.
 Use existing project/UNH service ownership; this command example does not launch
 a service or change the receiver. A separate MCP origin/port avoids listener

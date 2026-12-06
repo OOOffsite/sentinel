@@ -1,8 +1,9 @@
 # Fleet graph, resource catalogs and native handoff
 
-This additive observation domain closes the source implementation portions of
-OI03/OI06: rig/pod/seat hierarchy, topology metadata, context summary, explicitly
-admitted resource catalogs and safe navigation to their native UI. It preserves
+This additive observation domain implements the passive source portions of
+OI-03/OI-06 in the **unpublished 0.8.1a0 candidate**: rig/pod/seat hierarchy,
+topology metadata, context summary, explicitly admitted resource catalogs and
+safe navigation to their native UI. It preserves
 the existing Sentinel and upstream schemas. It does not establish a live
 deployment, project-exclusive rig, resource application or mission acceptance.
 
@@ -109,6 +110,13 @@ or session state changed. The renderer explicitly labels context age unknown.
 
 ## Receiver integration interface
 
+The receiver selects this domain with `serve --fleet-config PATH`, or inline
+`fleet_config` in a registry 1.1 entry. Current and historical reads are
+`/api/v4/fleet` and `/api/v4/fleet-history`, with equivalent shared namespace
+routes. The local `sentinel_fleet` MCP tool and mounted fleet table use the same
+snapshots. The wrapper accepts the matching `--fleet-config` in its existing
+sampling process. See [operations](../guides/openrig-gap-operations.md).
+
 `tools/fleet_evidence.py` provides:
 
 - `validate_config(value, project_id=None)` and `validate_payload(value, config)`.
@@ -188,7 +196,8 @@ The additive test files cover:
 - `tests/test_fleet_view.mjs`: safe literal text, accessible tables, malformed
   source/URL rejection and blocked stale/replay/expired native links.
 
-No tests contact a real OpenRig service or use real accounts. Final receiver/
-wrapper/UI mounting, rendered browser verification, wheel publication and
-consumer adoption are owned by the integration/release track and require their
-own evidence. These fixtures do not claim that deployment occurred.
+No tests contact a real OpenRig service or use real accounts. Receiver/wrapper/
+UI mounting is implemented in the candidate; combined rendered-browser,
+installed-wheel, publication and consumer adoption evidence remains in the
+[release record](../guides/release-0.8.1a0.md). These fixtures do not claim that
+deployment occurred.

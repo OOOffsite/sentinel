@@ -65,11 +65,13 @@ Zero third-party core Python dependencies does not mean zero system requirements
 
 Optional extras keep their dependencies separate: `tui` provides Textual setup,
 `project` provides full fleet-manifest schema checks, and `mcp` provides the read
-adapter. The core receiver and local setup engine remain standard-library only.
+adapter. The **0.8.1a0 candidate** adds `remote` for the HTTPS/OIDC gateway and
+`archive` for DuckDB/Parquet history; remote MCP uses `remote,mcp` together.
+The core receiver and local setup engine remain standard-library only.
 
 ## Quick start
 
-The **0.8.0a0 alpha** adds [guided project initialization](docs/guides/guided-setup.md),
+The latest verified published package is **0.8.0a0 alpha**. It adds [guided project initialization](docs/guides/guided-setup.md),
 an optional terminal interface, project-local instruction resources, explicit
 local namespaces and [offline binding migrations](docs/design/configuration-epochs.md).
 See the [release guide](docs/guides/release-0.8.0a0.md) for upgrade boundaries
@@ -80,8 +82,8 @@ and [publication status](docs/STATUS.md) for verified distribution receipts.
 Install the `0.8.0a0` prerelease in a project-local virtual environment:
 
 Existing GitHub job and desktop turn sources remain opt-in and separate from
-fleet activity. Shared mode currently has a narrower source surface than a
-single-project receiver. Back up retained journals and review
+fleet activity. Published 0.8.0a0 shared mode has a narrower source surface than
+a single-project receiver. Back up retained journals and review
 [migration costs](docs/reference/async-performance.md) before upgrading.
 The latest release without a prerelease suffix remains
 [0.6.0](https://github.com/OOOffsite/sentinel/releases/tag/v0.6.0).
@@ -96,11 +98,20 @@ sentinel-project --help
 
 This is a **Python package**. OpenRig and its Node.js exporter are installed separately. To install from a source checkout, run `python -m pip install .` at the repository root; build isolation may download setuptools. Reviewed wheel assets also support an offline install with `--no-deps --no-index`.
 
+The current **0.8.1a0 source candidate is not yet published**. It adds shared
+source and sustained-stream parity, explicit task/fleet views, retained recovery
+receipts, credential/checkpoint helpers, scoped remote access and an opt-in local
+archive. See [candidate release and upgrade boundaries](docs/guides/release-0.8.1a0.md),
+[operations](docs/guides/openrig-gap-operations.md) and the
+[gap-to-commit/worktree/version ledger](docs/planning/openrig-gap-delivery-ledger.md).
+These additions do not establish live identity-provider configuration, consumer
+adoption, native proof acceptance or production capacity.
+
 Next, follow [getting started](docs/guides/getting-started.md) to declare a small roster, initialize a local configuration, and understand the empty dashboard before connecting verified telemetry. For project worktrees and AgentSpecs, use [project preparation](docs/guides/project-setup.md).
 
 ## Designed around evidence
 
-- **Local by design.** The receiver binds to loopback and trusts the local OS account. It is not an authenticated remote gateway.
+- **Explicit access boundaries.** The receiver binds to loopback and trusts the local OS account. The candidate's optional HTTPS gateway and OAuth MCP server enforce separate admitted principals and namespace grants.
 - **Explicit identity.** Bind an immutable exported node ID to a declared seat only with authoritative host evidence.
 - **Freshness matters.** A recent receipt, a running process, and advancing source telemetry are different facts.
 - **Replay has limits.** Journal order is receipt order, not proof of source causality or complete history.
@@ -116,6 +127,8 @@ Read the [observation model](docs/wiki/observation-model.md) and [security bound
 | [Operations and exporter setup](docs/guides/operations.md) | [CLI reference](docs/reference/cli.md) |
 | [Project preparation](docs/guides/project-setup.md) | [HTTP API](docs/reference/api.md) |
 | [MCP setup (optional)](docs/guides/mcp.md) | [MCP tools and resources](docs/reference/mcp.md) |
+| [Candidate gap operations](docs/guides/openrig-gap-operations.md) | [Authenticated gateway](docs/guides/authenticated-gateway.md) / [remote MCP](docs/guides/remote-mcp.md) |
+| [0.8.1a0 candidate guide](docs/guides/release-0.8.1a0.md) | [Gap delivery ledger](docs/planning/openrig-gap-delivery-ledger.md) |
 | [Specialist skills and prompts](docs/guides/specialist-suite.md) | [Suite and MCP verification](docs/reference/mcp-verification.md) |
 | [API explorer guide](docs/guides/api-explorer.md) | [Interactive OpenAPI explorer](https://oooffsite.github.io/sentinel/api/) |
 | [Wiki and FAQ](docs/wiki/index.md) | [Schemas, types, and specifications](docs/reference/contracts.md) |
@@ -139,13 +152,19 @@ The module suite covers schemas, ingestion, replay, freshness, identity/configur
 
 | Component | Current baseline |
 | :--- | :--- |
-| Sentinel package | `0.8.0a0` — alpha prerelease; [publication evidence](docs/STATUS.md) |
+| Source candidate | `0.8.1a0` — unpublished; [candidate guide](docs/guides/release-0.8.1a0.md) |
+| Verified published package | `0.8.0a0` — alpha prerelease; [publication evidence](docs/STATUS.md) |
 | Observation contract | `1.1.0` |
 | Preserved simulation contract | `1.0.0` |
 | OpenRig documentation reviewed | `0.7.21`; verify the installed CLI separately |
 | Exporter pin | [`1beecce…`](https://github.com/smota/openrig-telemetry/tree/1beecce96befec880a93f60b11d83b44d7347620) |
 
-Before production, test the exact pinned exporter and installed OpenRig version. Sustained capacity, retention, and remote deployment are not validated. The 128-seat ceiling is an implementation limit, not a performance claim. Static badges describe declared metadata. The CI badge reports GitHub workflow state and may show no run until the initial push; neither is a production-readiness certificate.
+Before production, test the exact pinned exporter and installed OpenRig version.
+The candidate provides bounded local archive and remote-access implementations;
+full retention/capacity and live remote deployment remain separate qualification
+gates. The 128-seat ceiling is an implementation limit, not a performance claim.
+Static badges describe declared metadata; CI results are not a production-readiness
+certificate.
 
 ## Contributing and licensing
 

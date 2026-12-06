@@ -6,7 +6,11 @@
 
 Sentinel receives a defined OTLP HTTP JSON subset from the existing upstream exporter, retains allowlisted metadata in SQLite, and serves a loopback dashboard and read API. It distinguishes observed activity, declared topology, and simulation. Missing or stale evidence remains unknown.
 
-This is a **Python package** for Python 3.11 or newer, with no third-party core Python runtime dependencies. Its commands are `sentinel-openrig` and `sentinel-project`; the optional `mcp` extra adds the `sentinel-mcp` adapter.
+This is a **Python package** for Python 3.11 or newer, with no third-party core Python runtime dependencies. Its core commands are `sentinel-openrig` and `sentinel-project`. Optional extras support stdio MCP, an HTTPS observation gateway, OAuth remote MCP and a local Parquet archive.
+
+**This source is the unpublished 0.8.1a0 candidate.** The latest verified
+published package is 0.8.0a0. Candidate source, checked artifacts, publication and
+consumer adoption have separate verification records.
 
 **Actual fleet telemetry requires a separately installed OpenRig system and the pinned upstream exporter running on Node.js 22/24.** These integration prerequisites are not installed by pip. Sentinel can initialize configuration and show an empty monitor without them.
 
@@ -23,17 +27,22 @@ This is a **Python package** for Python 3.11 or newer, with no third-party core 
 - Preview project-local setup, portable instruction resources and optional independent Claude Code hooks.
 - Migrate verified bindings offline through recoverable configuration epochs while preserving historical replay.
 - Let an explicitly configured MCP client read supported projections through the optional stdio adapter.
+- Configure shared independent sources, hooks, intake diagnostics and bounded sustained invalidation streams.
+- Retain explicit task roots/handoff successors, rig-scoped finite history, fleet hierarchy and admitted skill/plugin metadata as separate evidence domains.
+- Preserve recovery receipts with independent revision history and original-clock freshness, using the existing source coordinator.
+- Optionally expose permitted observations through admitted OIDC principals or externally issued OAuth MCP tokens, with per-namespace grants and revocation.
+- Explicitly migrate ordinary observation history to a new local archive store and verify cold objects before hot-row eviction.
 
 OpenRig remains the agent and queue authority. Sentinel does not launch agents or enqueue work. The separate legacy simulation never substitutes for real observations, and the current observation API does not establish directed messages between agents.
 
 ## Installation
 
-Use a project-local environment for the **0.8.0a0 alpha prerelease**:
+Use a project-local environment for the currently published **0.8.0a0 alpha prerelease**:
 
 This version adds local namespace selection, guided setup, portable resources,
 MCP reads, private exporter identity receipts and offline binding migrations.
 Existing optional GitHub/desktop sources remain separate evidence domains;
-shared mode does not yet expose every single-project source. Back up an existing
+the published checkpoint has narrower shared source coverage than the candidate. Back up an existing
 journal before upgrading. Changing bindings requires the explicit migration
 workflow; package installation alone does not migrate them or restart a service.
 
@@ -45,17 +54,19 @@ sentinel-openrig --help
 sentinel-project --help
 ```
 
-Select optional dependencies deliberately:
+Select optional dependencies deliberately. From the reviewed **0.8.1a0 source
+checkout**, candidate extras can be installed with:
 
 ```bash
-python -m pip install 'sentinel-openrig[mcp,tui,project]==0.8.0a0'
+python -m pip install '.[mcp,remote,archive,tui,project]'
 ```
 
-`mcp` supplies the stdio adapter, `tui` supplies the Textual setup interface, and
-`project` supplies full project-manifest schema checks. For an offline core
-installation, use `python -m pip install --no-deps --no-index /path/to/sentinel_openrig-0.8.0a0-py3-none-any.whl`
-after verifying the release checksums. Optional dependencies must be provided
-separately in an offline environment.
+`mcp` supplies the stdio adapter, `remote` supplies maintained OIDC/HTTPS
+dependencies, and remote MCP requires both. `archive` supplies pinned DuckDB;
+`tui` supplies Textual setup and `project` supplies full manifest validation.
+Install only what the reviewed configuration uses. Offline installations need
+verified local artifacts and separately supplied optional dependencies. No
+0.8.1a0 registry installation or publication is asserted here.
 
 Git is needed for project preparation. No upstream binary or exporter is vendored.
 
@@ -70,10 +81,13 @@ Source, issues, release assets, and documentation are maintained in [OOOffsite/s
 - [Status and verification limits](https://github.com/OOOffsite/sentinel/blob/main/docs/STATUS.md)
 - [Release notes](https://github.com/OOOffsite/sentinel/blob/main/CHANGELOG.md)
 - [0.8.0a0 upgrade guide](https://github.com/OOOffsite/sentinel/blob/main/docs/guides/release-0.8.0a0.md)
+- [0.8.1a0 candidate guide](https://github.com/OOOffsite/sentinel/blob/main/docs/guides/release-0.8.1a0.md)
+- [Candidate operations](https://github.com/OOOffsite/sentinel/blob/main/docs/guides/openrig-gap-operations.md)
+- [Gap delivery ledger](https://github.com/OOOffsite/sentinel/blob/main/docs/planning/openrig-gap-delivery-ledger.md)
 
 ## Compatibility and boundaries
 
-**0.8.0a0 remains alpha software.** Observation/configuration contract **1.1.0**
+**0.8.1a0 is an alpha candidate.** Observation/configuration contract **1.1.0**
 and simulation contract **1.0.0** remain separate. OpenRig compatibility is pinned
 to **0.7.21** and exporter commit `1beecce96befec880a93f60b11d83b44d7347620`;
 verify the actual installed pairing before production use. An explicitly
@@ -81,7 +95,17 @@ epoch-migrated journal rejects older receiver startups. Reversing bindings adds
 an inverse epoch and preserves later observations; it does not downgrade the
 journal format or restore an older backup over new evidence.
 
-The receiver binds to loopback and trusts the local OS account. It is not an authenticated remote gateway. A received observation is not proof of source reachability or complete history. The 128-seat implementation ceiling is not a validated capacity claim. Retention, remote security, and sustained throughput remain future work.
+The receiver remains loopback-only under local OS custody. Optional remote
+listeners enforce their own identity/access boundary; real provider/TLS/client
+qualification is still required. Project-only reads exclude daemon-wide queue,
+histogram and raw rig evidence. Catalog presence is not resource application,
+declared edges are not message traffic, and queue completion is not accepted
+proof. Native owner acquisition and mission acceptance remain unavailable.
+
+Archive migration is offline, explicit and recoverable; it does not convert a
+consumer journal during installation. Only ordinary observation rows move to
+cold storage. The 128-seat ceiling and bounded archive implementation do not
+establish production capacity, sustained throughput or live consumer adoption.
 
 ## License
 

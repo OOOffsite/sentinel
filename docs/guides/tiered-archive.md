@@ -1,12 +1,13 @@
-# Opt-in local tiered observation archive — unreleased
+# Opt-in local tiered observation archive — 0.8.1a0 candidate
 
 The local archive adapter moves normalized observation rows older than seven
 receipt days from a newly migrated SQLite journal to compressed Parquet. It
 verifies every exported row and representative replay queries, publishes a
 durable manifest/catalog, and then deletes those raw rows from the new hot
 journal. History remains readable across both tiers. This is implemented source
-with fixture qualification; no consumer journal has been migrated or archive
-schedule activated.
+with fixture qualification in the **unpublished 0.8.1a0 candidate**; no consumer
+journal has been migrated or archive schedule activated. See the
+[candidate release record](release-0.8.1a0.md) for combined verification.
 
 This bounded local slice follows the
 [tiered-storage DRTW](../research/DRTW-tiered-storage.md). PostgreSQL and Valkey
@@ -47,8 +48,12 @@ source. This helper does not implement a new binding transition workflow.
 This module requires the optional, exactly qualified `duckdb==2.0.1` library when
 exporting or reading Parquet. It uses DuckDB's Zstandard Parquet writer and reader;
 PyArrow is unnecessary. The base SQLite installation does not import DuckDB.
-Package extra, receiver CLI selection, deployment and an authorized maintenance
-schedule are separate integration steps.
+Install the `archive` extra only in the reviewed environment. The
+`sentinel-archive` CLI provides explicit offline `migrate`, `status`,
+`archive-once` and `history` operations. Every invocation requires `--offline`
+and the exact receiver/domain selections. The flag acknowledges stopped
+writers; it does not stop a process. See the
+[command examples](openrig-gap-operations.md#archive-selection).
 
 Only after the source receiver/exporter are stopped under their reviewed custody,
 an operator can call the helper against a **new, nonexistent destination**:
@@ -66,7 +71,7 @@ store = migrate(
     offline=True,
 )
 
-# A later explicitly selected receiver factory opens this directory.
+# The explicitly selected receiver factory opens this directory.
 store = ArchiveStore(Path("/reviewed/project/archive-store"), config)
 page = store.query_history(HistoryQuery(
     project_id=config["project_id"], namespace=config["namespace"], limit=100,
@@ -86,18 +91,27 @@ committed. SQLite may
 create its ordinary empty WAL/shared-memory sidecars during a read. Original
 data and configuration remain unchanged.
 
-`migrate` and `ArchiveStore` accept `evidence_config`, `task_config` and
-`metric_details`, `recovery_config` and `recovery_interval` selections for the
+`migrate` and `ArchiveStore` accept `evidence_config`, `task_config`,
+`fleet_config`, `metric_details`, `recovery_config` and `recovery_interval` selections for the
 corresponding existing Store interfaces. Construction does not start observers.
-Ingestion is inherited, including its `tasks` and `details` keyword arguments.
-Native/task/detail writes remain in the original transaction; the archive dedupe
+Ingestion is inherited, including its `tasks`, `fleet` and `details` keyword arguments.
+Native/task/fleet/detail writes remain in the original transaction; the archive dedupe
 trigger applies only to ordinary observations.
 
-The root receiver integration must select this factory explicitly and retain
-project/namespace authorization. No server code is patched by the helper.
+The receiver selects this factory with `serve --archive-directory DIRECTORY`
+and a matching `--db DIRECTORY/journal.sqlite3`. Registry 1.1 entries may select
+an explicit `archive_directory`. Both require an already migrated store;
+startup does not run conversion. Current status is available at
+`/api/v4/archive` or its shared namespace route. Optional
+`--archive-interval`/registry `archive_interval`, an integer from 5 to 600 seconds,
+registers maintenance on the existing coordinator. Omitting it leaves
+maintenance disabled. Keep project/namespace authorization and the other domain
+selections unchanged.
 An exporter namespace can still contain daemon-wide upstream rows; a scoped
 query does not turn those rows into exclusively project-owned evidence.
-`archive_once()` is an explicit, bounded maintenance operation, not a scheduler.
+`archive_once()` is an explicit, bounded maintenance operation. The CLI executes
+it once while offline; the receiver invokes it only if the maintenance interval
+is explicitly selected.
 It moves at most 10,000 eligible rows per call. `archive_status()` reports the
 remaining eligible hot rows; a backlog must be reported as archive lag.
 
