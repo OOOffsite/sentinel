@@ -1,5 +1,8 @@
 {
-  "schema_version": "sentinel.access-policy/1",
+  "schema_version": "sentinel.access-policy/2",
+  "provider_issuers": {
+    "example-org": "https://identity.example.net/realms/example-org"
+  },
   "revision": 1,
   "namespaces": [
     "example-project"

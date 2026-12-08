@@ -92,7 +92,7 @@ class IntrospectionVerifier(TokenVerifier):
             if not isinstance(claims.get("scope"), str) or len(claims["scope"]) > 4096: return None
             scopes = claims["scope"].split()
             access.text(claims.get("sub"), 256); access.text(claims.get("client_id"), 256)
-            principal = self.gateway.policy.load().human(self.config["provider"], claims["sub"])
+            principal = self.gateway.policy.load().human(self.config["provider"], claims["sub"], issuer=claims["iss"])
             if principal is None: return None
             return AccessToken(token=token, client_id=claims["client_id"], subject=claims["sub"],
                 scopes=scopes, expires_at=claims["exp"], resource=self.config["resource_url"])
@@ -150,7 +150,7 @@ class RemoteMCP:
         if token is None or token.subject != original.subject or SCOPE not in token.scopes:
             raise ValueError("access denied")
         policy = self.gateway.policy.load()
-        principal = policy.human(self.verifier.config["provider"], token.subject)
+        principal = policy.human(self.verifier.config["provider"], token.subject, issuer=self.verifier.issuer)
         if principal is None or namespace is not None and not policy.permits(principal, namespace, "read"):
             raise ValueError("access denied")
         return principal
@@ -190,7 +190,8 @@ class RemoteMCP:
             else:
                 raise ValueError("unknown read domain")
             current = await self.authorized(token, namespace)
-            if namespace is None and current["namespaces"] != principal["namespaces"]:
+            if (current["key"] != principal["key"]
+                    or namespace is None and current["namespaces"] != principal["namespaces"]):
                 raise ValueError("access denied")
             return value
         except Exception:
