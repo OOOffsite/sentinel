@@ -188,3 +188,22 @@ This heading preserves its existing link anchor. These optional domains ship in
 the published **0.8.1a0 alpha**.
 
 Registry 1.1 adds explicit task, fleet, recovery, archive and independent-source configuration while preserving registry 1.0. New closed schemas describe task snapshots/history, fleet graph/catalog snapshots/history, retained recovery, metric details and verified archive manifests/catalogs. Access policy, gateway/OAuth settings and restricted project projections are separate security contracts. See the [API](api.md), [integration operations](../guides/openrig-gap-operations.md) and [delivery ledger](../planning/openrig-gap-delivery-ledger.md). Existing observation 1.1.0 and simulation 1.0.0 remain unchanged.
+
+## Remote access policy versions
+
+Package versions and policy versions are separate. Published **0.8.1a0** uses
+`sentinel.access-policy/1`. The **unreleased source change** requires `/2` for
+browser and remote MCP access and refuses legacy files until explicitly migrated.
+
+| Contract | Compatibility boundary |
+| --- | --- |
+| [Access policy /1](../../contracts/access-policy.schema.json) | Preserved closed legacy schema for the published 0.8.1a0 policy and offline migration input. |
+| [Access policy /2](../../contracts/access-policy-v2.schema.json) | Unreleased version adding the exact `provider_issuers` map; runtime requires equality with the configured providers and pins it through reload. |
+| [Gateway configuration](../../contracts/gateway-config.schema.json) | Explicit provider endpoints, protected origin and loopback backend; configuration alone does not establish prior issuer approval. |
+| [Remote MCP configuration](../../contracts/remote-mcp-config.schema.json) | Fixed OAuth issuer selection, introspection endpoint and resource audience; grants come from the separately validated access policy. |
+
+The [qualification guide](../guides/identity-qualification.md) explains exact
+input hashes, operator-attested historical approval, new policy/receipt outputs,
+unused configured providers and rollback. Missing historical issuer evidence
+requires deliberate fresh admission; the runtime never binds old grants to the
+currently configured issuer automatically.

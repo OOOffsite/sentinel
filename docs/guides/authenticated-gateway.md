@@ -3,6 +3,8 @@
 **Unreleased policy change:** this source requires `sentinel.access-policy/2`.
 Published Sentinel 0.8.1a0 uses `/1`; prepare the explicit
 [issuer-binding migration](identity-qualification.md) before adopting this change.
+For that published package, start with the
+[version-pinned /1 policy example](https://github.com/OOOffsite/sentinel/blob/1a303810af2bf379afb586fe4fd0e48e778a742d/examples/access-policy.json).
 
 The optional gateway serves Sentinel observation over HTTPS while the existing
 receiver stays on loopback. It implements browser OIDC login, explicit user/team

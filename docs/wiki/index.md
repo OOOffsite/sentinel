@@ -27,6 +27,7 @@ and consumer upgrades remain separately tracked.
 - [Retained recovery](../design/recovery-retention.md): independent history, original receipt age and bounded collection without service control.
 - [Local tiered archive](../guides/tiered-archive.md): explicit offline migration, verified objects before eviction and bounded replay.
 - [Authenticated gateway](../guides/authenticated-gateway.md) and [OAuth remote MCP](../guides/remote-mcp.md): distinct protected observation boundaries with admitted principals and namespace grants.
+- [Issuer-bound policy qualification](../guides/identity-qualification.md): unreleased `/2` policy, exact issuer identity, legacy migration, prior approval evidence and rollback; published 0.8.1a0 still uses `/1`.
 - [MCP architecture](../design/mcp-architecture.md): editable UML, bounded reads and agentic integration boundaries.
 - [Specialist suite](../guides/specialist-suite.md): skill/role catalog, prompts, evidence patterns and offline behavior evaluation.
 - [Interactive API explorer](../../site/api/index.html): rendered schemas and synthetic request/state examples.
