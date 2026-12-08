@@ -1,5 +1,9 @@
 # Authenticated observation gateway
 
+**Unreleased policy change:** this source requires `sentinel.access-policy/2`.
+Published Sentinel 0.8.1a0 uses `/1`; prepare the explicit
+[issuer-binding migration](identity-qualification.md) before adopting this change.
+
 The optional gateway serves Sentinel observation over HTTPS while the existing
 receiver stays on loopback. It implements browser OIDC login, explicit user/team
 namespace grants, separate producer and reader credentials, and revocation.
@@ -49,15 +53,24 @@ an arbitrary upstream URL.
 
 ## Grants and confidential project views
 
-The versioned [access policy](../../contracts/access-policy.schema.json) has:
+The versioned [access policy](../../contracts/access-policy-v2.schema.json) has:
 
-- Exact provider/subject users; enabled state and session revocation version.
+- An independently persisted `provider_issuers` map binding each provider alias
+  to its exact approved HTTPS issuer. It must match the gateway configuration.
+- Exact provider/issuer/subject identities; enabled state and session revocation version.
 - Direct namespace grants and named teams with explicit namespace grants.
 - A separate `daemon_namespaces` grant for daemon-wide evidence.
 - Explicit global Sentinel administrators; administrator status alone grants
   no observation or ingestion access. This is an owner administration surface,
   not delegated organization self-service.
 - Hashed, expiring and revocable machine credentials.
+
+Issuer spelling and realm path are significant. Startup and policy reload reject
+a changed binding, even with a higher policy revision. Changing an alias to a
+different realm therefore cannot transfer equal-subject grants. Use a new alias
+and deliberate fresh admission for a replacement realm. The original closed
+[/1 schema](../../contracts/access-policy.schema.json) remains available for
+offline legacy validation; the new runtime refuses automatic migration.
 
 The effective namespace set is direct grants plus the configured teams. IdP
 email or group claims do not provision users, teams or grants. Missing, disabled,
@@ -67,6 +80,8 @@ remain. Removing grants applies on the next request; incrementing a user's
 out every session: session and login transaction state stay server-side in
 bounded memory, and only an opaque Secure/HttpOnly cookie is sent to the browser.
 Run a single worker; shared multi-replica session storage is not implemented.
+Gateway logout ends the local Sentinel session; it does not end an upstream
+identity-provider session or revoke OAuth access tokens.
 
 An operator can inspect effective access and its direct/team sources at
 `/auth/admin`. The form applies a complete reviewed policy with an incremented
