@@ -1,10 +1,14 @@
 # OpenRig analysis: gap-to-delivery ledger
 
-Reviewed **2026-12-05**. **0.8.1a0 is published on GitHub and PyPI**, with actual
+Reviewed **2026-12-08**. **0.8.1a0 is published on GitHub and PyPI**, with actual
 download hashes and a fresh official-index installation verified. The first
 original gap shipped in 0.8.0a0; the other nine scoped implementations ship in
 0.8.1a0. The wider pilot still has the explicit source-authority and live
 qualification gates listed below.
+
+The issuer-binding follow-up from [PR #9](https://github.com/OOOffsite/sentinel/pull/9)
+is now merged source and published documentation, **not a new package release**.
+Its exact status and custody are recorded in the [follow-up receipt](#issuer-binding-follow-up-unreleased-source).
 
 The implementation came from `codex/complete-openrig-gaps`, finalized at
 `f0deacd` and merged through [PR #6](https://github.com/OOOffsite/sentinel/pull/6)
@@ -105,6 +109,7 @@ Independent source, security, storage and UI work has proceeded concurrently.
 | --- | --- | --- |
 | **0.8.0a0** | Published local namespace/setup/MCP/identity/binding checkpoint; compatible exporter routes and shared shell have release evidence. | Authenticated remote deployment, new task/fleet/archive domains and full pilot completion are not in this release. |
 | **0.8.1a0 — published alpha** | Scoped gap implementations from PR #6 plus PR #7's PyPI README correction. Final source CI, hosted installed-wheel matrix, GitHub/PyPI download hashes and fresh official-index installation passed. | Publication does not close the original onboarding qualification, native authority or broader live-provider/consumer/storage gates. |
+| **Unreleased source after 0.8.1a0** | PR #9 binds policy identities to exact issuers and adds explicit offline `/1` → `/2` migration. Source CI and public documentation are verified. | The published 0.8.1a0 wheel still uses `/1`. No `/2` package, real-provider qualification or consumer migration follows from this merge. |
 | **0.8.2a0 — planned qualification** | Selected real integrations, scoped work/fleet/resources and cohesive accessible evidence UI. | Passive catalog or queue fixtures alone do not satisfy proof, effective resource use or complete operator journeys. |
 | **0.8.3a0 — planned qualification** | Authenticated LAN/remote transport, real provider/client behavior, TLS, reconnection, revocation and bounded resource isolation. | Prepared identity configuration and mocked OIDC/introspection tests are not live identity/TLS qualification. |
 | **0.8.4a0 — planned qualification** | Retention/archive recovery/parity and the measured workload/resource envelope. | The local archive implementation and a short metric-only benchmark do not establish production capacity. |
@@ -126,6 +131,8 @@ or release contains it.
 | `sentinel-gap-task-evidence` | `codex/gap-task-evidence` | Task domain `75f505e` → `c39238a`; recovery `8b27c2e` → `8a205dc`. |
 | `sentinel-openrig-remote-ready-stage` | `codex/sentinel-gate3-research` | Original analysis `6ba7410` → integration `a2816c0`; identity deployment and Google/recovery preparation are carried into the integration ancestry. |
 | `sentinel-identity-receipt` | `codex/owner-witness-semantics` | Witness proposal `92d0b9b` → `b5f7ccc`; validation `822a177` → `086d4ad`. No native owner acceptance is implied. |
+| `sentinel-identity-qualification` | `codex/sentinel-identity-qualification` | Issuer-policy source `34f9661` and guides `ef8291a`, based on released `1a30381`. Frozen specialist handoff; no live identity-service change. |
+| `sentinel-issuer-integration` | `codex/issuer-policy-integration` | Source `34f9661` → `dfaf846`; guides `ef8291a` → `b6e158e`; publication/index changes `f3b6785`. PR #9 merged as `afe537c`; source increment remains unreleased. |
 
 The principal integration hashes are exact and immutable:
 
@@ -233,3 +240,30 @@ The canonical checkout also retains an independent topology-preview track
 (`1d7b9a9`, `5672b0a`, `ba5b0c8`). Those changes are outside this release's source
 commit. Their owner and checkout remain intact; they have their own delivery
 and live-input verification responsibility.
+
+## Issuer-binding follow-up: unreleased source
+
+[PR #9](https://github.com/OOOffsite/sentinel/pull/9) closes a further identity
+boundary in **G3-05/06/09**: reusing a provider alias for another issuer must not
+inherit an equal-subject user's existing grants. Policy `/2` persists exact
+provider-to-issuer bindings; browser and MCP reads enforce that binding. Legacy
+`/1` policies require an explicit offline migration with approved prior mapping
+evidence. The [qualification guide](../guides/identity-qualification.md) explains
+the migration, recovery limits and separate live-provider checks.
+
+The merge commit is `afe537c130b7fde5028f05d181ff65e77eea812f`. Its tree
+`02ce57a2f368a0879a5ceee953e0f495ebecdce0` exactly matches the independently
+reviewed integration head `f3b67857afa3e1d856c9c7752c975588117a7cf6`.
+Local qualification passed **648 Python tests** and the **95-document / 99-HTML**
+public build. [Hosted CI](https://github.com/OOOffsite/sentinel/actions/runs/48191817884)
+passed across Python 3.11–3.14 and the project generator.
+[Pages deployment](https://github.com/OOOffsite/sentinel/actions/runs/48192376384)
+succeeded on that exact merge. Seven changed HTML pages and the downloadable
+`/2` schema matched the validated build byte for byte on 2026-12-08
+America/New_York.
+
+This follow-up has **no new release tag or PyPI artifact**. The current package
+remains **0.8.1a0** at `1a303810af2bf379afb586fe4fd0e48e778a742d`; its `/1`
+schema remains preserved. Actual realm/client/TLS qualification, policy migration
+and consumer adoption remain independent gates. This security increment does not
+close the wider 0.8.2–0.8.5 acceptance checkpoints.

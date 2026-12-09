@@ -1,9 +1,12 @@
 # OpenRig UI incorporation plan
 
-**Status: proposed implementation, based on a live UI review on 2026-12-03.**
-The reviewed interface displayed OpenRig **0.7.21**. Sentinel **0.8.0a0** is
-the released comparison baseline. This page specifies the broader product
-target; it does not claim that the new views, adapters or controls are shipped.
+**Status: broader acceptance plan, based on a live UI review on 2026-12-03;
+release status reconciled 2026-12-08.** The reviewed interface displayed OpenRig
+**0.7.21**. Sentinel **0.8.0a0** was the released comparison baseline;
+**0.8.1a0** now publishes scoped task, fleet, source, navigation and storage
+components. The [gap-to-delivery ledger](../planning/openrig-gap-delivery-ledger.md)
+records their commits and remaining gates. This page retains the broader product
+target; those components do not establish every proposed view, control or operator journey.
 
 ## Product correction
 
@@ -214,14 +217,15 @@ an active terminal device.
 
 ## Concurrent implementation tracks
 
-These are local planning keys, **not external PM issue IDs**. No external issue
-or implementation PR is claimed for them. Teams can work concurrently against
-fixed fixtures and contracts; one integration owner serializes shared router,
-schema and navigation changes.
+These are local planning keys, **not external PM issue IDs**. The
+[delivery ledger](../planning/openrig-gap-delivery-ledger.md) maps the scoped
+implementations to their actual PRs; the full track exits below remain separate.
+Teams can work concurrently against fixed fixtures and contracts; one integration
+owner serializes shared router, schema and navigation changes.
 
 | Track | Owner class / reviewer | Responsibility and existing plan relationship | Exit evidence |
 | --- | --- | --- | --- |
-| OI-01 Source and identity contracts | Native integration / protocol QA | Capability matrix; source bindings; entity/relationship envelopes. Extends SU-01, SU-05 and SU-06. [Unreleased receiver binding read](../design/receiver-binding-state.md) supplies atomic applied mapping and per-field evidence; owner qualification remains open | Exact-source fixtures; invalid/missing/cyclic/foreign-scope relationships rejected or explicitly incomplete; boot/revision changes cannot cross-bind |
+| OI-01 Source and identity contracts | Native integration / protocol QA | Capability matrix; source bindings; entity/relationship envelopes. Extends SU-01, SU-05 and SU-06. The [receiver binding read](../design/receiver-binding-state.md), published in **0.8.1a0** as `64d1d61`, supplies atomic applied mapping and per-field evidence; native owner qualification remains open | Exact-source fixtures; invalid/missing/cyclic/foreign-scope relationships rejected or explicitly incomplete; boot/revision changes cannot cross-bind |
 | OI-02 Work, custody and proof | Workflow integration / domain QA | Workspace/mission/slice catalog; queue story; artifacts/proof. Extends SU-05 | A real scoped work item joins to its owner and evidence; queue done, reported result and accepted proof remain distinct; orphan/truncation cases visible |
 | OI-03 Fleet, resources and configuration | Topology/resource integration / source reviewer | Native hierarchy; runtime/context/usage; resource catalog and effective configuration | Declared and observed graph/table views agree on identity and scope; resource origin and installed/configured/effective states are not conflated |
 | OI-04 Unified interface and attention | UI/interaction / independent accessibility QA | Navigation, common inspector, work views, attention, native handoffs. Extends SU-04 | Complete operator journeys; keyboard and narrow-screen paths; repeated A/B namespace changes cannot show stale foreign records |
