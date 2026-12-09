@@ -26,6 +26,7 @@ and consumer upgrades are tracked separately.
 | [Credential and checkpoint transitions](guides/exporter-transitions.md) | Bind separate credentials and review recoverable offline exporter transitions. |
 | [Authenticated gateway](guides/authenticated-gateway.md) | Prepare OIDC, exact principals and namespace grants for a distinct HTTPS observation boundary. |
 | [OAuth remote MCP](guides/remote-mcp.md) | Configure external token introspection and restricted observation tools. |
+| [Issuer-bound policy qualification](guides/identity-qualification.md) | Prepare the unreleased `/2` policy change using prior issuer approval, explicit offline migration and reviewed rollback. |
 | [Local tiered archive](guides/tiered-archive.md) | Review verified publication, replay, bounded queries and explicit offline migration. |
 | [MCP client setup](guides/mcp.md) | Optional read-only stdio adapter, binding, limits and removal. |
 | [Specialist suite](guides/specialist-suite.md) | Select a role, retrieve a reusable prompt and evaluate bounded evidence decisions offline. |

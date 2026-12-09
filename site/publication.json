@@ -40,6 +40,7 @@
     "docs/guides/guided-setup.md",
     "docs/guides/identity-deployment.md",
     "docs/guides/identity-google-login.md",
+    "docs/guides/identity-qualification.md",
     "docs/guides/mcp.md",
     "docs/guides/openrig-companion.md",
     "docs/guides/openrig-foundation.md",
@@ -171,6 +172,7 @@
     "site/assets/wiki/traceability-chain.svg"
   ],
   "contracts": [
+    "contracts/access-policy-v2.schema.json",
     "contracts/access-policy.schema.json",
     "contracts/archive-history.schema.json",
     "contracts/archive-manifest.schema.json",

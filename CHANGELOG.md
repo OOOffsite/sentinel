@@ -3,6 +3,16 @@
 Release notes distinguish pending candidates from published behavior. See GitHub
 release assets and PyPI metadata for publication records.
 
+## Unreleased
+
+- Bind browser and remote MCP grants to the exact provider alias, issuer and
+  subject. Policy `/2` persists the trusted issuer map and refuses a changed
+  binding at startup, reload and authorization before protected results.
+- Preserve the closed `/1` schema and require explicit offline migration using
+  prior approved issuer evidence, exact input hashes and new private policy and
+  receipt files. See [qualification and rollback](docs/guides/identity-qualification.md).
+  Published 0.8.1a0 still uses `/1`; this source change is not yet a package release.
+
 ## 0.8.1a0 — 2026-12-05 (alpha prerelease)
 
 Published on GitHub at **2026-12-06 04:52:08 UTC**, then PyPI at

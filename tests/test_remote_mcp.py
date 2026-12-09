@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import httpx2 as httpx
 from starlette.testclient import TestClient
 from tools import remote_gateway as gateway, remote_mcp as remote
-from test_remote_gateway import policy, READER, PRODUCER, OWNER, FOREIGN, task_snapshot
+from test_remote_gateway import policy, READER, PRODUCER, OWNER, FOREIGN, ISSUER_A, ISSUER_B, task_snapshot
 
 TOKEN = "external-oauth-token-" + "a" * 43
 class RemoteMCPTests(unittest.TestCase):
@@ -38,9 +38,37 @@ class RemoteMCPTests(unittest.TestCase):
             introspection_transport=httpx.MockTransport(self.introspect))
         self.client = TestClient(self.app, base_url="https://sentinel.example", follow_redirects=False)
         self.client.__enter__()
+        self.extra_clients = []
 
     def tearDown(self):
+        for client in self.extra_clients: client.__exit__(None, None, None)
         self.client.__exit__(None, None, None); self.env.stop(); self.tmp.cleanup()
+
+    def add_second_realm(self):
+        self.client.__exit__(None, None, None)
+        value = policy(); value["provider_issuers"]["org-b"] = ISSUER_B
+        value["users"].append({**value["users"][0], "provider": "org-b", "namespaces": ["beta"], "teams": [], "admin": True})
+        self.path.write_text(json.dumps(value))
+        second = {key: val.replace("/realms/a", "/realms/b") if isinstance(val, str) else val
+                  for key, val in self.gateway_config["providers"][0].items()}
+        second["id"] = "org-b"
+        self.gateway_config["providers"].append(second)
+        self.app = remote.create_app(self.gateway_config, self.config, backend_transport=httpx.MockTransport(self.backend),
+            introspection_transport=httpx.MockTransport(self.introspect))
+        self.client = TestClient(self.app, base_url="https://sentinel.example", follow_redirects=False)
+        self.client.__enter__()
+        config_b = {**self.config, "provider": "org-b", "introspection_endpoint": ISSUER_B + "/introspect"}
+        self.claims_b = {**self.claims, "iss": ISSUER_B}
+        def introspect_b(request):
+            self.introspection_calls.append(request)
+            self.assertEqual(str(request.url), config_b["introspection_endpoint"])
+            data = parse_qs(request.content.decode())
+            return httpx.Response(200, json=self.claims_b if data["token"] == [TOKEN] else {"active": False})
+        app_b = remote.create_app(self.gateway_config, config_b, backend_transport=httpx.MockTransport(self.backend),
+            introspection_transport=httpx.MockTransport(introspect_b))
+        client_b = TestClient(app_b, base_url="https://sentinel.example", follow_redirects=False)
+        client_b.__enter__(); self.extra_clients.append(client_b)
+        return value, client_b
 
     def introspect(self, request):
         self.introspection_calls.append(request)
@@ -74,11 +102,11 @@ class RemoteMCPTests(unittest.TestCase):
         if self.after_backend: self.after_backend()
         return httpx.Response(200, json=value)
 
-    def rpc(self, method="tools/list", params=None, token=TOKEN, **kwargs):
+    def rpc(self, method="tools/list", params=None, token=TOKEN, client=None, **kwargs):
         headers = {"Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-11-25"}
         if token is not None: headers["Authorization"] = "Bearer " + token
         headers.update(kwargs.pop("headers", {}))
-        return self.client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}, headers=headers, **kwargs)
+        return (client or self.client).post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}, headers=headers, **kwargs)
 
     def call(self, name, arguments=None):
         return self.rpc("tools/call", {"name": name, "arguments": arguments or {}})
@@ -136,6 +164,63 @@ class RemoteMCPTests(unittest.TestCase):
                 response = self.rpc()
                 self.assertEqual(response.status_code, expected, response.text)
         for token in (READER, PRODUCER, OWNER): self.assertEqual(self.rpc(token=token).status_code, 401)
+        self.assertEqual(self.backend_calls, [])
+
+    def test_two_realms_same_subject_keep_separate_namespace_grants(self):
+        _, client_b = self.add_second_realm()
+        for client, namespace in ((self.client, "alpha"), (client_b, "beta"), (self.client, "alpha")):
+            with self.subTest(namespace=namespace):
+                result = self.rpc("tools/call", {"name": "sentinel_namespaces"}, client=client)
+                self.assertEqual(result.status_code, 200, result.text)
+                self.assertFalse(result.json()["result"].get("isError"), result.text)
+                self.assertEqual([row["id"] for row in result.json()["result"]["structuredContent"]["namespaces"]], [namespace])
+        self.claims_b["iss"] = ISSUER_A
+        before = len(self.backend_calls)
+        self.assertEqual(self.rpc(client=client_b).status_code, 401)
+        self.assertEqual(len(self.backend_calls), before)
+
+    def test_alias_reassignment_denied_at_startup_and_reload(self):
+        replacement = copy.deepcopy(self.gateway_config)
+        for key in ("issuer", "authorization_endpoint", "token_endpoint", "jwks_uri"):
+            replacement["providers"][0][key] = replacement["providers"][0][key].replace("/realms/a", "/realms/b")
+        config = {**self.config, "introspection_endpoint": ISSUER_B + "/introspect"}
+        with self.assertRaises(ValueError): remote.create_app(replacement, config)
+        self.assertEqual(self.rpc().status_code, 200)
+        update = policy(); update["revision"] = 2; update["provider_issuers"]["org-a"] = ISSUER_B
+        self.path.write_text(json.dumps(update))
+        self.assertEqual(self.rpc().status_code, 401)
+        self.assertEqual(self.backend_calls, [])
+
+    def test_binding_change_during_read_releases_no_project_results(self):
+        def change_binding():
+            update = policy(); update["revision"] = 2; update["provider_issuers"]["org-a"] = ISSUER_B
+            self.path.write_text(json.dumps(update))
+        self.after_backend = change_binding
+        result = self.call("sentinel_tasks", {"namespace": "alpha"})
+        self.assertTrue(result.json()["result"]["isError"], result.text)
+        self.assertNotIn("root-a", result.text)
+
+    def test_disabled_same_subject_denied_before_and_after_backend(self):
+        value, client_b = self.add_second_realm()
+        def disable():
+            update = copy.deepcopy(value); update["revision"] += 1; update["users"][0]["enabled"] = False
+            self.path.write_text(json.dumps(update))
+        self.after_backend = disable
+        result = self.call("sentinel_tasks", {"namespace": "alpha"})
+        self.assertTrue(result.json()["result"]["isError"], result.text)
+        self.assertNotIn("root-a", result.text)
+        self.after_backend = None
+        before = len(self.backend_calls)
+        self.assertEqual(self.rpc().status_code, 401)
+        self.assertEqual(len(self.backend_calls), before)
+        self.assertEqual(self.rpc(client=client_b).status_code, 200)
+
+    def test_cached_verifier_issuer_mismatch_cannot_reuse_equal_subject_grants(self):
+        self.assertEqual(self.rpc().status_code, 200)
+        verifier = self.app.state.remote_mcp.verifier
+        verifier.issuer = ISSUER_B
+        self.claims["iss"] = ISSUER_B
+        self.assertEqual(self.rpc().status_code, 401)
         self.assertEqual(self.backend_calls, [])
 
     def test_local_and_issuer_revocation_during_read(self):

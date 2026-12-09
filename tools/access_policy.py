@@ -1,6 +1,6 @@
 """Closed, reloadable namespace policy. No network, identity inference or secrets.
 
-Browser identities are exact provider/subject pairs. Teams are server-owned;
+Browser identities bind exact issuer/provider/subject tuples. Teams are server-owned;
 IdP email/group claims never create membership. Credentials contain hashes only.
 Every request and stream checkpoint reloads this file; invalid updates fail shut.
 """
@@ -16,8 +16,10 @@ import stat
 import tempfile
 import threading
 import time
+from urllib.parse import urlsplit
 
-VERSION = "sentinel.access-policy/1"
+VERSION = "sentinel.access-policy/2"
+LEGACY_VERSION = "sentinel.access-policy/1"
 MAX_POLICY = 512 * 1024
 SLUG = re.compile(r"^[a-z][a-z0-9-]{0,62}$")
 TOKEN = re.compile(r"^[A-Za-z0-9._:-]{1,256}$")
@@ -58,11 +60,12 @@ def _grants(value, namespaces):
     strings(value["daemon_namespaces"], granted)
 
 
-def validate(value, providers=None):
+def validate_legacy(value):
+    """Validate the unchanged /1 contract, solely for explicit offline migration."""
     try:
         if not isinstance(value, dict) or set(value) != {"schema_version", "revision", "namespaces", "users", "teams", "credentials"}:
             raise ValueError()
-        if value["schema_version"] != VERSION or type(value["revision"]) is not int or not 1 <= value["revision"] <= 9007199254740991:
+        if value["schema_version"] != LEGACY_VERSION or type(value["revision"]) is not int or not 1 <= value["revision"] <= 9007199254740991:
             raise ValueError()
         namespaces = strings(value["namespaces"])
         if not namespaces or any(not SLUG.fullmatch(x) for x in namespaces):
@@ -80,7 +83,7 @@ def validate(value, providers=None):
         for user in value["users"]:
             if not isinstance(user, dict) or set(user) != {"provider", "subject", "enabled", "session_version", "namespaces", "daemon_namespaces", "teams", "admin"}:
                 raise ValueError()
-            if not SLUG.fullmatch(user["provider"]) or (providers is not None and user["provider"] not in providers):
+            if not SLUG.fullmatch(user["provider"]):
                 raise ValueError()
             text(user["subject"])
             identity = (user["provider"], user["subject"])
@@ -121,17 +124,71 @@ def validate(value, providers=None):
         raise ValueError("invalid access policy") from None
 
 
+def exact_issuer(value):
+    """Validate without normalizing: spelling is part of the trust binding."""
+    text(value, 2048)
+    parsed = urlsplit(value)
+    if (not value.startswith("https://") or parsed.scheme != "https" or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None
+            or any(c.isspace() for c in value) or any(c in value for c in "\\?#")
+            or value.endswith("/") or any(part in {".", ".."} for part in parsed.path.split("/"))):
+        raise ValueError("invalid issuer binding")
+    # Accessing port rejects malformed or out-of-range authorities.
+    if parsed.port is not None and not 1 <= parsed.port <= 65535:
+        raise ValueError("invalid issuer binding")
+    return value
+
+
+def issuer_bindings(providers, *, configured=False):
+    """Copy alias→issuer evidence; membership-only sets are never evidence."""
+    try:
+        if not isinstance(providers, dict) or not 1 <= len(providers) <= 128:
+            raise ValueError()
+        bindings = {}
+        for alias, provider in providers.items():
+            if not isinstance(alias, str) or not SLUG.fullmatch(alias):
+                raise ValueError()
+            issuer = provider.get("issuer") if configured and isinstance(provider, dict) else provider
+            bindings[alias] = exact_issuer(issuer)
+        return bindings
+    except (TypeError, ValueError, AttributeError):
+        raise ValueError("invalid provider issuer bindings") from None
+
+
+def validate(value, providers=None):
+    if isinstance(value, dict) and value.get("schema_version") == LEGACY_VERSION:
+        raise ValueError("legacy access policy requires explicit offline issuer migration")
+    try:
+        if (not isinstance(value, dict) or value.get("schema_version") != VERSION
+                or set(value) != {"schema_version", "revision", "namespaces", "users", "teams", "credentials", "provider_issuers"}):
+            raise ValueError()
+        bindings = issuer_bindings(value["provider_issuers"])
+        if providers is not None and bindings != issuer_bindings(providers, configured=True):
+            raise ValueError()
+        legacy = dict(value, schema_version=LEGACY_VERSION)
+        del legacy["provider_issuers"]
+        checked = validate_legacy(legacy)
+        if any(user["provider"] not in bindings for user in checked["users"]):
+            raise ValueError()
+        return dict(checked, schema_version=VERSION, provider_issuers=bindings)
+    except (KeyError, TypeError, ValueError, AttributeError, RecursionError):
+        raise ValueError("invalid access policy or issuer bindings") from None
+
+
 class Policy:
     def __init__(self, value, providers=None):
         self.value = validate(value, providers)
         self.revision = self.value["revision"]
 
-    def human(self, provider, subject, session_version=None):
+    def human(self, provider, subject, session_version=None, *, issuer=None):
+        if not isinstance(provider, str) or issuer is None or self.value["provider_issuers"].get(provider) != issuer:
+            return None
         for user in self.value["users"]:
             if (user["provider"], user["subject"]) == (provider, subject) and user["enabled"]:
                 if session_version is not None and user["session_version"] != session_version:
                     return None
-                result = dict(user, kind="human", key="human:" + provider + ":" + subject)
+                identity = canonical([provider, issuer, subject]).encode()
+                result = dict(user, kind="human", issuer=issuer, key="human:" + hashlib.sha256(identity).hexdigest())
                 names = set(user["namespaces"]); daemon = set(user["daemon_namespaces"])
                 for team in user["teams"]:
                     names.update(self.value["teams"][team]["namespaces"])
@@ -179,7 +236,7 @@ def private_read(path, maximum=MAX_POLICY):
 class PolicyFile:
     def __init__(self, path, providers=None):
         self.path = Path(path)
-        self.providers = providers
+        self._bindings = None if providers is None else issuer_bindings(providers, configured=True)
         self.lock = threading.RLock()
         self.revision = 0
         self.fingerprint = None
@@ -189,10 +246,12 @@ class PolicyFile:
         with self.lock:
             data = private_read(self.path)
             value = json.loads(data, object_pairs_hook=strict_object)
-            policy = Policy(value, self.providers)
+            policy = Policy(value, self._bindings)
             fingerprint = hashlib.sha256(canonical(policy.value).encode()).hexdigest()
             if policy.revision < self.revision or (policy.revision == self.revision and fingerprint != self.fingerprint):
                 raise ValueError("policy revision must advance")
+            if self._bindings is None:
+                self._bindings = dict(policy.value["provider_issuers"])
             self.revision = policy.revision; self.fingerprint = fingerprint
             return policy
 
@@ -202,7 +261,7 @@ class PolicyFile:
             current = self.load()
             if current.revision != expected_revision:
                 raise ValueError("policy revision conflict")
-            policy = Policy(value, self.providers)
+            policy = Policy(value, self._bindings)
             if policy.revision != current.revision + 1:
                 raise ValueError("policy revision must increment by one")
             body = (canonical(policy.value) + "\n").encode()

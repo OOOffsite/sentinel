@@ -4,6 +4,9 @@ This optional listener ships in the **published 0.8.1a0 alpha**. See the
 [release verification record](release-0.8.1a0.md) for package evidence. Actual
 issuer, client and consumer deployment still require their own qualification.
 
+This source adds an **unreleased** `sentinel.access-policy/2` requirement; prepare
+the [issuer-binding migration](identity-qualification.md) before upgrading.
+
 The optional remote server uses the official Python MCP 2.3 SDK as an OAuth
 resource server. The external approved issuer handles client authorization,
 token issuance and revocation. Sentinel provides no authorization endpoint,
@@ -53,8 +56,12 @@ cached. Client tokens are sent only to the admitted issuer, never to the backend
 
 ## Read scope and revocation
 
-The exact `(provider, subject)` must already be enabled in the shared access
-policy. Direct grants and team membership determine namespaces. Issuer email,
+The exact `(provider alias, issuer, subject)` must already be enabled in the shared
+access policy. Its persisted `provider_issuers` map must independently match the
+configured issuer bindings. Startup, policy reload and authorization before
+releasing a pending result refuse changed bindings; a higher revision does not
+authorize alias reassignment. Direct grants and team membership determine
+namespaces. Issuer email,
 group or administrator claims do not provision access. The MCP surface exposes
 only these tools, all annotated read-only:
 

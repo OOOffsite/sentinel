@@ -275,7 +275,12 @@ class Gateway:
         row = self.sessions.get(key, touch=touch)
         identity = row["data"].get("identity") if row else None
         if not isinstance(identity, dict): return policy, None
-        return policy, policy.human(identity["provider"], identity["subject"], identity["session_version"])
+        provider = self.providers.get(identity.get("provider")) if isinstance(identity.get("provider"), str) else None
+        if (provider is None or identity.get("issuer") != provider["issuer"]
+                or not isinstance(identity.get("subject"), str)
+                or type(identity.get("session_version")) is not int):
+            return policy, None
+        return policy, policy.human(identity["provider"], identity["subject"], identity["session_version"], issuer=identity["issuer"])
 
     def csrf(self, request, supplied=None):
         _, row = self.session(request)
@@ -332,6 +337,7 @@ class Gateway:
         key, row = self.sessions.create()
         row["expires"] = min(row["expires"], self.clock() + 300)
         row["data"]["login_provider"] = provider
+        row["data"]["login_issuer"] = self.providers[provider]["issuer"]
         request.scope["session"] = row["data"]
         response = await self.oauth.create_client(provider).authorize_redirect(request, self.config["public_origin"] + "/auth/callback/" + provider)
         return self.cookie(response, key)
@@ -339,27 +345,30 @@ class Gateway:
     async def callback(self, request):
         provider = request.path_params["provider"]
         key, row = self.session(request)
-        if provider not in self.providers or row is None or row["data"].get("login_provider") != provider:
+        if (provider not in self.providers or row is None or row["data"].get("login_provider") != provider
+                or row["data"].get("login_issuer") != self.providers[provider]["issuer"]):
             return self.denied()
+        issuer = row["data"]["login_issuer"]
         if any(len(request.query_params.getlist(k)) != 1 for k in request.query_params) or set(request.query_params) - {"code", "state", "session_state", "iss", "error", "error_description"}:
             return self.denied()
-        if "iss" in request.query_params and request.query_params["iss"] != self.providers[provider]["issuer"]:
+        if "iss" in request.query_params and request.query_params["iss"] != issuer:
             self.sessions.records.pop(key, None)
             return self.denied()
         request.scope["session"] = row["data"]
         row["data"].pop("login_provider", None)  # Consume transaction before network I/O.
+        row["data"].pop("login_issuer", None)
         try:
             token = await self.oauth.create_client(provider).authorize_access_token(request,
-                claims_options={"iss": {"essential": True, "values": [self.providers[provider]["issuer"]]},
+                claims_options={"iss": {"essential": True, "values": [issuer]},
                                 "aud": {"essential": True, "values": [self.providers[provider]["client_id"]]}}, leeway=0)
             info = token.get("userinfo")
             if self.sessions.get(key,touch=False) is not row:
                 raise ValueError('login transaction no longer active')
-            if not info or info.get("iss") != self.providers[provider]["issuer"] or not isinstance(info.get("sub"), str):
+            if not info or info.get("iss") != issuer or not isinstance(info.get("sub"), str):
                 raise ValueError("invalid identity")
-            user = self.policy.load().human(provider, info["sub"])
+            user = self.policy.load().human(provider, info["sub"], issuer=info["iss"])
             if user is None: raise ValueError("identity not admitted")
-            key, _ = self.sessions.rotate(key, {"provider": provider, "subject": user["subject"], "session_version": user["session_version"]})
+            key, _ = self.sessions.rotate(key, {"provider": provider, "issuer": info["iss"], "subject": user["subject"], "session_version": user["session_version"]})
             return self.cookie(RedirectResponse("/", status_code=303), key)
         except Exception:
             # No provider body/token/exception detail is returned or logged.
@@ -500,7 +509,7 @@ class Gateway:
         _, row = self.session(request)
         effective = []
         for user in policy.value["users"]:
-            resolved = policy.human(user["provider"], user["subject"])
+            resolved = policy.human(user["provider"], user["subject"], issuer=self.providers[user["provider"]]["issuer"])
             effective.append({"provider": user["provider"], "subject": user["subject"], "enabled": user["enabled"],
                               "direct": user["namespaces"], "teams": user["teams"], "effective": resolved["namespaces"] if resolved else []})
         return self.page("Access", "<p><a href='/'>Projects</a></p><p>Membership and grants are explicit. Increment the revision to apply an update; increment a user's session_version to sign out all their sessions. Removing the last enabled administrator is refused.</p>"

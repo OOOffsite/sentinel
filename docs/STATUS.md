@@ -7,6 +7,22 @@ no-cache, core-only installation passed all six CLI help paths and `pip check`;
 all **305 installed package files** match the checked wheel. Consumer rollout
 and live operation remain separate.
 
+## Unreleased issuer-binding hardening
+
+The next source increment binds browser and remote MCP grants to the exact
+provider alias, issuer and subject. Access policy `/2` persists the approved
+issuer map independently of gateway configuration and rejects alias reassignment
+at startup, reload and authorization. The closed `/1` schema is preserved;
+existing policies require explicit offline migration using historical approval
+evidence or deliberate fresh admission. See
+[issuer-bound policy qualification](guides/identity-qualification.md).
+
+Independent source and documentation review found no blocking issues. The
+combined source passed 648 Python fixture tests on Python 3.14. Hosted matrix
+checks, package publication and actual identity-provider qualification are
+separate gates. This does not change the published 0.8.1a0 package or establish
+consumer adoption of policy `/2`.
+
 ## Published 0.8.1a0 gap integration
 
 The release integrates the scoped gaps identified by the OpenRig analysis:

@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "sentinel.access-policy/2"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "namespaces": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,62}$"
+      },
+      "uniqueItems": true,
+      "maxItems": 128,
+      "minItems": 1
+    },
+    "users": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "provider": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}$"
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "session_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "namespaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "uniqueItems": true,
+            "maxItems": 128
+          },
+          "daemon_namespaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "uniqueItems": true,
+            "maxItems": 128
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "uniqueItems": true,
+            "maxItems": 128
+          },
+          "admin": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "provider",
+          "subject",
+          "enabled",
+          "session_version",
+          "namespaces",
+          "daemon_namespaces",
+          "teams",
+          "admin"
+        ]
+      },
+      "maxItems": 1024
+    },
+    "teams": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,62}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "namespaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "uniqueItems": true,
+            "maxItems": 128
+          },
+          "daemon_namespaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "uniqueItems": true,
+            "maxItems": 128
+          }
+        },
+        "required": [
+          "namespaces",
+          "daemon_namespaces"
+        ]
+      },
+      "maxProperties": 128
+    },
+    "credentials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,62}$"
+          },
+          "kind": {
+            "enum": [
+              "producer",
+              "reader"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "expires_at": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4102444800
+          },
+          "revoked": {
+            "type": "boolean"
+          },
+          "namespaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "uniqueItems": true,
+            "maxItems": 128
+          },
+          "daemon_namespaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,62}$"
+            },
+            "uniqueItems": true,
+            "maxItems": 128
+          },
+          "source_instance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,256}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "logs",
+                "metrics"
+              ]
+            },
+            "uniqueItems": true,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "sha256",
+          "expires_at",
+          "revoked",
+          "namespaces",
+          "daemon_namespaces",
+          "source_instance",
+          "signals"
+        ]
+      },
+      "maxItems": 1024
+    },
+    "provider_issuers": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 128,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,62}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 9,
+        "maxLength": 2048,
+        "format": "uri",
+        "pattern": "^https://[^\\s\\\\?#]*[^/\\s\\\\?#]$"
+      },
+      "description": "Exact trusted issuer per provider alias. Runtime validation also enforces a valid authority, no trailing slash or dot segments, exact configured provider-map equality, and a binding for every admitted or disabled user."
+    }
+  },
+  "required": [
+    "schema_version",
+    "revision",
+    "namespaces",
+    "users",
+    "teams",
+    "credentials",
+    "provider_issuers"
+  ]
+}
