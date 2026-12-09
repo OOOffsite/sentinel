@@ -1,10 +1,13 @@
 # Integration upgrade plan: useful observation
 
 Initial inventory reviewed 2026-12-02 against Sentinel source `2d24e15`;
-the binding migration contract and operational UI scope were updated 2026-12-03. This is an implementation
-plan for the 0.8 series. The current published alpha is `0.8.0a0`;
-implementation, fixture qualification, release and live adoption have separate
-exit checks. SU identifiers below are local planning keys, not external issue IDs.
+the binding migration contract and operational UI scope were updated 2026-12-03.
+Release status reconciled 2026-12-08: the current published alpha is **0.8.1a0**.
+This implementation plan preserves the initial gaps and the wider 0.8-series
+acceptance criteria. The [gap-to-delivery ledger](../planning/openrig-gap-delivery-ledger.md)
+maps completed components to commits and releases, including later unreleased
+source changes. Implementation, fixture qualification, release and live adoption
+have separate exit checks. SU identifiers are local planning keys, not external issue IDs.
 
 The [OpenRig UI incorporation plan](../wiki/openrig-ui-integration.md) expands
 this plan with the actual operational workflows found in the running interface.
@@ -21,14 +24,19 @@ The first useful delivery is two explicitly registered local projects, receiving
 the pinned exporter's supported signals, using the existing rich dashboard with
 correct namespace switching and visible source failures.
 
-The shared candidate isolates journals and enforces explicit paths. Its first
+The initial shared candidate isolated journals and enforced explicit paths. Its first
 UI increment now reuses the rich live dashboard with disposable namespace
 sessions, polling and replay reset. The first transport increment adds routes
 compatible with the pinned exporter's URL derivation; synthetic sender-to-journal
 verification is complete, while real source collection remains open. The existing single-project live components,
 adapters, replay and reconnect behavior are the reuse baseline.
 
-## Evidence-backed gaps
+## Initial gap inventory
+
+The following table records the original source findings and required
+corrections. It is historical planning evidence, not a current list of missing
+features. Consult the [delivery ledger](../planning/openrig-gap-delivery-ledger.md#the-ten-original-gate-3-findings)
+for the released response and the remaining qualification for each boundary.
 
 | Gap | Source evidence | Required correction |
 | --- | --- | --- |
